@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nouveau paiement | {{ settings.school_name }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card" style="max-width:600px">
+                <div class="surface-head">
+                    <span><i data-lucide="credit-card" width="16" height="16"></i> Nouveau paiement</span>
+                </div>
+                <div class="surface-body">
+                    <form method="POST" class="form">
+                        <div class="form-group">
+                            <label>Parent</label>
+                            <select name="parent_name">
+                                {% for p in parents %}
+                                <option value="{{ p.full_name }}">{{ p.full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Eleve</label>
+                            <select name="student_name">
+                                {% for s in students %}
+                                <option value="{{ s.full_name }}">{{ s.full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Type de paiement</label>
+                            <select name="payment_type">
+                                <option value="Scolarite">Scolarite</option>
+                                <option value="Inscription">Inscription</option>
+                                <option value="Cantine">Cantine</option>
+                                <option value="Transport">Transport</option>
+                                <option value="Activite">Activite</option>
+                                <option value="Bibliotheque">Bibliotheque</option>
+                                <option value="Autre">Autre</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Montant (FCFA)</label>
+                            <input type="number" name="amount" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea name="description" rows="2"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-primary" type="submit">Enregistrer</button>
+                            <a class="btn" href="/billing">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<div class="topbar-year">
+    <span>Gestion</span>
+    <strong>{% block page_title %}{% endblock %}</strong>
+</div>
+<div class="topbar-actions">
+    {% if user.role == 'superadmin' %}
+    <select class="school-switcher" onchange="window.location.href=this.value">
+        {% for s in schools %}
+        <option value="/switch-school/{{ s.id }}" {% if s.id == user.school_id %}selected{% endif %}>{{ s.name }} ({{ s.code }})</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+    <div class="user-chip">
+        <div class="avatar">{{ initials }}</div>
+        <span>{{ user.full_name }}</span>
+    </div>
+    {% include 'components/notifications.html' %}
+</div>

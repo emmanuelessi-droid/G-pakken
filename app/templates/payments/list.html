@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facturation | {{ settings.school_name }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="stats-grid-2" style="margin-bottom:1.5rem">
+                <div class="stat-pro-card">
+                    <div class="stat-icon" style="background:#FFF7ED;color:#F57C00;">
+                        <i data-lucide="credit-card" width="22" height="22"></i>
+                    </div>
+                    <div class="stat-copy">
+                        <strong>{{ "{:,.0f}".format(total) }} FCFA</strong>
+                        <span>Total des paiements</span>
+                    </div>
+                </div>
+            </div>
+            <div class="surface-card">
+                <div class="surface-head">
+                    <span><i data-lucide="credit-card" width="16" height="16"></i> Paiements</span>
+                    <a class="btn btn-sm btn-primary" href="/billing/add">+ Nouveau paiement</a>
+                </div>
+                <div class="surface-body">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Parent</th><th>Eleve</th><th>Type</th><th>Montant</th><th>Date</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for p in payments %}
+                            <tr>
+                                <td>{{ p.parent_name }}</td>
+                                <td>{{ p.student_name }}</td>
+                                <td>{{ p.payment_type }}</td>
+                                <td><strong>{{ "{:,.0f}".format(p.amount) }} FCFA</strong></td>
+                                <td>{{ p.payment_date[:10] }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="empty">Aucun paiement</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

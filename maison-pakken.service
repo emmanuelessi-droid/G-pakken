@@ -1,0 +1,23 @@
+[Unit]
+Description=Maison Pakken - Application de gestion scolaire
+After=network.target
+
+[Service]
+Type=simple
+User=maison-pakken
+Group=maison-pakken
+WorkingDirectory=/opt/maison-pakken
+EnvironmentFile=/opt/maison-pakken/.env
+ExecStart=/opt/maison-pakken/venv/bin/python /opt/maison-pakken/app.py
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/maison-pakken/logs/app.log
+StandardError=append:/opt/maison-pakken/logs/error.log
+
+# Security
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/maison-pakken/data /opt/maison-pakken/static/uploads /opt/maison-pakken/logs
+
+[Install]
+WantedBy=multi-user.target

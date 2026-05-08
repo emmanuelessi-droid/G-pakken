@@ -1,0 +1,40 @@
+<div class="notif-dropdown" id="notif-dropdown">
+    <button class="notification-bell{% if unread_count > 0 %} active{% endif %}" onclick="toggleNotif()">
+        <i data-lucide="bell" width="18" height="18"></i>
+        {% if unread_count > 0 %}<span class="notif-badge">{{ unread_count }}</span>{% endif %}
+    </button>
+    <div class="notif-panel" id="notif-panel">
+        <div class="notif-panel-head">
+            <strong>Notifications</strong>
+            <a class="notif-mark-all" href="/notif/read-all" onclick="event.stopPropagation()">Tout marquer lu</a>
+        </div>
+        <div class="notif-list">
+            {% if notifications %}
+            {% for n in notifications %}
+            <a class="notif-item" href="{{ n.link or '#' }}">
+                <i data-lucide="{{ {'borrow_request': 'book-open', 'payment_request': 'credit-card', 'admission': 'user-plus', 'suggestion': 'lightbulb'}.get(n.type, 'bell') }}" width="14" height="14"></i>
+                <div class="notif-content">
+                    <span>{{ n.message }}</span>
+                    <small>{{ n.created_at[:16] }}</small>
+                </div>
+            </a>
+            {% endfor %}
+            {% else %}
+            <div class="notif-empty">Aucune notification</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script>
+function toggleNotif() {
+    var panel = document.getElementById('notif-panel');
+    panel.classList.toggle('show');
+}
+document.addEventListener('click', function(e) {
+    var dd = document.getElementById('notif-dropdown');
+    if (dd && !dd.contains(e.target)) {
+        var panel = document.getElementById('notif-panel');
+        if (panel) panel.classList.remove('show');
+    }
+});
+</script>

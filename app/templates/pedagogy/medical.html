@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Dossiers medicaux | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card">
+                <div class="surface-head"><span><i data-lucide="heart-pulse" width="16" height="16"></i> Dossiers medicaux</span></div>
+                <div class="surface-body">
+                    <table class="table">
+                        <thead><tr><th>Eleve</th><th>Classe</th><th>Groupe sanguin</th><th>Allergies</th><th>Contact urgence</th></tr></thead>
+                        <tbody>
+                            {% for i in items %}
+                            <tr>
+                                <td><strong>{{ i.student_name }}</strong></td>
+                                <td>{{ i.class_name }}</td>
+                                <td>{{ i.blood_type or '-' }}</td>
+                                <td>{{ i.allergies or 'Aucune' }}</td>
+                                <td>{{ i.emergency_contact_name or '-' }} {{ i.emergency_contact_phone or '' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="empty">Aucun dossier medical</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Documents inscription | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card">
+                <div class="surface-head"><span><i data-lucide="folder-open" width="16" height="16"></i> Documents d'inscription</span></div>
+                <div class="surface-body">
+                    <table class="table">
+                        <thead><tr><th>Document</th><th>Categorie</th><th>Obligatoire</th><th>Ordre</th></tr></thead>
+                        <tbody>
+                            {% for i in items %}
+                            <tr><td>{{ i.document_name }}</td><td>{{ i.category }}</td><td>{% if i.is_required %}Oui{% else %}Non{% endif %}</td><td>{{ i.order_index }}</td></tr>
+                            {% else %}
+                            <tr><td colspan="4" class="empty">Aucun document</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

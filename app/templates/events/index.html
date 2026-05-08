@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Pakken Event | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+
+            <div class="grid-2">
+                <div class="surface-card">
+                    <div class="surface-head"><span><i data-lucide="party-popper" width="16" height="16"></i> Reservations d'espace</span></div>
+                    <div class="surface-body">
+                        <table class="table">
+                            <thead><tr><th>Client</th><th>Evenement</th><th>Date</th><th>Statut</th></tr></thead>
+                            <tbody>
+                                {% for b in space_bookings %}
+                                <tr>
+                                    <td>{{ b.client_name }}</td>
+                                    <td>{{ b.event_type }}</td>
+                                    <td>{{ b.event_date }}</td>
+                                    <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4" class="empty">Aucune reservation</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="surface-card">
+                    <div class="surface-head"><span><i data-lucide="waves" width="16" height="16"></i> Abonnements piscine</span></div>
+                    <div class="surface-body">
+                        <table class="table">
+                            <thead><tr><th>Nom</th><th>Type</th><th>Debut</th><th>Fin</th><th>Statut</th></tr></thead>
+                            <tbody>
+                                {% for s in pool_subscriptions %}
+                                <tr>
+                                    <td>{{ s.full_name }}</td>
+                                    <td>{{ s.subscription_type }}</td>
+                                    <td>{{ s.start_date }}</td>
+                                    <td>{{ s.end_date }}</td>
+                                    <td><span class="badge badge-{{ s.status }}">{{ s.status }}</span></td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="5" class="empty">Aucun abonnement</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

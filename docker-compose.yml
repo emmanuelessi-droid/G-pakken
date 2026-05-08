@@ -1,0 +1,15 @@
+version: "3.8"
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./static/uploads:/app/static/uploads
+    environment:
+      - APP_HOST=0.0.0.0
+      - APP_PORT=8000
+      - APP_SECRET=change-this-in-production
+    restart: unless-stopped

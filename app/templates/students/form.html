@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if student %}Modifier{% else %}Ajouter{% endif %} un eleve | {{ settings.school_name }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card" style="max-width:600px">
+                <div class="surface-head">
+                    <span><i data-lucide="graduation-cap" width="16" height="16"></i> {% if student %}Modifier{% else %}Ajouter{% endif %} un eleve</span>
+                </div>
+                <div class="surface-body">
+                    <form method="POST" class="form">
+                        <div class="form-group">
+                            <label>Nom complet</label>
+                            <input type="text" name="full_name" value="{{ student.full_name if student else '' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Classe</label>
+                            <input type="text" name="class_name" value="{{ student.class_name if student else '' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date de naissance</label>
+                            <input type="date" name="birth_date" value="{{ student.birth_date if student else '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Parent</label>
+                            <select name="parent_id">
+                                {% for p in parents %}
+                                <option value="{{ p.id }}" {% if student and student.parent_id == p.id %}selected{% endif %}>{{ p.full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-primary" type="submit">Enregistrer</button>
+                            <a class="btn" href="/students">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

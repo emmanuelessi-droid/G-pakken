@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Planning et activites | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            <div class="grid-2">
+                <a href="/planning" class="surface-card nav-card">
+                    <i data-lucide="calendar-days" width="48" height="48"></i>
+                    <strong>Planning</strong>
+                </a>
+                <a href="/activities" class="surface-card nav-card">
+                    <i data-lucide="sparkles" width="48" height="48"></i>
+                    <strong>Activites</strong>
+                </a>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

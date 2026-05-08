@@ -1,0 +1,35 @@
+# Environnement
+.env
+__pycache__/
+*.pyc
+
+# Base de donnees (local)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+
+# Fichiers uploads (local)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Logs
+*.log
+server_debug.log
+server_err.txt
+server_log.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python venv
+.venv/
+
+# Runtime
+cloudflared.exe
+*.spec

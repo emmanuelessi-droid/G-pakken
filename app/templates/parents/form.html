@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if parent %}Modifier{% else %}Ajouter{% endif %} un parent | {{ settings.school_name }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card" style="max-width:600px">
+                <div class="surface-head">
+                    <span><i data-lucide="users" width="16" height="16"></i> {% if parent %}Modifier{% else %}Ajouter{% endif %} un parent</span>
+                </div>
+                <div class="surface-body">
+                    <form method="POST" class="form">
+                        <div class="form-group">
+                            <label>Nom complet</label>
+                            <input type="text" name="full_name" value="{{ parent.full_name if parent else '' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Telephone</label>
+                            <input type="text" name="phone" value="{{ parent.phone if parent else '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" name="email" value="{{ parent.email if parent else '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Adresse</label>
+                            <input type="text" name="address" value="{{ parent.address if parent else '' }}">
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-primary" type="submit">Enregistrer</button>
+                            <a class="btn" href="/parents">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Pedagogie | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card">
+                <div class="surface-head"><span><i data-lucide="book-open" width="16" height="16"></i> Pedagogie</span></div>
+                <div class="surface-body">
+                    <div class="grid-3">
+                        <a href="/pedagogie/normale" class="surface-card nav-card">
+                            <i data-lucide="book" width="32" height="32"></i>
+                            <strong>Enseignement normal</strong>
+                        </a>
+                        <a href="/pedagogie/specialisee" class="surface-card nav-card">
+                            <i data-lucide="puzzle" width="32" height="32"></i>
+                            <strong>Enseignement specialise</strong>
+                        </a>
+                        <a href="/pedagogie/bilan" class="surface-card nav-card">
+                            <i data-lucide="bar-chart-3" width="32" height="32"></i>
+                            <strong>Bilan des competences</strong>
+                        </a>
+                        <a href="/pedagogie/exercices" class="surface-card nav-card">
+                            <i data-lucide="file-text" width="32" height="32"></i>
+                            <strong>Espace exercices</strong>
+                        </a>
+                        <a href="/pedagogie/procedures" class="surface-card nav-card">
+                            <i data-lucide="list-checks" width="32" height="32"></i>
+                            <strong>Procedures</strong>
+                        </a>
+                        <a href="/pedagogie/cantine" class="surface-card nav-card">
+                            <i data-lucide="utensils" width="32" height="32"></i>
+                            <strong>Cantine</strong>
+                        </a>
+                        <a href="/pedagogie/tarifs" class="surface-card nav-card">
+                            <i data-lucide="banknote" width="32" height="32"></i>
+                            <strong>Tarifs</strong>
+                        </a>
+                        <a href="/pedagogie/dossiers" class="surface-card nav-card">
+                            <i data-lucide="folder-open" width="32" height="32"></i>
+                            <strong>Documents d'inscription</strong>
+                        </a>
+                        <a href="/pedagogie/medical" class="surface-card nav-card">
+                            <i data-lucide="heart-pulse" width="32" height="32"></i>
+                            <strong>Dossiers medicaux</strong>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Communications | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+
+            <div class="surface-card" style="max-width:600px;margin-bottom:1.5rem">
+                <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Nouvelle communication</span></div>
+                <div class="surface-body">
+                    <form method="POST" action="/communications/add" class="form">
+                        <div class="form-group">
+                            <label>Titre</label>
+                            <input type="text" name="title" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Contenu</label>
+                            <textarea name="content" rows="4" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Cible</label>
+                            <select name="target">
+                                <option value="all">Tous les parents</option>
+                                <option value="specific">Parent specifique</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" type="submit">Envoyer</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="surface-card">
+                <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Communications envoyees</span></div>
+                <div class="surface-body">
+                    {% for c in communications %}
+                    <div class="comm-card">
+                        <div class="comm-head">
+                            <strong>{{ c.title }}</strong>
+                            <span class="comm-meta">{{ c.author }} - {{ c.created_at[:16] }}</span>
+                            <form method="POST" action="/communications/delete/{{ c.id }}" style="display:inline">
+                                <button class="btn btn-xs btn-danger" onclick="return confirm('Supprimer ?')">Supprimer</button>
+                            </form>
+                        </div>
+                        <p>{{ c.content }}</p>
+                    </div>
+                    {% else %}
+                    <p class="empty">Aucune communication</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

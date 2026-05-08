@@ -1,0 +1,13 @@
+[project]
+name = "2026-04-20-je-veux-une-application-de-gestion"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "openpyxl>=3.1.5",
+    "pyinstaller>=6.19.0",
+    "pywebview>=6.2.1",
+    "reportlab>=4.4.10",
+    "uvicorn>=0.44.0",
+]

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enfants | {{ settings.school_name }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card">
+                <div class="surface-head">
+                    <span><i data-lucide="graduation-cap" width="16" height="16"></i> Enfants</span>
+                    <a class="btn btn-sm btn-primary" href="/students/add">+ Ajouter</a>
+                </div>
+                <div class="surface-body">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Nom</th><th>Classe</th><th>Date naissance</th><th>Parent</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for s in students %}
+                            <tr>
+                                <td><strong>{{ s.full_name }}</strong></td>
+                                <td>{{ s.class_name }}</td>
+                                <td>{{ s.birth_date or '-' }}</td>
+                                <td>{{ s.parent_name or '-' }}</td>
+                                <td class="action-cell">
+                                    <a class="btn btn-xs" href="/students/edit/{{ s.id }}">Modifier</a>
+                                    <form method="POST" action="/students/delete/{{ s.id }}" style="display:inline">
+                                        <button class="btn btn-xs btn-danger" onclick="return confirm('Supprimer ?')">Supprimer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="empty">Aucun eleve</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>
