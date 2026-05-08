@@ -12,6 +12,7 @@ def index():
     conn = get_db()
     schools = conn.execute("SELECT * FROM schools ORDER BY name").fetchall()
     return render_template('schools/list.html',
+        page_title='Ecoles',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         schools=[dict(s) for s in schools],

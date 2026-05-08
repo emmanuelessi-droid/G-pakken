@@ -54,6 +54,7 @@ def index():
         user=user,
         settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Tableau de bord',
         students_count=students_count,
         parents_count=parents_count,
         staff_count=staff_count,

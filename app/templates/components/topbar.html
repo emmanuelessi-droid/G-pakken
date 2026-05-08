@@ -1,6 +1,6 @@
 <div class="topbar-year">
     <span>Gestion</span>
-    <strong>{% block page_title %}{% endblock %}</strong>
+    <strong>{{ page_title or "Accueil" }}</strong>
 </div>
 <div class="topbar-actions">
     {% if user.role == 'superadmin' %}

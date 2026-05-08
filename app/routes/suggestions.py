@@ -13,6 +13,7 @@ def index():
     conn = get_db()
     items = conn.execute("SELECT * FROM suggestions WHERE school_id = ? ORDER BY created_at DESC", (school_id,)).fetchall()
     return render_template('suggestions/list.html',
+        page_title='Suggestions',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         suggestions=[dict(s) for s in items],

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Espace parents | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+
+            <div class="hero-dashboard">
+                <div>
+                    <h1>Espace Parents</h1>
+                    <p>Bienvenue, {{ user.full_name }}</p>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="surface-card">
+                    <div class="surface-head"><span><i data-lucide="graduation-cap" width="16" height="16"></i> Mes enfants</span></div>
+                    <div class="surface-body">
+                        {% if children %}
+                        <table class="table">
+                            <thead><tr><th>Nom</th><th>Classe</th><th>Date naissance</th></tr></thead>
+                            <tbody>
+                                {% for c in children %}
+                                <tr><td><strong>{{ c.full_name }}</strong></td><td>{{ c.class_name }}</td><td>{{ c.birth_date or '-' }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <p class="empty">Aucun enfant lie a votre compte</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="surface-card">
+                    <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Communications</span></div>
+                    <div class="surface-body">
+                        {% if communications %}
+                        {% for c in communications %}
+                        <div class="comm-card">
+                            <div class="comm-head"><strong>{{ c.title }}</strong><span class="comm-meta">{{ c.created_at[:16] }}</span></div>
+                            <p>{{ c.content }}</p>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <p class="empty">Aucune communication</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

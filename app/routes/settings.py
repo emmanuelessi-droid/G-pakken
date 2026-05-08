@@ -25,6 +25,7 @@ def index():
         return redirect(url_for('settings.index'))
 
     return render_template('settings/index.html',
+        page_title='Parametres',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
     )

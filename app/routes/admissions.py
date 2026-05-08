@@ -13,6 +13,7 @@ def list_admissions():
     conn = get_db()
     items = conn.execute("SELECT * FROM admissions WHERE school_id = ? ORDER BY created_at DESC", (school_id,)).fetchall()
     return render_template('admissions/list.html',
+        page_title='Inscriptions',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         admissions=[dict(a) for a in items],

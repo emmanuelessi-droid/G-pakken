@@ -13,6 +13,7 @@ def index():
     conn = get_db()
     items = conn.execute("SELECT * FROM gallery WHERE school_id = ? ORDER BY id DESC", (school_id,)).fetchall()
     return render_template('gallery/index.html',
+        page_title='Galerie',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         gallery_items=[dict(i) for i in items],

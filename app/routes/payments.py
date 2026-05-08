@@ -16,6 +16,7 @@ def billing():
     total = conn.execute("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE school_id = ?", (school_id,)).fetchone()[0]
 
     return render_template('payments/list.html',
+        page_title='Facturation',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         payments=[dict(p) for p in payments],
@@ -49,6 +50,7 @@ def add_payment():
     return render_template('payments/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Nouveau paiement',
         students=[dict(s) for s in students],
         parents=[dict(p) for p in parents],
     )

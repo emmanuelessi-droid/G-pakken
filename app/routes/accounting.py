@@ -16,6 +16,7 @@ def index():
     entries = conn.execute("SELECT * FROM accounting_entries WHERE school_id = ? ORDER BY entry_date DESC LIMIT 20", (school_id,)).fetchall()
 
     return render_template('accounting/index.html',
+        page_title='Comptabilite',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         total_revenue=total_revenue,
@@ -37,6 +38,7 @@ def payroll():
         ORDER BY p.created_at DESC
     """, (school_id,)).fetchall()
     return render_template('accounting/payroll.html',
+        page_title='Paie',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         payroll_items=[dict(i) for i in items],

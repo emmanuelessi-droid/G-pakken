@@ -19,6 +19,7 @@ def list_students():
     return render_template('students/list.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Enfants',
         students=[dict(s) for s in students],
     )
 
@@ -47,6 +48,7 @@ def add_student():
     return render_template('students/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Ajouter un eleve',
         parents=[dict(p) for p in parents],
         student=None,
     )
@@ -80,6 +82,7 @@ def edit_student(id):
     return render_template('students/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Modifier un eleve',
         student=dict(student),
         parents=[dict(p) for p in parents],
     )

@@ -22,6 +22,7 @@ def pointage():
     staff_list = conn.execute("SELECT id, full_name FROM staff WHERE school_id = ? ORDER BY full_name", (school_id,)).fetchall()
 
     return render_template('attendance/list.html',
+        page_title='Pointage',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         records=[dict(r) for r in rows],

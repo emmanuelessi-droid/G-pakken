@@ -15,6 +15,7 @@ def list_staff():
     return render_template('staff/list.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Personnel',
         staff=[dict(s) for s in staff],
     )
 
@@ -42,6 +43,7 @@ def add_staff():
     return render_template('staff/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Ajouter un membre',
         member=None,
     )
 
@@ -73,6 +75,7 @@ def edit_staff(id):
     return render_template('staff/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Modifier un membre',
         member=dict(member),
     )
 
@@ -102,6 +105,7 @@ def evaluations():
         ORDER BY se.created_at DESC
     """, (school_id,)).fetchall()
     return render_template('staff/evaluations.html',
+        page_title='Evaluations',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         evaluations=[dict(i) for i in items],
@@ -122,6 +126,7 @@ def permissions():
         ORDER BY sp.created_at DESC
     """, (school_id,)).fetchall()
     return render_template('staff/permissions.html',
+        page_title='Permissions',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         permissions=[dict(i) for i in items],

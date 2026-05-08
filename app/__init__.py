@@ -3,6 +3,7 @@ from pathlib import Path
 from flask import Flask
 import config
 import db as db_module
+from app.db import close_db
 
 def create_app():
     app = Flask(__name__)
@@ -18,6 +19,7 @@ def create_app():
     )
 
     db_module.init_db()
+    app.teardown_appcontext(close_db)
 
     from app.routes.auth import auth_bp
     from app.routes.dashboard import dashboard_bp
@@ -39,6 +41,7 @@ def create_app():
     from app.routes.api import api_bp
     from app.routes.admissions import admissions_bp
     from app.routes.notifications import notif_bp
+    from app.routes.parents_space import parents_space_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -59,6 +62,7 @@ def create_app():
     app.register_blueprint(planning_bp)
     app.register_blueprint(suggestions_bp)
     app.register_blueprint(events_bp)
+    app.register_blueprint(parents_space_bp)
     app.register_blueprint(api_bp)
 
     @app.context_processor

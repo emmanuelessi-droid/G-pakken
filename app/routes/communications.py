@@ -13,6 +13,7 @@ def index():
     conn = get_db()
     comms = conn.execute("SELECT * FROM communications WHERE school_id = ? ORDER BY created_at DESC", (school_id,)).fetchall()
     return render_template('communications/list.html',
+        page_title='Communications',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         communications=[dict(c) for c in comms],

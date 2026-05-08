@@ -18,6 +18,7 @@ def list_parents():
     return render_template('parents/list.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Parents',
         parents=[dict(p) for p in parents],
     )
 
@@ -45,6 +46,7 @@ def add_parent():
     return render_template('parents/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Ajouter un parent',
         parent=None,
     )
 
@@ -76,6 +78,7 @@ def edit_parent(id):
     return render_template('parents/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
+        page_title='Modifier un parent',
         parent=dict(parent),
     )
 

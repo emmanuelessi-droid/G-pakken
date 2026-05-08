@@ -194,7 +194,7 @@ def render_layout(title: str, body: str, user: sqlite3.Row | None = None, messag
         conn.close()
     current_path = "/"
     if user:
-        current_path = user["current_path"]
+        current_path = user.get("current_path", "/")
     alert = f'<div class="alert">{esc(message)}</div>' if message else ""
     if not user:
         return f"""<!DOCTYPE html>

@@ -1,11 +1,14 @@
 import hashlib
 import hmac
+import logging
 import secrets
 import threading
 import time
 from collections import defaultdict
 
 import config
+
+logger = logging.getLogger(__name__)
 
 
 _login_attempts = defaultdict(list)
@@ -111,5 +114,5 @@ def write_audit_log(action: str, details: str, user: str = "", ip: str = ""):
         )
         conn.commit()
         conn.close()
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning("Audit log failed: %s", e)

@@ -20,6 +20,7 @@ def index():
         ORDER BY bl.due_date
     """, (school_id,)).fetchall()
     return render_template('library/index.html',
+        page_title='Bibliotheque',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         books=[dict(b) for b in books],

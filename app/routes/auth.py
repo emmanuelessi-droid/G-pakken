@@ -7,25 +7,23 @@ auth_bp = Blueprint('auth', __name__)
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
+    conn = get_db()
+    schools = conn.execute("SELECT id, name FROM schools WHERE status = 'active' ORDER BY name").fetchall()
+    schools_list = [dict(s) for s in schools]
+    school_name = schools_list[0]['name'] if schools_list else "Maison Pakken"
+
     if request.method == 'GET':
-        conn = get_db()
-        schools = conn.execute("SELECT id, name FROM schools WHERE status = 'active' ORDER BY name").fetchall()
-        return render_template('login.html', schools=[dict(s) for s in schools])
+        return render_template('login.html', schools=schools_list, school_name=school_name)
 
     username = request.form.get('username', '').strip()
     password = request.form.get('password', '')
     school_id = request.form.get('school_id', '1')
     ip = request.remote_addr or ''
 
-    conn = get_db()
-    schools = conn.execute("SELECT id, name FROM schools WHERE status = 'active' ORDER BY name").fetchall()
-    schools_list = [dict(s) for s in schools]
-
     if auth_module.is_ip_locked(ip):
         flash('Trop de tentatives. Reessayez dans 5 minutes.', 'error')
-        return render_template('login.html', schools=schools_list)
+        return render_template('login.html', schools=schools_list, school_name=school_name)
 
-    conn = get_db()
     user = conn.execute(
         "SELECT id, username, full_name, password_hash, role, school_id, linked_parent_id FROM users WHERE username = ? AND school_id = ?",
         (username, int(school_id) if school_id.isdigit() else 1),
@@ -47,7 +45,7 @@ def login():
 
     auth_module.record_login_attempt(ip, False)
     flash('Identifiants incorrects.', 'error')
-    return render_template('login.html', schools=schools_list)
+    return render_template('login.html', schools=schools_list, school_name=school_name)
 
 @auth_bp.route('/logout')
 def logout():
