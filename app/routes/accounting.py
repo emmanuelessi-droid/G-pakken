@@ -21,3 +21,23 @@ def index():
         total_revenue=total_revenue,
         entries=[dict(e) for e in entries],
     )
+
+@accounting_bp.route('/payroll')
+@login_required
+def payroll():
+    user = session['user']
+    school_id = user['school_id']
+    settings = fetch_settings(school_id)
+    conn = get_db()
+    items = conn.execute("""
+        SELECT p.*, s.full_name as staff_name, s.position
+        FROM payroll p
+        JOIN staff s ON p.staff_id = s.id
+        WHERE p.school_id = ?
+        ORDER BY p.created_at DESC
+    """, (school_id,)).fetchall()
+    return render_template('accounting/payroll.html',
+        user=user, settings=settings,
+        initials=get_user_initials(user['full_name']),
+        payroll_items=[dict(i) for i in items],
+    )

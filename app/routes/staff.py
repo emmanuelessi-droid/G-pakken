@@ -86,3 +86,43 @@ def delete_staff(id):
     conn.commit()
     flash('Membre supprime.', 'success')
     return redirect(url_for('staff.list_staff'))
+
+@staff_bp.route('/staff/evaluations')
+@login_required
+def evaluations():
+    user = session['user']
+    school_id = user['school_id']
+    settings = fetch_settings(school_id)
+    conn = get_db()
+    items = conn.execute("""
+        SELECT se.*, s.full_name as staff_name, s.position
+        FROM staff_evaluations se
+        JOIN staff s ON se.staff_id = s.id
+        WHERE se.school_id = ?
+        ORDER BY se.created_at DESC
+    """, (school_id,)).fetchall()
+    return render_template('staff/evaluations.html',
+        user=user, settings=settings,
+        initials=get_user_initials(user['full_name']),
+        evaluations=[dict(i) for i in items],
+    )
+
+@staff_bp.route('/staff/permissions')
+@login_required
+def permissions():
+    user = session['user']
+    school_id = user['school_id']
+    settings = fetch_settings(school_id)
+    conn = get_db()
+    items = conn.execute("""
+        SELECT sp.*, s.full_name as staff_name, s.position
+        FROM staff_permissions sp
+        JOIN staff s ON sp.staff_id = s.id
+        WHERE sp.school_id = ?
+        ORDER BY sp.created_at DESC
+    """, (school_id,)).fetchall()
+    return render_template('staff/permissions.html',
+        user=user, settings=settings,
+        initials=get_user_initials(user['full_name']),
+        permissions=[dict(i) for i in items],
+    )

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Paie | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card">
+                <div class="surface-head"><span><i data-lucide="wallet" width="16" height="16"></i> Paie du personnel</span></div>
+                <div class="surface-body">
+                    <table class="table">
+                        <thead><tr><th>Membre</th><th>Poste</th><th>Mois</th><th>Salaire base</th><th>Primes</th><th>Deductions</th><th>Net</th><th>Statut</th></tr></thead>
+                        <tbody>
+                            {% for p in payroll_items %}
+                            <tr>
+                                <td><strong>{{ p.staff_name }}</strong></td>
+                                <td>{{ p.position }}</td>
+                                <td>{{ p.month }}</td>
+                                <td>{{ "{:,.0f}".format(p.base_salary) }}</td>
+                                <td>{{ "{:,.0f}".format(p.bonuses) }}</td>
+                                <td>{{ "{:,.0f}".format(p.deductions) }}</td>
+                                <td><strong>{{ "{:,.0f}".format(p.net_salary) }}</strong></td>
+                                <td><span class="badge badge-{{ p.status }}">{{ p.status }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="8" class="empty">Aucune fiche de paie</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>

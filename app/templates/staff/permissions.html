@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Permissions | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
+    <div class="main-shell">
+        <header class="topbar">{% include 'components/topbar.html' %}</header>
+        <section class="content">
+            {% include 'components/flash.html' %}
+            <div class="surface-card">
+                <div class="surface-head"><span><i data-lucide="shield-check" width="16" height="16"></i> Permissions du personnel</span></div>
+                <div class="surface-body">
+                    <table class="table">
+                        <thead><tr><th>Membre</th><th>Type</th><th>Debut</th><th>Fin</th><th>Raison</th><th>Statut</th></tr></thead>
+                        <tbody>
+                            {% for p in permissions %}
+                            <tr>
+                                <td><strong>{{ p.staff_name }}</strong></td>
+                                <td>{{ p.permission_type }}</td>
+                                <td>{{ p.start_date }}</td>
+                                <td>{{ p.end_date or '-' }}</td>
+                                <td>{{ p.reason or '-' }}</td>
+                                <td><span class="badge badge-{{ p.status }}">{{ p.status }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="empty">Aucune permission</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>
