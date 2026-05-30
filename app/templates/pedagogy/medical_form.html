@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:860px">
+    <div class="surface-head">
+        <span><i data-lucide="heart-pulse" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="/pedagogie/medical">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            {% if not dossier %}
+            <div class="form-group">
+                <label>Eleve *</label>
+                <select name="student_id" required>
+                    <option value="">-- Selectionner un eleve --</option>
+                    {% for s in students %}
+                    <option value="{{ s.id }}">{{ s.full_name }} ({{ s.class_name }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <div class="form-group">
+                <label>Eleve</label>
+                <div style="padding:0.6rem 0.75rem;background:var(--bg);border-radius:var(--radius-sm);font-weight:600">{{ dossier.student_name }} ({{ dossier.class_name }})</div>
+            </div>
+            {% endif %}
+
+            <div style="font-weight:600;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Informations physiques</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Groupe sanguin</label>
+                    <select name="blood_type">
+                        <option value="">-- Non renseigne --</option>
+                        {% for bt in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}
+                        <option value="{{ bt }}" {% if dossier and dossier.blood_type == bt %}selected{% endif %}>{{ bt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Poids (kg)</label>
+                    <input type="number" step="0.1" name="weight_kg" placeholder="Ex: 25.5" value="{{ dossier.weight_kg if dossier else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Taille (cm)</label>
+                    <input type="number" step="0.1" name="height_cm" placeholder="Ex: 130" value="{{ dossier.height_cm if dossier else '' }}">
+                </div>
+            </div>
+
+            <div style="font-weight:600;margin:16px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Antecedents medicaux</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Allergies</label>
+                    <input type="text" name="allergies" placeholder="Ex: Arachides, lactose..." value="{{ dossier.allergies if dossier else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Pathologies chroniques</label>
+                    <input type="text" name="chronic_conditions" placeholder="Ex: Asthme, diabete..." value="{{ dossier.chronic_conditions if dossier else '' }}">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Medicaments</label>
+                    <input type="text" name="medications" placeholder="Ex: Ventoline, insuline..." value="{{ dossier.medications if dossier else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Vaccinations</label>
+                    <input type="text" name="vaccinations" placeholder="Ex: BCG, DTC, Polio..." value="{{ dossier.vaccinations if dossier else '' }}">
+                </div>
+            </div>
+
+            <div style="font-weight:600;margin:16px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Contacts d'urgence & medecin</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Contact urgence - Nom</label>
+                    <input type="text" name="emergency_contact_name" placeholder="Ex: Marie Dupont" value="{{ dossier.emergency_contact_name if dossier else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Contact urgence - Telephone</label>
+                    <input type="text" name="emergency_contact_phone" placeholder="Ex: 01 23 45 67 89" value="{{ dossier.emergency_contact_phone if dossier else '' }}">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Medecin traitant - Nom</label>
+                    <input type="text" name="doctor_name" placeholder="Ex: Dr. Kouassi" value="{{ dossier.doctor_name if dossier else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Medecin traitant - Telephone</label>
+                    <input type="text" name="doctor_phone" placeholder="Ex: 01 23 45 67 89" value="{{ dossier.doctor_phone if dossier else '' }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Notes complementaires</label>
+                <textarea name="notes" rows="3" placeholder="Informations medicales supplementaires..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ dossier.notes if dossier else '' }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/pedagogie/medical">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if not dossier %}
+<script>
+document.querySelector('[name="student_id"]').addEventListener('change', function() {
+    var sid = this.value;
+    if (!sid) return;
+    fetch('/pedagogie/medical/admission-data/' + sid).then(function(r) { return r.json(); }).then(function(data) {
+        if (!data || !Object.keys(data).length) return;
+        var map = {
+            'weight_kg': 'weight_kg',
+            'height_cm': 'height_cm',
+            'allergies': 'allergies',
+            'chronic_conditions': 'chronic_conditions',
+            'medications': 'medications',
+            'vaccinations': 'vaccinations',
+            'emergency_contact_name': 'emergency_contact_name',
+            'emergency_contact_phone': 'emergency_contact_phone',
+            'doctor_name': 'doctor_name',
+            'doctor_phone': 'doctor_phone',
+            'notes': 'notes',
+        };
+        for (var key in map) {
+            var el = document.querySelector('[name="' + map[key] + '"]');
+            if (el && data[key]) el.value = data[key];
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

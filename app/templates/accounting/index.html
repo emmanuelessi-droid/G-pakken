@@ -1,48 +1,89 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Comptabilite | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="stats-grid-2" style="margin-bottom:1.5rem">
-                <div class="stat-pro-card">
-                    <div class="stat-icon" style="background:#FFF7ED;color:#F57C00;">
-                        <i data-lucide="credit-card" width="22" height="22"></i>
-                    </div>
-                    <div class="stat-copy">
-                        <strong>{{ "{:,.0f}".format(total_revenue) }} FCFA</strong>
-                        <span>Revenus totaux</span>
-                    </div>
-                </div>
-            </div>
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Ecritures comptables</span></div>
-                <div class="surface-body">
-                    <table class="table">
-                        <thead><tr><th>Date</th><th>Type</th><th>Categorie</th><th>Description</th><th>Montant</th></tr></thead>
-                        <tbody>
-                            {% for e in entries %}
-                            <tr>
-                                <td>{{ e.entry_date }}</td>
-                                <td><span class="badge badge-{{ e.entry_type }}">{{ e.entry_type }}</span></td>
-                                <td>{{ e.category }}</td>
-                                <td>{{ e.description }}</td>
-                                <td><strong>{{ "{:,.0f}".format(e.amount) }} FCFA</strong></td>
-                            </tr>
-                            {% else %}
-                            <tr><td colspan="5" class="empty">Aucune ecriture</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
+{% extends "base.html" %}
+{% block title %}Comptabilite{% endblock %}
+{% block page_title %}Comptabilite{% endblock %}
+{% block content %}
+<div class="stats-grid-2" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#FFF7ED;color:#F57C00;">
+            <i data-lucide="credit-card" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(total_revenue) }} FCFA</strong>
+            <span>Revenus totaux</span>
+        </div>
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Ecritures comptables</span>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#accounting-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#accounting-table', 'comptabilite.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if entries %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="accounting-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Type <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Categorie <span class="sort-icon">&#8597;</span></th>
+                        <th>Description</th>
+                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in entries %}
+                    <tr>
+                        <td>{{ e.entry_date }}</td>
+                        <td><span class="badge badge-{{ e.entry_type }}">{{ e.entry_type }}</span></td>
+                        <td>{{ e.category }}</td>
+                        <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis">{{ e.description }}</td>
+                        <td><strong>{{ "{:,.0f}".format(e.amount) }} FCFA</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="accounting-pagination">
+            <span class="pagination-info">1-{{ [entries|length, 10]|min }} sur {{ entries|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="bar-chart-3" width="32" height="32"></i>
+            </div>
+            <h3>Aucune ecriture comptable</h3>
+            <p>Les ecritures comptables apparaitront ici.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if entries %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('accounting-pagination'),
+    items: document.querySelectorAll('#accounting-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

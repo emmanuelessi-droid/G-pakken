@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Demandes de paiement{% endblock %}
+{% block page_title %}Demandes de paiement{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="inbox" width="16" height="16"></i> Demandes de paiement en ligne</span>
+        <a class="btn btn-sm btn-primary" href="/paiements/effectuer">
+            <i data-lucide="plus" width="14" height="14"></i> Nouveau paiement
+        </a>
+    </div>
+    <div class="surface-body">
+        {% if requetes %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="requetes-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Parent <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Eleve <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Type <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Methode <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Reference <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Statut <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th style="width:160px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in requetes %}
+                    <tr>
+                        <td><strong>{{ r.parent_name }}</strong></td>
+                        <td>{{ r.student_name }}</td>
+                        <td><span class="badge badge-active">{{ r.payment_type }}</span></td>
+                        <td><strong>{{ "{:,.0f}".format(r.amount) }} FCFA</strong></td>
+                        <td>
+                            {% set method_labels = {'wave':'Wave', 'orange_money':'Orange Money', 'mtn_money':'MTN Mobile Money', 'card':'Carte', 'especes':'Especes'} %}
+                            {{ method_labels.get(r.payment_method, r.payment_method) }}
+                        </td>
+                        <td><code style="font-size:0.72rem">{{ r.reference }}</code></td>
+                        <td>
+                            {% if r.status == 'pending' %}
+                            <span class="badge" style="background:#FFF7ED;color:#F57C00">En attente</span>
+                            {% elif r.status == 'approved' %}
+                            <span class="badge badge-active">Approuve</span>
+                            {% elif r.status == 'rejected' %}
+                            <span class="badge" style="background:#FEF2F2;color:#DC2626">Rejete</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.created_at[:10] }}</td>
+                        <td>
+                            {% if r.status == 'pending' %}
+                            <div class="action-cell" style="gap:4px">
+                                <form method="POST" action="/paiements/requetes/{{ r.id }}/approuver" style="display:inline">
+                                    <button class="btn btn-xs btn-primary" type="submit" onclick="return confirm('Approuver cette demande de paiement ?')">
+                                        <i data-lucide="check" width="12" height="12"></i> Approuver
+                                    </button>
+                                </form>
+                                <form method="POST" action="/paiements/requetes/{{ r.id }}/rejeter" style="display:inline">
+                                    <button class="btn btn-xs" style="color:#DC2626" type="submit" onclick="return confirm('Rejeter cette demande ?')">
+                                        <i data-lucide="x" width="12" height="12"></i> Rejeter
+                                    </button>
+                                </form>
+                            </div>
+                            {% else %}
+                            <span class="text-muted" style="font-size:0.8rem">Traitee</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="inbox" width="32" height="32"></i>
+            </div>
+            <h3>Aucune demande</h3>
+            <p>Il n'y a aucune demande de paiement pour le moment.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

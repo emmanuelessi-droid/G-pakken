@@ -12,6 +12,10 @@ def login_required(view):
         user = session.get('user')
         if user is None:
             return redirect(url_for('auth.login'))
+        if user['role'] == 'parent' and (not request.endpoint or not (request.endpoint.startswith('parents_space.') or request.endpoint.startswith('online_payments.'))):
+            return redirect(url_for('parents_space.index'))
+        if user['role'] == 'staff' and (not request.endpoint or not request.endpoint.startswith('staff_space.')):
+            return redirect(url_for('staff_space.index'))
         g.user = user
         g.school_id = user.get('school_id', 1)
         return view(**kwargs)

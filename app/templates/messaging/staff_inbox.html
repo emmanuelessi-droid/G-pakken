@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Messagerie personnel{% endblock %}
+{% block page_title %}Messagerie{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span><i data-lucide="mail" width="16" height="16"></i> Conversations</span>
+        <div style="display:flex;gap:4px;margin-left:auto">
+            <a class="btn btn-xs {% if request.path == '/messaging' %}btn-primary{% endif %}" href="/messaging">Parents</a>
+            <a class="btn btn-xs btn-primary" href="/messaging/staff">Personnel</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        {% if conversations %}
+        <div style="display:flex;flex-direction:column;gap:2px">
+            {% for c in conversations %}
+            <a href="/messaging/staff/{{ c.staff_id }}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--radius-sm);text-decoration:none;color:inherit;{% if c.unread > 0 %}background:var(--bg){% endif %};{% if not loop.last %}border-bottom:1px solid var(--border){% endif %};transition:background 0.15s" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='{% if c.unread > 0 %}var(--bg){% else %}transparent{% endif %}'">
+                <div style="width:40px;height:40px;border-radius:50%;background:{% if c.unread > 0 %}#2563eb{% else %}var(--border){% endif %};color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:700;flex-shrink:0">{{ c.staff_name[:2]|upper }}</div>
+                <div style="flex:1;min-width:0">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                        <strong style="font-size:0.9rem;{% if c.unread > 0 %}color:#000{% else %}color:var(--text-secondary){% endif %}">{{ c.staff_name }}</strong>
+                        <span style="font-size:0.72rem;color:var(--text-secondary);white-space:nowrap">{{ c.created_at[:16] }}</span>
+                    </div>
+                    <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                        <strong>{{ c.subject }}</strong> &mdash; {{ c.body[:80] }}{% if c.body|length > 80 %}...{% endif %}
+                    </div>
+                </div>
+                {% if c.unread > 0 %}
+                <div style="width:22px;height:22px;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;flex-shrink:0">{{ c.unread }}</div>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="mail" width="32" height="32"></i></div>
+            <h3>Aucun message</h3>
+            <p>Aucun message du personnel pour le moment.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Vehicules{% endblock %}
+{% block page_title %}Vehicules{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="truck" width="16" height="16"></i> Vehicules</span>
+        <div style="display:flex;gap:6px">
+            <a class="btn btn-sm" href="/vehicles/dashboard">Depenses</a>
+            <a class="btn btn-sm btn-primary" href="/vehicles/add">+ Ajouter</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#vehicles-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#vehicles-table', 'vehicules.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if vehicles %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="vehicles-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">N° Vehicule <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Plaque <span class="sort-icon">&#8597;</span></th>
+                        <th>Capacite</th>
+                        <th>Chauffeur</th>
+                        <th>Contact chauffeur</th>
+                        <th>Accompagnatrice</th>
+                        <th>Assurance</th>
+                        <th class="sortable">Etat <span class="sort-icon">&#8597;</span></th>
+                        <th style="width:180px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vehicles %}
+                    <tr>
+                        <td><strong>{{ v.vehicle_number }}</strong></td>
+                        <td><code>{{ v.plate }}</code></td>
+                        <td>{{ v.capacity }} pers.</td>
+                        <td>
+                            <strong>{{ v.driver_name or '-' }}</strong>
+                            {% if v.driver_license %}<br><span style="font-size:0.75rem;color:var(--muted)">Permis: {{ v.driver_license }}</span>{% endif %}
+                        </td>
+                        <td style="font-size:0.82rem">
+                            {% if v.driver_phone %}<span>{{ v.driver_phone }}</span>{% endif %}
+                            {% if v.driver_id_card %}<br><span style="color:var(--muted)">CNI: {{ v.driver_id_card }}</span>{% endif %}
+                            {% if not v.driver_phone and not v.driver_id_card %}-{% endif %}
+                        </td>
+                        <td>{{ v.escort_name or '-' }}</td>
+                        <td>{% if v.insurance_info %}<span class="badge badge-active">{{ v.insurance_info[:30] }}</span>{% else %}-{% endif %}</td>
+                        <td>
+                            {% if v.status == 'active' %}<span class="badge badge-available">Actif</span>
+                            {% elif v.status == 'maintenance' %}<span class="badge badge-late">Entretien</span>
+                            {% else %}<span class="badge badge-unavailable">Hors service</span>{% endif %}
+                        </td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="/vehicles/{{ v.id }}/detail">Fiche</a>
+                                <a class="btn btn-xs" href="/vehicles/{{ v.id }}/fuel">Carburant</a>
+                                <a class="btn btn-xs" href="/vehicles/{{ v.id }}/maintenance">Entretien</a>
+                                <a class="btn btn-xs" href="/vehicles/edit/{{ v.id }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer le vehicule {{ v.vehicle_number }} ({{ v.plate }}) ?" data-modal-type="danger" data-modal-action="/vehicles/delete/{{ v.id }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="vehicles-pagination">
+            <span class="pagination-info">1-{{ [vehicles|length, 10]|min }} sur {{ vehicles|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="truck" width="32" height="32"></i></div>
+            <h3>Aucun vehicule</h3>
+            <p>Ajoutez le premier vehicule de la flotte.</p>
+            <a class="btn btn-primary" href="/vehicles/add">Ajouter un vehicule</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if vehicles %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('vehicles-pagination'),
+    items: document.querySelectorAll('#vehicles-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

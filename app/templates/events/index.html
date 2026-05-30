@@ -1,60 +1,212 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Pakken Event | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
+{% extends "base.html" %}
+{% block title %}Pakken Event{% endblock %}
+{% block page_title %}Pakken Event{% endblock %}
+{% block content %}
+<div class="hero-dashboard">
+    <div>
+        <h1>Pakken Event</h1>
+        <p>Gestion des reservations et abonnements</p>
+    </div>
+</div>
 
-            <div class="grid-2">
-                <div class="surface-card">
-                    <div class="surface-head"><span><i data-lucide="party-popper" width="16" height="16"></i> Reservations d'espace</span></div>
-                    <div class="surface-body">
-                        <table class="table">
-                            <thead><tr><th>Client</th><th>Evenement</th><th>Date</th><th>Statut</th></tr></thead>
-                            <tbody>
-                                {% for b in space_bookings %}
-                                <tr>
-                                    <td>{{ b.client_name }}</td>
-                                    <td>{{ b.event_type }}</td>
-                                    <td>{{ b.event_date }}</td>
-                                    <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
-                                </tr>
+<div class="grid-2">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="party-popper" width="16" height="16"></i> Reservations d'espace</span>
+            <button class="btn btn-sm btn-primary" onclick="App.Modal.show({title:'Nouvelle reservation', content:document.getElementById('booking-form-content').innerHTML, size:'lg'})">+ Ajouter</button>
+        </div>
+        <div class="surface-body">
+            {% if space_bookings %}
+            <table class="table">
+                <thead><tr><th>Client</th><th>Evenement</th><th>Date</th><th>Statut</th></tr></thead>
+                <tbody>
+                    {% for b in space_bookings %}
+                    <tr>
+                        <td><strong>{{ b.client_name }}</strong></td>
+                        <td>{{ b.event_type }}</td>
+                        <td>{{ b.event_date }}</td>
+                        <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty">Aucune reservation</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="waves" width="16" height="16"></i> Abonnements piscine</span>
+            <button class="btn btn-sm btn-primary" onclick="App.Modal.show({title:'Nouvel abonnement', content:document.getElementById('subscription-form-content').innerHTML, size:'lg'})">+ Ajouter</button>
+        </div>
+        <div class="surface-body">
+            {% if pool_subscriptions %}
+            <table class="table">
+                <thead><tr><th>Nom</th><th>Type</th><th>Debut</th><th>Fin</th><th>Statut</th></tr></thead>
+                <tbody>
+                    {% for s in pool_subscriptions %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.6rem">
+                                {% if s.photo_url %}
+                                <img src="{{ s.photo_url }}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover">
                                 {% else %}
-                                <tr><td colspan="4" class="empty">Aucune reservation</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                                <div class="avatar-sm" style="background:#E0F2FE;color:#0369A1">{{ s.full_name[:1] }}</div>
+                                {% endif %}
+                                <strong>{{ s.full_name }}</strong>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-active">{{ s.subscription_type }}</span></td>
+                        <td>{{ s.start_date }}</td>
+                        <td>{{ s.end_date }}</td>
+                        <td><span class="badge badge-{{ s.status }}">{{ s.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty">Aucun abonnement</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div id="booking-form-content" style="display:none">
+    <form method="POST" action="/pakken-event/booking/add" class="form">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Nom du client</label>
+                <input type="text" name="client_name" required>
+            </div>
+            <div class="form-group">
+                <label>Telephone</label>
+                <input type="tel" name="client_phone" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="client_email">
+            </div>
+            <div class="form-group">
+                <label>Type d'evenement</label>
+                <select name="event_type" required>
+                    <option value="">-- Choisir --</option>
+                    <option value="Anniversaire">Anniversaire</option>
+                    <option value="Mariage">Mariage</option>
+                    <option value="Reunion">Reunion</option>
+                    <option value="Conference">Conference</option>
+                    <option value="Sportif">Evenement sportif</option>
+                    <option value="Culturel">Evenement culturel</option>
+                    <option value="Autre">Autre</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" name="event_date" required>
+            </div>
+            <div class="form-row" style="grid-template-columns:1fr 1fr;gap:0.5rem">
+                <div class="form-group">
+                    <label>Debut</label>
+                    <input type="time" name="event_start_time" required>
                 </div>
-                <div class="surface-card">
-                    <div class="surface-head"><span><i data-lucide="waves" width="16" height="16"></i> Abonnements piscine</span></div>
-                    <div class="surface-body">
-                        <table class="table">
-                            <thead><tr><th>Nom</th><th>Type</th><th>Debut</th><th>Fin</th><th>Statut</th></tr></thead>
-                            <tbody>
-                                {% for s in pool_subscriptions %}
-                                <tr>
-                                    <td>{{ s.full_name }}</td>
-                                    <td>{{ s.subscription_type }}</td>
-                                    <td>{{ s.start_date }}</td>
-                                    <td>{{ s.end_date }}</td>
-                                    <td><span class="badge badge-{{ s.status }}">{{ s.status }}</span></td>
-                                </tr>
-                                {% else %}
-                                <tr><td colspan="5" class="empty">Aucun abonnement</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                <div class="form-group">
+                    <label>Fin</label>
+                    <input type="time" name="event_end_time" required>
+                </div>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Nombre d'invites</label>
+                <input type="number" name="guest_count" min="0" value="0">
+            </div>
+            <div class="form-group">
+                <label>Prix (FCFA)</label>
+                <input type="number" name="price" min="0" step="0.01" value="0">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Notes</label>
+            <textarea name="notes" rows="2"></textarea>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Enregistrer</button>
+            <button type="button" class="btn" onclick="App.Modal.closeAll()">Annuler</button>
+        </div>
+    </form>
+</div>
+
+<div id="subscription-form-content" style="display:none">
+    <form method="POST" action="/pakken-event/subscription/add" class="form" enctype="multipart/form-data">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Nom complet</label>
+                <input type="text" name="full_name" required>
+            </div>
+            <div class="form-group">
+                <label>Telephone</label>
+                <input type="tel" name="phone" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email">
+            </div>
+            <div class="form-group">
+                <label>Adresse</label>
+                <input type="text" name="address">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Type d'abonnement</label>
+                <select name="subscription_type" required onchange="document.getElementById('entries-field').style.display=this.value==='10-entry'?'block':'none'">
+                    <option value="monthly">Mensuel</option>
+                    <option value="quarterly">Trimestriel</option>
+                    <option value="annual">Annuel</option>
+                    <option value="10-entry">10 entrees</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Prix (FCFA)</label>
+                <input type="number" name="price" min="0" step="0.01" value="0">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Date de debut</label>
+                <input type="date" name="start_date" required>
+            </div>
+            <div class="form-group">
+                <label>Date de fin</label>
+                <input type="date" name="end_date" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group" id="entries-field" style="display:none">
+                <label>Nombre d'entrees</label>
+                <input type="number" name="entries_remaining" min="1" value="10">
+            </div>
+            <div class="form-group">
+                <label>Photo</label>
+                <div class="photo-upload">
+                    <div class="file-drop" style="flex:1;padding:1rem">
+                        <div class="file-drop-text" style="font-size:0.82rem">Cliquez pour ajouter une photo</div>
+                        <div class="file-drop-hint" style="font-size:0.72rem">PNG, JPG, WEBP</div>
+                        <input type="file" name="photo" accept="image/*" style="display:none">
                     </div>
                 </div>
             </div>
-        </section>
-    </div>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Enregistrer</button>
+            <button type="button" class="btn" onclick="App.Modal.closeAll()">Annuler</button>
+        </div>
+    </form>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Notes{% endblock %}
+{% block page_title %}Notes scolaires{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="clipboard-list" width="16" height="16"></i> Notes scolaires</span>
+        <a class="btn btn-sm btn-primary" href="/pedagogie/notes/add">+ Ajouter</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#notes-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        {% if items %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="notes-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Eleve <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Classe <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Matiere <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Note <span class="sort-icon">&#8597;</span></th>
+                        <th>Appreciation</th>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in items %}
+                    {% set pct = (i.note / i.max_note * 100) %}
+                    <tr>
+                        <td><strong>{{ i.student_name }}</strong></td>
+                        <td>{{ i.class_name }}</td>
+                        <td>{{ i.subject }}</td>
+                        <td>
+                            <strong style="color:{% if pct >= 80 %}var(--green){% elif pct >= 50 %}#f59e0b{% else %}#ef4444{% endif %}">
+                                {{ "%.1f"|format(i.note) }}/{{ "%.0f"|format(i.max_note) }}
+                            </strong>
+                        </td>
+                        <td>{{ i.appreciation or '-' }}</td>
+                        <td>{{ i.created_at[:10] }}</td>
+                        <td>
+                            <div style="display:flex;gap:6px">
+                                <a class="btn btn-sm" href="/pedagogie/notes/edit/{{ i.id }}">Modifier</a>
+                                <form method="POST" action="/pedagogie/notes/delete/{{ i.id }}" style="display:inline" onsubmit="return confirm('Supprimer cette note ?')">
+                                    <button class="btn btn-sm btn-danger" type="submit">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="notes-pagination">
+            <span class="pagination-info">1-{{ [items|length, 10]|min }} sur {{ items|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="clipboard-list" width="32" height="32"></i></div>
+            <h3>Aucune note</h3>
+            <p>Commencez par ajouter une premiere note.</p>
+            <a class="btn btn-primary" href="/pedagogie/notes/add">Ajouter une note</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if items %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('notes-pagination'),
+    items: document.querySelectorAll('#notes-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

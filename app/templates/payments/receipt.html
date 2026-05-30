@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}Reçu de paiement{% endblock %}
+{% block page_title %}Reçu de paiement{% endblock %}
+{% block content %}
+{% set receipt_num = "MP-REC-" + "%05d" % payment.id %}
+<div class="surface-card" style="max-width:700px;margin:0 auto">
+    <div class="surface-head no-print">
+        <span><i data-lucide="receipt" width="16" height="16"></i> {{ receipt_num }}</span>
+        <button class="btn btn-sm btn-primary no-print" onclick="window.print()">Imprimer</button>
+    </div>
+    <div class="surface-body">
+        <div class="receipt">
+            <div class="receipt-accent"></div>
+
+            <div class="receipt-header">
+                <div class="receipt-header-top">
+                    <img src="{{ url_for('static', filename='maison.png') }}" alt="Logo" class="receipt-logo">
+                    <div class="receipt-identity">
+                        <h1 class="receipt-school">{{ settings.school_name }}</h1>
+                        <p class="receipt-slogan">{{ settings.school_slogan or "Établissement d'excellence" }}</p>
+                    </div>
+                </div>
+                <div class="receipt-ref">
+                    <div class="receipt-ref-item">
+                        <span class="receipt-ref-label">N° de reçu</span>
+                        <span class="receipt-ref-value">{{ receipt_num }}</span>
+                    </div>
+                    <div class="receipt-ref-item">
+                        <span class="receipt-ref-label">Date</span>
+                        <span class="receipt-ref-value">{{ payment.payment_date[:19] }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="receipt-divider"><span>DÉTAIL DU PAIEMENT</span></div>
+
+            <div class="receipt-body">
+                <table class="receipt-table">
+                    <tbody>
+                        <tr>
+                            <td class="receipt-td-label">Parent</td>
+                            <td class="receipt-td-value">{{ payment.parent_name }}</td>
+                        </tr>
+                        <tr>
+                            <td class="receipt-td-label">Élève</td>
+                            <td class="receipt-td-value">{{ payment.student_name }}</td>
+                        </tr>
+                        <tr>
+                            <td class="receipt-td-label">Type(s)</td>
+                            <td class="receipt-td-value">{{ payment.payment_type }}</td>
+                        </tr>
+                        {% if payment.description %}
+                        <tr>
+                            <td class="receipt-td-label">Description</td>
+                            <td class="receipt-td-value">{{ payment.description }}</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+
+                <div class="receipt-amount-box">
+                    <div class="receipt-amount-box-inner">
+                        <span class="receipt-amount-label">Total payé</span>
+                        <span class="receipt-amount-value">{{ "{:,.0f}".format(payment.amount) }} FCFA</span>
+                    </div>
+                </div>
+
+                <div class="receipt-signatures">
+                    <div class="receipt-sig">
+                        <div class="receipt-sig-line"></div>
+                        <span class="receipt-sig-label">Signature du parent</span>
+                    </div>
+                    <div class="receipt-sig">
+                        <div class="receipt-sig-line"></div>
+                        <span class="receipt-sig-label">Signature du caissier</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="receipt-footer">
+                <p class="receipt-footer-text">Merci de votre confiance</p>
+                <p class="receipt-footer-stamp">Reçu généré le {{ now }} · {{ settings.school_name }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .sidebar, .topbar, .bottom-nav, .sidebar-toggle, .sidebar-backdrop,
+    .notification-bell, .notif-panel { display: none !important; }
+    .no-print { display: none !important; }
+    .main-shell { margin-left: 0 !important; }
+    .content { padding: 0 !important; max-width: 100% !important; }
+    .surface-card { box-shadow: none !important; border: none !important; }
+    .surface-body { padding: 0 !important; }
+    body { background: #fff !important; font-size: 12pt !important; }
+    .receipt { border-color: #000 !important; }
+    .receipt-school { color: #000 !important; }
+    .receipt-slogan { color: #555 !important; }
+    .receipt-ref-value { color: #000 !important; }
+    .receipt-td-value { color: #000 !important; }
+    .receipt-amount-value { color: #E8600A !important; }
+    .receipt-divider span { color: #E8600A !important; }
+    .receipt-divider::before,
+    .receipt-divider::after { background: #ccc !important; }
+    @page { size: A4; margin: 1.5cm; }
+}
+
+.receipt {
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--white);
+    font-family: var(--font);
+}
+
+.receipt-accent {
+    height: 4px;
+    background: linear-gradient(90deg, var(--orange), var(--orange-light), var(--orange));
+}
+
+.receipt-header {
+    padding: 2rem 2rem 1.5rem;
+}
+
+.receipt-header-top {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.receipt-logo {
+    width: 75px;
+    height: auto;
+    flex-shrink: 0;
+}
+
+.receipt-identity { flex: 1; }
+
+.receipt-school {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0 0 0.15rem;
+    letter-spacing: -0.02em;
+}
+
+.receipt-slogan {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin: 0;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+}
+
+.receipt-ref {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line-subtle);
+}
+
+.receipt-ref-item {
+    text-align: right;
+}
+
+.receipt-ref-label {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.15rem;
+}
+
+.receipt-ref-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ink);
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.03em;
+}
+
+.receipt-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.receipt-divider::before,
+.receipt-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+}
+
+.receipt-divider span {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--orange);
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+}
+
+.receipt-body {
+    padding: 0.5rem 2rem 1.5rem;
+}
+
+.receipt-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.receipt-table tr:not(:last-child) td {
+    padding-bottom: 0.75rem;
+}
+
+.receipt-td-label {
+    width: 140px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 500;
+    vertical-align: top;
+    padding: 0.1rem 0;
+}
+
+.receipt-td-value {
+    font-size: 0.92rem;
+    color: var(--ink);
+    font-weight: 600;
+    padding: 0.1rem 0;
+}
+
+.receipt-amount-box {
+    margin: 1.25rem 0 1.5rem;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.receipt-amount-box-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.1rem 1.5rem;
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+}
+
+.receipt-amount-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.6);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.receipt-amount-value {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--orange-light);
+    letter-spacing: 0.02em;
+}
+
+.receipt-signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    padding-top: 0.75rem;
+}
+
+.receipt-sig {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.receipt-sig-line {
+    height: 44px;
+    border-bottom: 1.5px solid var(--line);
+}
+
+.receipt-sig-label {
+    font-size: 0.68rem;
+    color: var(--muted-light);
+    font-weight: 500;
+    text-align: center;
+    letter-spacing: 0.04em;
+}
+
+.receipt-footer {
+    text-align: center;
+    padding: 1rem 2rem 1.25rem;
+    border-top: 1px solid var(--line-subtle);
+    background: var(--bg);
+}
+
+.receipt-footer-text {
+    font-size: 0.85rem;
+    color: var(--ink-light);
+    font-weight: 500;
+    margin: 0 0 0.15rem;
+    font-style: italic;
+}
+
+.receipt-footer-stamp {
+    font-size: 0.62rem;
+    color: var(--muted-light);
+    margin: 0;
+    letter-spacing: 0.03em;
+}
+</style>
+{% endblock %}

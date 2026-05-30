@@ -12,7 +12,7 @@
             {% if notifications %}
             {% for n in notifications %}
             <a class="notif-item" href="{{ n.link or '#' }}">
-                <i data-lucide="{{ {'borrow_request': 'book-open', 'payment_request': 'credit-card', 'admission': 'user-plus', 'suggestion': 'lightbulb'}.get(n.type, 'bell') }}" width="14" height="14"></i>
+                <i data-lucide="{{ {'borrow_request': 'book-open', 'payment_request': 'credit-card', 'admission': 'user-plus', 'suggestion': 'lightbulb', 'appointment': 'calendar', 'message': 'mail'}.get(n.type, 'bell') }}" width="14" height="14"></i>
                 <div class="notif-content">
                     <span>{{ n.message }}</span>
                     <small>{{ n.created_at[:16] }}</small>

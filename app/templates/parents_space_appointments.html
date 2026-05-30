@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Rendez-vous{% endblock %}
+{% block page_title %}Rendez-vous{% endblock %}
+{% block content %}
+<div class="hero-dashboard">
+    <div>
+        <h1>Rendez-vous</h1>
+        <p>Prenez rendez-vous avec l'ecole</p>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:16px">
+    <div class="surface-head"><span><i data-lucide="calendar-plus" width="16" height="16"></i> Nouveau rendez-vous</span></div>
+    <div class="surface-body">
+        <form method="POST" action="/parents-space/appointments" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="date" name="appointment_date" placeholder=" " required>
+                        <label>Date souhaitee</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="time_slot" placeholder=" " required>
+                            <option value="">Choisir un creneau</option>
+                            <option value="08:00 - 08:30">08:00 - 08:30</option>
+                            <option value="08:30 - 09:00">08:30 - 09:00</option>
+                            <option value="09:00 - 09:30">09:00 - 09:30</option>
+                            <option value="09:30 - 10:00">09:30 - 10:00</option>
+                            <option value="10:00 - 10:30">10:00 - 10:30</option>
+                            <option value="10:30 - 11:00">10:30 - 11:00</option>
+                            <option value="11:00 - 11:30">11:00 - 11:30</option>
+                            <option value="11:30 - 12:00">11:30 - 12:00</option>
+                            <option value="14:00 - 14:30">14:00 - 14:30</option>
+                            <option value="14:30 - 15:00">14:30 - 15:00</option>
+                            <option value="15:00 - 15:30">15:00 - 15:30</option>
+                            <option value="15:30 - 16:00">15:30 - 16:00</option>
+                            <option value="16:00 - 16:30">16:00 - 16:30</option>
+                            <option value="16:30 - 17:00">16:30 - 17:00</option>
+                        </select>
+                        <label>Creneau horaire</label>
+                    </div>
+                </div>
+                {% if students %}
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="student_name" placeholder=" ">
+                            <option value="">Non specifique</option>
+                            {% for s in students %}
+                            <option value="{{ s.full_name }}">{{ s.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                        <label>Concernant (optionnel)</label>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <textarea name="reason" rows="3" placeholder=" " required></textarea>
+                    <label>Motif du rendez-vous</label>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Envoyer la demande</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="calendar" width="16" height="16"></i> Mes rendez-vous</span></div>
+    <div class="surface-body">
+        {% if appointments %}
+        <div style="display:grid;grid-template-columns:1fr;gap:8px">
+            {% for a in appointments %}
+            <div style="padding:14px 16px;background:var(--bg);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:space-between;gap:12px;{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+                <div style="display:flex;align-items:center;gap:12px;min-width:0">
+                    <div style="width:44px;height:44px;border-radius:12px;background:{% if a.status == 'confirmed' %}#e8f5e9{% elif a.status == 'cancelled' %}#ffebee{% elif a.status == 'completed' %}#e3f2fd{% else %}#fff3e0{% endif %};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                        <i data-lucide="calendar" width="20" height="20" style="color:{% if a.status == 'confirmed' %}#2e7d32{% elif a.status == 'cancelled' %}#c62828{% elif a.status == 'completed' %}#1565c0{% else %}#e65100{% endif %}"></i>
+                    </div>
+                    <div>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                            <strong style="font-size:0.9rem">{{ a.appointment_date }}</strong>
+                            <span style="font-size:0.82rem;color:var(--text-secondary)">{{ a.time_slot }}</span>
+                            {% if a.status == 'pending' %}
+                            <span class="badge" style="background:#fff3e0;color:#e65100;font-size:0.6rem">En attente</span>
+                            {% elif a.status == 'confirmed' %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32;font-size:0.6rem">Confirme</span>
+                            {% elif a.status == 'completed' %}
+                            <span class="badge" style="background:#e3f2fd;color:#1565c0;font-size:0.6rem">Termine</span>
+                            {% elif a.status == 'cancelled' %}
+                            <span class="badge" style="background:#ffebee;color:#c62828;font-size:0.6rem">Annule</span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:2px">
+                            {% if a.student_name %}{{ a.student_name }} &middot; {% endif %}
+                            {{ a.reason[:80] }}{% if a.reason|length > 80 %}...{% endif %}
+                        </div>
+                        {% if a.admin_notes %}
+                        <div style="font-size:0.78rem;color:var(--ink-light);margin-top:2px">Reponse: {{ a.admin_notes[:100] }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <span style="font-size:0.72rem;color:var(--text-secondary);white-space:nowrap;flex-shrink:0">{{ a.created_at[:10] }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="calendar" width="32" height="32"></i></div>
+            <h3>Aucun rendez-vous</h3>
+            <p>Vous n'avez pas encore pris de rendez-vous. Utilisez le formulaire ci-dessus.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

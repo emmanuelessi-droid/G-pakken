@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}Pointage numérique{% endblock %}
+{% block page_title %}Pointage numérique{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <a class="btn btn-primary" href="/biometrie/terminal">
+        <i data-lucide="monitor" width="16" height="16"></i> Terminaux
+    </a>
+    <a class="btn" href="/biometrie/historique">
+        <i data-lucide="history" width="16" height="16"></i> Historique
+    </a>
+    <a class="btn" href="/biometrie/rapport">
+        <i data-lucide="bar-chart-3" width="16" height="16"></i> Rapport mensuel
+    </a>
+    <a class="btn" href="/biometrie/enrolement">
+        <i data-lucide="user-plus" width="16" height="16"></i> Enrôlement
+    </a>
+</div>
+
+<div class="stats-grid-4">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#EEF2FF;color:#4F46E5;">
+            <i data-lucide="fingerprint" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ today_checkins }}</strong>
+            <span>Pointages aujourd'hui</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#F0FDF4;color:#16A34A;">
+            <i data-lucide="users" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ present_today }}</strong>
+            <span>Présents ({{ staff_count }} employés)</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#FEF3C7;color:#D97706;">
+            <i data-lucide="alert-triangle" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ late_today }}</strong>
+            <span>Retards aujourd'hui</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#FEF2F2;color:#DC2626;">
+            <i data-lucide="x-circle" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ absent_today }}</strong>
+            <span>Absences aujourd'hui</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top:20px">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Tendances (7 jours)</span>
+        </div>
+        <div class="surface-body">
+            <canvas id="chartTrend" height="180"></canvas>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="pie-chart" width="16" height="16"></i> Aujourd'hui</span>
+        </div>
+        <div class="surface-body">
+            <canvas id="chartToday" height="180"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top:16px">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="list" width="16" height="16"></i> Présence du jour</span>
+        </div>
+        <div class="surface-body" style="padding:0">
+            {% if today_roster %}
+            <div style="padding:0.5rem 1.25rem">
+                {% for s in today_roster %}
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:0.55rem 0;border-bottom:1px solid var(--line-subtle)">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <span style="width:8px;height:8px;border-radius:50%;background:{% if s.status == 'present' %}#16A34A{% elif s.status == 'late' %}#D97706{% elif s.status == 'absent' %}#DC2626{% else %}#6B7280{% endif %}"></span>
+                        <div>
+                            <strong style="font-size:0.85rem">{{ s.full_name }}</strong>
+                            <span style="display:block;font-size:0.72rem;color:var(--muted)">{{ s.position or '—' }}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px">
+                        {% if s.check_in %}<span class="badge badge-present" style="font-size:0.7rem">{{ s.check_in[:5] }}</span>{% endif %}
+                        {% if s.check_out %}<span class="badge badge-mission" style="font-size:0.7rem">{{ s.check_out[:5] }}</span>{% endif %}
+                        {% if not s.check_in and not s.check_out %}
+                        <span class="badge badge-absent" style="font-size:0.7rem">
+                            {% if s.status == 'absent' %}Absent{% elif s.status == 'late' %}Retard{% else %}—{% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="clock" width="32" height="32"></i></div>
+                <h3>Aucune donnée</h3>
+                <p>Aucun pointage enregistré aujourd'hui.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="activity" width="16" height="16"></i> Derniers événements</span>
+        </div>
+        <div class="surface-body" style="padding:0">
+            {% if logs %}
+            <div style="padding:0.5rem 1.25rem">
+                {% for r in logs %}
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--line-subtle)">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <span style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;{% if r.event_type == 'check_in' %}background:#F0FDF4;color:#16A34A{% else %}background:#FFF7ED;color:#F57C00{% endif %}">
+                            <i data-lucide="{{ 'log-in' if r.event_type == 'check_in' else 'log-out' }}" width="16" height="16"></i>
+                        </span>
+                        <div>
+                            <strong style="font-size:0.83rem">{{ r.staff_name }}</strong>
+                            <span style="display:block;font-size:0.7rem;color:var(--muted)">
+                                {{ 'Arrivée' if r.event_type == 'check_in' else 'Départ' }}
+                                {% if r.device_name %} · {{ r.device_name }}{% endif %}
+                                {% if r.mode != 'fingerprint' %} · {{ r.mode }}{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    <span style="font-size:0.72rem;color:var(--muted);white-space:nowrap">{{ r.event_time[11:19] }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="fingerprint" width="32" height="32"></i></div>
+                <h3>Aucun événement</h3>
+                <p>Les pointages apparaîtront ici.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head">
+        <span><i data-lucide="clock" width="16" height="16"></i> Pointage manuel</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" action="/biometrie/pointage/manuel" class="form form-inline">
+            <div class="form-group">
+                <label>Employé</label>
+                <select name="staff_id" required>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Type</label>
+                <select name="event_type">
+                    <option value="check_in">Arrivée</option>
+                    <option value="check_out">Départ</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">Pointer</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if daily_trend %}
+var trendData = {{ daily_trend | tojson }};
+new Chart(document.getElementById('chartTrend'), {
+    type: 'line',
+    data: {
+        labels: trendData.map(function(d){ return d.day.slice(5); }),
+        datasets: [{
+            label: 'Pointages',
+            data: trendData.map(function(d){ return d.count; }),
+            borderColor: '#4F46E5',
+            backgroundColor: 'rgba(79, 70, 229, 0.08)',
+            fill: true, tension: 0.4,
+            pointBackgroundColor: '#4F46E5',
+            pointRadius: 3,
+            pointHoverRadius: 5,
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false }, ticks: { stepSize: 1, font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 9 } } }
+        }
+    }
+});
+{% endif %}
+
+new Chart(document.getElementById('chartToday'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Présents', 'Retards', 'Absents'],
+        datasets: [{
+            data: [{{ present_today }}, {{ late_today }}, {{ absent_today }}],
+            backgroundColor: ['#16A34A', '#D97706', '#DC2626'],
+            borderWidth: 0,
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: true,
+        cutout: '70%',
+        plugins: {
+            legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, font: { size: 10 } } }
+        }
+    }
+});
+</script>
+{% endblock %}

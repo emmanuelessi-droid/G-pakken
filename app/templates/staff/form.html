@@ -1,51 +1,249 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if member %}Modifier{% else %}Ajouter{% endif %} un membre | {{ settings.school_name }}</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card" style="max-width:600px">
-                <div class="surface-head">
-                    <span><i data-lucide="briefcase" width="16" height="16"></i> {% if member %}Modifier{% else %}Ajouter{% endif %} un membre</span>
+{% extends "base.html" %}
+{% block title %}{% if member %}Modifier{% else %}Ajouter{% endif %} un membre{% endblock %}
+{% block page_title %}{% if member %}Modifier{% else %}Ajouter{% endif %} un membre{% endblock %}
+
+{% block content %}
+<div class="surface-card" style="max-width:800px">
+    <div class="surface-head">
+        <span><i data-lucide="briefcase" width="16" height="16"></i> {% if member %}Modifier{% else %}Ajouter{% endif %} un membre</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data">
+            <div style="font-size:1rem;font-weight:700;margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--primary)">INFORMATIONS PERSONNELLES</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="last_name" id="last_name" value="{{ member.last_name or '' }}" placeholder=" " required>
+                        <label for="last_name">Nom</label>
+                    </div>
                 </div>
-                <div class="surface-body">
-                    <form method="POST" class="form">
-                        <div class="form-group">
-                            <label>Nom complet</label>
-                            <input type="text" name="full_name" value="{{ member.full_name if member else '' }}" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Poste</label>
-                            <input type="text" name="position" value="{{ member.position if member else '' }}" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Telephone</label>
-                            <input type="text" name="phone" value="{{ member.phone if member else '' }}">
-                        </div>
-                        <div class="form-group">
-                            <label>Email</label>
-                            <input type="email" name="email" value="{{ member.email if member else '' }}">
-                        </div>
-                        <div class="form-actions">
-                            <button class="btn btn-primary" type="submit">Enregistrer</button>
-                            <a class="btn" href="/staff">Annuler</a>
-                        </div>
-                    </form>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="first_name" id="first_name" value="{{ member.first_name or '' }}" placeholder=" " required>
+                        <label for="first_name">Prénoms</label>
+                    </div>
                 </div>
             </div>
-        </section>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="date" name="birth_date" id="birth_date" value="{{ member.birth_date or '' }}" placeholder=" ">
+                        <label for="birth_date">Date de naissance</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="tel" name="phone" id="phone" value="{{ member.phone or '' }}" placeholder=" ">
+                        <label for="phone">Numéro de téléphone</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="email" name="email" id="email" value="{{ member.email or '' }}" placeholder=" ">
+                        <label for="email">E-mail</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="address" id="address" value="{{ member.address or '' }}" placeholder=" ">
+                        <label for="address">Lieu d'habitation</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Situation matrimoniale</label>
+                    <div style="display:flex;gap:20px">
+                        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;cursor:pointer">
+                            <input type="radio" name="marital_status" value="Celibataire" {% if member and member.marital_status == 'Celibataire' %}checked{% endif %}> Célibataire
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;cursor:pointer">
+                            <input type="radio" name="marital_status" value="Marie(e)" {% if member and member.marital_status == 'Marie(e)' %}checked{% endif %}> Marié(e)
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="number" name="children_count" id="children_count" value="{{ member.children_count or '' }}" min="0" placeholder=" ">
+                        <label for="children_count">Nombre d'enfants</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="spouse_name" id="spouse_name" value="{{ member.spouse_name or '' }}" placeholder=" ">
+                        <label for="spouse_name">Nom du conjoint</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="social_security" id="social_security" value="{{ member.social_security or '' }}" placeholder=" ">
+                        <label for="social_security">Numéro de Sécurité Sociale</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;cursor:pointer">
+                            <input type="checkbox" name="disability" value="yes" {% if member and member.disability == 'yes' %}checked{% endif %} onchange="document.getElementById('disability_details').style.display=this.checked?'block':'none'"> Handicap
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="disability_details" id="disability_details" value="{{ member.disability_details or '' }}" placeholder=" " style="display:{% if member and member.disability == 'yes' %}block{% else %}none{% endif %}">
+                        <label for="disability_details">Préciser</label>
+                    </div>
+                </div>
+            </div>
+
+            <div style="font-size:1rem;font-weight:700;margin:1.5rem 0 1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--primary)">INFORMATIONS DU POSTE</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="position" id="position" value="{{ member.position or '' }}" placeholder=" " required>
+                        <label for="position">Titre</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="department" id="department" value="{{ member.department or '' }}" placeholder=" ">
+                        <label for="department">Service</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="date" name="hire_date" id="hire_date" value="{{ member.hire_date or '' }}" placeholder=" ">
+                        <label for="hire_date">Date d'entrée</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="qualification" id="qualification" value="{{ member.qualification or '' }}" placeholder=" ">
+                        <label for="qualification">Qualification</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Contrat</label>
+                    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
+                        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;cursor:pointer">
+                            <input type="radio" name="contract_type" value="CDI" {% if member and member.contract_type == 'CDI' %}checked{% endif %}> CDI
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;cursor:pointer">
+                            <input type="radio" name="contract_type" value="Stage" {% if member and member.contract_type == 'Stage' %}checked{% endif %}> Stage
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;cursor:pointer">
+                            <input type="radio" name="contract_type" value="Autre" {% if member and member.contract_type == 'Autre' %}checked{% endif %} onchange="document.getElementById('contract_details').style.display=this.checked?'block':'none'"> Autre
+                        </label>
+                        <div class="floating-group" style="flex:1;min-width:150px">
+                            <input type="text" name="contract_details" id="contract_details" value="{{ member.contract_details or '' }}" placeholder=" " style="display:{% if member and member.contract_type == 'Autre' %}block{% else %}none{% endif %}">
+                            <label for="contract_details">Préciser</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <input type="text" name="monthly_salary" id="monthly_salary" value="{{ member.monthly_salary or '' }}" placeholder=" ">
+                    <label for="monthly_salary">Salaire mensuel</label>
+                </div>
+            </div>
+
+            <div style="font-size:1rem;font-weight:700;margin:1.5rem 0 1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--primary)">DIVERS</div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <input type="text" name="last_diploma" id="last_diploma" value="{{ member.last_diploma or '' }}" placeholder=" ">
+                    <label for="last_diploma">Dernier diplôme obtenu</label>
+                </div>
+            </div>
+
+            <div style="font-size:0.95rem;font-weight:600;margin:1rem 0 0.5rem">Personne à contacter en cas d'urgence</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="emergency_name" id="emergency_name" value="{{ member.emergency_name or '' }}" placeholder=" ">
+                        <label for="emergency_name">Nom & prénoms</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="emergency_contact" id="emergency_contact" value="{{ member.emergency_contact or '' }}" placeholder=" ">
+                        <label for="emergency_contact">Contacts</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="emergency_relationship" id="emergency_relationship" value="{{ member.emergency_relationship or '' }}" placeholder=" ">
+                        <label for="emergency_relationship">Lien</label>
+                    </div>
+                </div>
+            </div>
+
+            <div style="font-size:1rem;font-weight:700;margin:1.5rem 0 1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--primary)">PHOTO</div>
+            <div class="photo-upload">
+                <div class="img-preview-circle" id="photoPreview">
+                    {% if member and member.photo_url %}
+                    <img src="{{ member.photo_url }}" alt="Photo">
+                    {% else %}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-light)"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    {% endif %}
+                </div>
+                <div class="file-drop" style="flex:1">
+                    <div class="file-drop-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </div>
+                    <div class="file-drop-text">Cliquez ou glissez une photo</div>
+                    <div class="file-drop-hint">PNG, JPG, WEBP (max 2 Mo)</div>
+                    <input type="file" name="photo" accept="image/*" style="display:none">
+                </div>
+            </div>
+            <div class="file-preview-list"></div>
+
+            {% if not member %}
+            <div style="font-size:1rem;font-weight:700;margin:1.5rem 0 1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--primary)">COMPTE UTILISATEUR</div>
+            <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:0.75rem">Un identifiant et mot de passe seront generes automatiquement.</p>
+            {% else %}
+            <div style="font-size:1rem;font-weight:700;margin:1.5rem 0 1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--primary)">COMPTE UTILISATEUR</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="username" id="username" value="{{ member.account_username or '' }}" placeholder=" ">
+                        <label for="username">Identifiant (optionnel)</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="password" name="password" id="password" placeholder=" ">
+                        <label for="password">Nouveau mot de passe (optionnel)</label>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="form-actions" style="margin-top:1.5rem">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/staff">Annuler</a>
+            </div>
+        </form>
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+
+<script>
+document.querySelector('input[name="disability"]')?.addEventListener('change', function() {
+    document.getElementById('disability_details').style.display = this.checked ? 'block' : 'none';
+});
+document.querySelectorAll('input[name="contract_type"]').forEach(function(r) {
+    r.addEventListener('change', function() {
+        document.getElementById('contract_details').style.display = this.value === 'Autre' ? 'block' : 'none';
+    });
+});
+</script>
+{% endblock %}

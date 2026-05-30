@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="light-mode">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
     <title>Connexion | {{ school_name or "Maison Pakken" }}</title>
     <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/components.css">
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/static/app.js"></script>
 </head>
 <body class="login-body">
 <div class="login-backdrop"></div>
@@ -39,8 +42,8 @@
             </div>
             <div class="login-input-group">
                 <i data-lucide="lock" class="login-input-icon" width="18" height="18"></i>
-                <input type="password" name="password" id="login-password" placeholder="Mot de passe" required autocomplete="current-password">
-                <button type="button" class="toggle-pw-btn" onclick="togglePassword()">
+                <input type="password" name="password" id="login-password" placeholder="Mot de passe" style="flex:1;padding-right:0.5rem" required autocomplete="current-password">
+                <button type="button" onclick="togglePassword()" style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:36px;height:36px;background:none;border:none;cursor:pointer;color:var(--muted-light);padding:4px;border-radius:var(--radius-sm);transition:color 0.2s" onmouseover="this.style.color='var(--ink)'" onmouseout="this.style.color='var(--muted-light)'">
                     <i data-lucide="eye" id="pw-icon" width="18" height="18"></i>
                 </button>
             </div>
@@ -52,13 +55,14 @@
                     {% endfor %}
                 </select>
             </div>
+            <div style="text-align:right;margin:-8px 0 4px">
+                <a href="/mot-de-passe-oublie" style="font-size:0.78rem;color:#94a3b8;text-decoration:none">Mot de passe oublié ?</a>
+            </div>
             <button type="submit" class="btn btn-primary">
                 <i data-lucide="log-in" width="18" height="18"></i>
                 Se connecter
             </button>
-            <p style="text-align:center;color:var(--muted);font-size:0.8rem;margin:0;">
-                <strong>Demo:</strong> admin / admin123
-            </p>
+
         </form>
     </div>
 </main>

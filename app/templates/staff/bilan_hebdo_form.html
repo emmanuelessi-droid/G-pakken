@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{% if bilan %}Modifier{% else %}Ajouter{% endif %} un bilan hebdo{% endblock %}
+{% block page_title %}{% if bilan %}Modifier{% else %}Ajouter{% endif %} un bilan hebdomadaire{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:800px">
+    <div class="surface-head">
+        <span><i data-lucide="clipboard-list" width="16" height="16"></i> {% if bilan %}Modifier{% else %}Nouveau{% endif %} bilan hebdomadaire</span>
+        <a class="btn btn-sm" href="/staff/bilan-hebdo">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-section-title">Membre & periode</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="staff_id" required>
+                            <option value=""></option>
+                            {% for s in staff_list %}
+                            <option value="{{ s.id }}" {% if bilan and bilan.staff_id|string == s.id|string %}selected{% endif %}>{{ s.full_name }} ({{ s.position }})</option>
+                            {% endfor %}
+                        </select>
+                        <label>Membre du personnel</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="date" name="week_start" value="{{ bilan.week_start[:10] if bilan and bilan.week_start else '' }}" placeholder=" " required>
+                        <label>Debut de semaine</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="date" name="week_end" value="{{ bilan.week_end[:10] if bilan and bilan.week_end else '' }}" placeholder=" " required>
+                        <label>Fin de semaine</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section-title" style="margin-top:1.5rem">Evaluation hebdomadaire</div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px">Ponctualite</label>
+                <textarea name="ponctualite" rows="2" placeholder="Ponctualite du membre cette semaine..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ bilan.ponctualite if bilan else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px">Absences</label>
+                <textarea name="absences" rows="2" placeholder="Absences constatees cette semaine..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ bilan.absences if bilan else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px">Tâches realisees</label>
+                <textarea name="tâches_realisees" rows="3" placeholder="Travail effectue, missions accomplies..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ bilan.tâches_realisees if bilan else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px">Performances</label>
+                <textarea name="performances" rows="3" placeholder="Resultats, points forts de la semaine..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ bilan.performances if bilan else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:8px">Note de performance /5</label>
+                <div class="star-rating">
+                    {% for i in range(1,6) %}
+                    <span class="star" data-value="{{ i }}" onclick="setScore({{ i }})">{% if bilan and bilan.performance_score and bilan.performance_score|int >= i %}★{% else %}☆{% endif %}</span>
+                    {% endfor %}
+                    <input type="hidden" name="performance_score" id="performance_score" value="{{ bilan.performance_score if bilan else 0 }}">
+                </div>
+                <script>
+                function setScore(val) {
+                    document.getElementById('performance_score').value = val;
+                    document.querySelectorAll('.star-rating .star').forEach(function(s) {
+                        s.textContent = parseInt(s.dataset.value) <= val ? '★' : '☆';
+                        s.style.color = parseInt(s.dataset.value) <= val ? '#f59e0b' : '#ddd';
+                    });
+                }
+                document.querySelectorAll('.star-rating .star').forEach(function(s) {
+                    s.style.cursor = 'pointer';
+                    s.style.fontSize = '2rem';
+                    s.style.color = parseInt(s.dataset.value) <= ({{ (bilan.performance_score if bilan else 0)|default(0) }}) ? '#f59e0b' : '#ddd';
+                    s.addEventListener('mouseenter', function() {
+                        document.querySelectorAll('.star-rating .star').forEach(function(x) {
+                            if (parseInt(x.dataset.value) <= parseInt(s.dataset.value)) x.style.color = '#f59e0b';
+                        });
+                    });
+                    s.addEventListener('mouseleave', function() {
+                        var val = parseInt(document.getElementById('performance_score').value);
+                        document.querySelectorAll('.star-rating .star').forEach(function(x) {
+                            x.style.color = parseInt(x.dataset.value) <= val ? '#f59e0b' : '#ddd';
+                        });
+                    });
+                });
+                </script>
+            </div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px">Observations de la direction</label>
+                <textarea name="observations_direction" rows="3" placeholder="Remarques, recommandations de la direction..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ bilan.observations_direction if bilan else '' }}</textarea>
+            </div>
+
+            <div class="form-actions" style="margin-top:1.5rem">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/staff/bilan-hebdo">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

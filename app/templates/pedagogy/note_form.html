@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="clipboard-list" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="/pedagogie/notes">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            {% if not note_item %}
+            <div class="form-group">
+                <label>Eleve *</label>
+                <select name="student_id" required>
+                    <option value="">-- Selectionner un eleve --</option>
+                    {% for s in students %}
+                    <option value="{{ s.id }}">{{ s.full_name }} ({{ s.class_name }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <div class="form-group">
+                <label>Eleve</label>
+                <div style="padding:0.6rem 0.75rem;background:var(--bg);border-radius:var(--radius-sm);font-weight:600">{{ note_item.student_name }} ({{ note_item.class_name }})</div>
+            </div>
+            {% endif %}
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Matiere *</label>
+                    <input type="text" name="subject" required placeholder="Ex: Mathematiques" value="{{ note_item.subject if note_item else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Note *</label>
+                    <input type="number" step="0.1" name="note" required placeholder="Ex: 15" value="{{ note_item.note if note_item else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Note max</label>
+                    <input type="number" step="0.1" name="max_note" placeholder="Ex: 20" value="{{ note_item.max_note if note_item else '20' }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Appreciation</label>
+                <input type="text" name="appreciation" placeholder="Ex: Tres bon travail" value="{{ note_item.appreciation if note_item else '' }}">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/pedagogie/notes">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Fiche vehicule{% endblock %}
+{% block page_title %}{{ vehicle.vehicle_number }} — {{ vehicle.plate }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="truck" width="16" height="16"></i> Informations generales</span>
+        <a class="btn btn-sm" href="/vehicles">Retour</a>
+    </div>
+    <div class="surface-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem">
+            <div><strong>N° Vehicule</strong><br>{{ vehicle.vehicle_number }}</div>
+            <div><strong>Plaque</strong><br>{{ vehicle.plate }}</div>
+            <div><strong>Capacite</strong><br>{{ vehicle.capacity }} personnes</div>
+            <div><strong>Chauffeur</strong><br>{{ vehicle.driver_name or '-' }}
+                {% if vehicle.driver_license %}<br><span style="font-size:0.8rem;color:var(--muted)">Permis: {{ vehicle.driver_license }}</span>{% endif %}
+                {% if vehicle.driver_phone %}<br><span style="font-size:0.8rem;color:var(--muted)">Tel: {{ vehicle.driver_phone }}</span>{% endif %}
+                {% if vehicle.driver_id_card %}<br><span style="font-size:0.8rem;color:var(--muted)">CNI: {{ vehicle.driver_id_card }}</span>{% endif %}
+            </div>
+            <div><strong>Accompagnatrice</strong><br>{{ vehicle.escort_name or '-' }}</div>
+            <div><strong>Assurance</strong><br>{{ vehicle.insurance_info or '-' }}</div>
+            <div><strong>Etat</strong><br>
+                {% if vehicle.status == 'active' %}<span class="badge badge-available">Actif</span>
+                {% elif vehicle.status == 'maintenance' %}<span class="badge badge-late">Entretien</span>
+                {% else %}<span class="badge badge-unavailable">Hors service</span>{% endif %}
+            </div>
+        </div>
+        <div style="margin-top:1rem;display:flex;gap:6px">
+            <a class="btn btn-sm" href="/vehicles/{{ vehicle.id }}/fuel">+ Carburant</a>
+            <a class="btn btn-sm" href="/vehicles/{{ vehicle.id }}/maintenance">+ Entretien</a>
+            <a class="btn btn-sm" href="/vehicles/edit/{{ vehicle.id }}">Modifier</a>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="fuel" width="16" height="16"></i> Carburant</span>
+    </div>
+    <div class="surface-body">
+        {% if fuel %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Litres</th><th>Cout</th><th>Notes</th></tr></thead>
+                <tbody>
+                    {% for f in fuel %}
+                    <tr>
+                        <td>{{ f.date }}</td>
+                        <td><strong>{{ f.liters }} L</strong></td>
+                        <td>{{ f.cost }} FCFA</td>
+                        <td>{{ f.notes or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Aucun carburant enregistre.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="wrench" width="16" height="16"></i> Entretien</span>
+    </div>
+    <div class="surface-body">
+        {% if maintenance %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Cout</th><th>Prochaine echeance</th></tr></thead>
+                <tbody>
+                    {% for m in maintenance %}
+                    <tr>
+                        <td>{{ m.date }}</td>
+                        <td>
+                            {% if m.maintenance_type == 'oil_change' %}<span class="badge">Vidange</span>
+                            {% elif m.maintenance_type == 'repair' %}<span class="badge badge-late">Reparation</span>
+                            {% elif m.maintenance_type == 'tires' %}<span class="badge">Pneus</span>
+                            {% elif m.maintenance_type == 'insurance' %}<span class="badge badge-active">Assurance</span>
+                            {% else %}<span class="badge">Autre</span>{% endif %}
+                        </td>
+                        <td>{{ m.description or '-' }}</td>
+                        <td>{{ m.cost }} FCFA</td>
+                        <td>{{ m.next_due or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Aucun entretien enregistre.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

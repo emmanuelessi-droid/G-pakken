@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Paiements en ligne{% endblock %}
+{% block page_title %}Paiements en ligne{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <a class="btn btn-primary" href="/paiements/effectuer">
+        <i data-lucide="plus" width="16" height="16"></i> Nouveau paiement
+    </a>
+    <a class="btn" href="/paiements/transactions">
+        <i data-lucide="list" width="16" height="16"></i> Transactions
+    </a>
+    <a class="btn" href="/paiements/requetes">
+        <i data-lucide="inbox" width="16" height="16"></i> Demandes
+        {% if pending_count > 0 %}<span class="nav-badge" style="background:#e65100;font-size:0.7rem;padding:2px 7px">{{ pending_count }}</span>{% endif %}
+    </a>
+</div>
+
+<div class="stats-grid-4">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#F0FDF4;color:#16A34A;">
+            <i data-lucide="wallet" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(total_collected) }} FCFA</strong>
+            <span>Collecte ce mois</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#FFF7ED;color:#F57C00;">
+            <i data-lucide="clock" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(pending_amount) }} FCFA</strong>
+            <span>En attente ({{ pending_count }} demande(s))</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#EEF2FF;color:#4F46E5;">
+            <i data-lucide="trending-up" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ success_rate }}%</strong>
+            <span>Taux de succes ({{ completed_tx }}/{{ total_tx }})</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#FDF2F8;color:#EC4899;">
+            <i data-lucide="receipt" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(online_collected) }} FCFA</strong>
+            <span>Paiements en ligne</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top:20px">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Revenus (30 jours)</span>
+        </div>
+        <div class="surface-body">
+            <canvas id="chartRevenue" height="200"></canvas>
+            {% if not daily_revenue %}
+            <div class="empty-state" style="padding:2rem">
+                <p>Aucune donnee de revenu pour les 30 derniers jours.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="pie-chart" width="16" height="16"></i> Moyens de paiement</span>
+        </div>
+        <div class="surface-body">
+            <canvas id="chartMethods" height="200"></canvas>
+            {% if not payment_methods %}
+            <div class="empty-state" style="padding:2rem">
+                <p>Aucun paiement en ligne pour le moment.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top:16px">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="activity" width="16" height="16"></i> Dernieres transactions</span>
+            <a class="btn btn-sm" href="/paiements/transactions">Voir tout</a>
+        </div>
+        <div class="surface-body" style="padding:0">
+            {% if recent_transactions %}
+            <div style="padding:0.75rem 1.25rem">
+                {% for t in recent_transactions[:5] %}
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0;border-bottom:1px solid var(--line-subtle)">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <span style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;{% if t.status == 'completed' %}background:#F0FDF4;color:#16A34A{% elif t.status == 'failed' %}background:#FEF2F2;color:#DC2626{% elif t.status == 'pending' %}background:#FFF7ED;color:#F57C00{% else %}background:#F3F4F6;color:#6B7280{% endif %}">
+                            {% if t.status == 'completed' %}<i data-lucide="check" width="16" height="16"></i>
+                            {% elif t.status == 'failed' %}<i data-lucide="x" width="16" height="16"></i>
+                            {% elif t.status == 'pending' %}<i data-lucide="clock" width="16" height="16"></i>
+                            {% else %}<i data-lucide="minus" width="16" height="16"></i>{% endif %}
+                        </span>
+                        <div>
+                            <strong style="font-size:0.85rem">{{ t.parent_name }}</strong>
+                            <span style="display:block;font-size:0.72rem;color:var(--muted)">{{ t.payment_type }} · {{ t.payment_method }}</span>
+                        </div>
+                    </div>
+                    <div style="text-align:right">
+                        <strong style="font-size:0.88rem">{{ "{:,.0f}".format(t.amount) }} FCFA</strong>
+                        <span style="display:block;font-size:0.68rem;color:var(--muted)">{{ t.created_at[:10] }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="receipt" width="32" height="32"></i></div>
+                <h3>Aucune transaction</h3>
+                <p>Les transactions apparaitront ici.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="inbox" width="16" height="16"></i> Demandes en attente</span>
+            <a class="btn btn-sm" href="/paiements/requetes">Gerer</a>
+        </div>
+        <div class="surface-body" style="padding:0">
+            {% if recent_requests %}
+            <div style="padding:0.75rem 1.25rem">
+                {% for r in recent_requests %}
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0;border-bottom:1px solid var(--line-subtle)">
+                    <div>
+                        <strong style="font-size:0.85rem">{{ r.parent_name }}</strong>
+                        <span style="display:block;font-size:0.72rem;color:var(--muted)">{{ r.student_name }} · {{ r.payment_type }}</span>
+                    </div>
+                    <div style="text-align:right">
+                        <strong style="font-size:0.88rem;color:#F57C00">{{ "{:,.0f}".format(r.amount) }} FCFA</strong>
+                        <span style="display:block;font-size:0.68rem;color:var(--muted)">{{ r.created_at[:10] }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="check-circle" width="32" height="32"></i></div>
+                <h3>Aucune demande en attente</h3>
+                <p>Toutes les demandes ont ete traitees.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head">
+        <span><i data-lucide="pie-chart" width="16" height="16"></i> Types de paiement (ce mois)</span>
+    </div>
+    <div class="surface-body">
+        {% if payment_type_breakdown %}
+        <div class="table-wrap">
+            <table class="table" id="type-breakdown-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Montant</th>
+                        <th style="width:40%">Proportion</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set grand_total = payment_type_breakdown | sum(attribute='total') %}
+                    {% for p in payment_type_breakdown %}
+                    <tr>
+                        <td><strong>{{ p.payment_type }}</strong></td>
+                        <td><strong>{{ "{:,.0f}".format(p.total) }} FCFA</strong></td>
+                        <td>
+                            {% set pct = (p.total / grand_total * 100) if grand_total > 0 else 0 %}
+                            <div style="display:flex;align-items:center;gap:8px">
+                                <div style="flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden">
+                                    <div style="height:100%;width:{{ pct }}%;background:linear-gradient(90deg,var(--orange),var(--orange-light));border-radius:4px;transition:width 0.6s ease"></div>
+                                </div>
+                                <span style="font-size:0.78rem;color:var(--muted);min-width:40px;text-align:right">{{ "%.1f"|format(pct) }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>Aucun paiement ce mois-ci.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if daily_revenue %}
+var dailyData = {{ daily_revenue | tojson }};
+var hasDaily = dailyData.length > 0;
+new Chart(document.getElementById('chartRevenue'), {
+    type: 'line',
+    data: {
+        labels: hasDaily ? dailyData.map(function(d) { return d.day.slice(5); }) : [],
+        datasets: [{
+            label: 'FCFA',
+            data: hasDaily ? dailyData.map(function(d) { return d.total; }) : [],
+            borderColor: '#16A34A',
+            backgroundColor: 'rgba(22, 163, 74, 0.08)',
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#16A34A',
+            pointRadius: 3,
+            pointHoverRadius: 5,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false }, ticks: { font: { family: 'Inter, sans-serif', size: 10 }, callback: function(v) { return v >= 1000 ? (v/1000).toFixed(0)+'k' : v; } } },
+            x: { grid: { display: false }, ticks: { font: { family: 'Inter, sans-serif', size: 9 }, maxTicksLimit: 15 } }
+        }
+    }
+});
+{% endif %}
+
+{% if payment_methods %}
+var methodLabels = {{ payment_methods | map(attribute='payment_method') | list | tojson }};
+var methodData = {{ payment_methods | map(attribute='total') | list | tojson }};
+var methodColors = { 'wave': '#22C55E', 'orange_money': '#F97316', 'mtn_money': '#FCD34D', 'card': '#6366F1', 'especes': '#6B7280' };
+var methodBg = methodLabels.map(function(l) { return methodColors[l] || '#E8600A'; });
+
+new Chart(document.getElementById('chartMethods'), {
+    type: 'doughnut',
+    data: {
+        labels: methodLabels.map(function(l) { return { 'wave':'Wave', 'orange_money':'Orange Money', 'mtn_money':'MTN Mobile Money', 'card':'Carte', 'especes':'Especes' }[l] || l; }),
+        datasets: [{
+            data: methodData,
+            backgroundColor: methodBg,
+            borderWidth: 0,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutout: '70%',
+        plugins: {
+            legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, font: { family: 'Inter, sans-serif', size: 10 } } }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

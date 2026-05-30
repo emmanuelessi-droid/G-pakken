@@ -1,37 +1,105 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Evaluations | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="clipboard-check" width="16" height="16"></i> Evaluations du personnel</span></div>
-                <div class="surface-body">
-                    <table class="table">
-                        <thead><tr><th>Membre</th><th>Poste</th><th>Date</th><th>Moyenne</th><th>Appreciation</th></tr></thead>
-                        <tbody>
-                            {% for e in evaluations %}
-                            <tr>
-                                <td><strong>{{ e.staff_name }}</strong></td>
-                                <td>{{ e.position }}</td>
-                                <td>{{ e.evaluation_date }}</td>
-                                <td><span class="badge">{{ e.average_score or '0/20' }}</span></td>
-                                <td>{{ e.appreciation or '-' }}</td>
-                            </tr>
-                            {% else %}
-                            <tr><td colspan="5" class="empty">Aucune evaluation</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+{% extends "base.html" %}
+{% block title %}Evaluations{% endblock %}
+{% block page_title %}Evaluations du personnel{% endblock %}
+
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="clipboard-check" width="16" height="16"></i> Evaluations du personnel</span>
+        <a class="btn btn-sm btn-primary" href="/staff/evaluations/add">+ Nouvelle evaluation</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#evaluations-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
             </div>
-        </section>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#evaluations-table', 'evaluations.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if evaluations %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="evaluations-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Membre <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Poste <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Score <span class="sort-icon">&#8597;</span></th>
+                        <th>Appreciation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in evaluations %}
+                    {% set score_num = e.average_score|replace('/5', '')|float %}
+                    {% if score_num >= 4 %}
+                        {% set score_class = 'high' %}
+                    {% elif score_num >= 3 %}
+                        {% set score_class = 'mid' %}
+                    {% else %}
+                        {% set score_class = 'low' %}
+                    {% endif %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.6rem">
+                                <div class="avatar-sm" style="background:#F3E8FF;color:#9333EA">{{ e.staff_name[:1] }}</div>
+                                <strong>{{ e.staff_name }}</strong>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-active">{{ e.position }}</span></td>
+                        <td>{{ e.evaluation_date }}</td>
+                        <td>
+                            <span class="entry-score {{ score_class }}">{{ e.average_score or '0/5' }}</span>
+                            {% if e.total_score %}
+                            <span style="font-size:0.72rem;color:var(--muted);margin-left:0.3rem">({{ e.total_score }})</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if e.appreciation %}
+                            <span class="badge badge-{{ {'Excellent':'completed','Tres bon':'confirmed','Bon':'active','Moyen':'pending','Insuffisant':'rejected'}.get(e.appreciation, 'pending') }}">{{ e.appreciation }}</span>
+                            {% else %}
+                            <span style="color:var(--muted);font-size:0.78rem">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="evaluations-pagination">
+            <span class="pagination-info">1-{{ [evaluations|length, 10]|min }} sur {{ evaluations|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="clipboard-check" width="32" height="32"></i>
+            </div>
+            <h3>Aucune evaluation</h3>
+            <p>Commencez par evaluer un membre du personnel.</p>
+            <a class="btn btn-primary" href="/staff/evaluations/add">+ Nouvelle evaluation</a>
+        </div>
+        {% endif %}
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}
+{% if evaluations %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('evaluations-pagination'),
+    items: document.querySelectorAll('#evaluations-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

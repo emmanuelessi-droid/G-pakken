@@ -1,13 +1,7 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Suggestions | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
+{% extends "base.html" %}
+{% block title %}Suggestions{% endblock %}
+{% block page_title %}Suggestions des parents{% endblock %}
+{% block content %}
             <div class="surface-card">
                 <div class="surface-head"><span><i data-lucide="lightbulb" width="16" height="16"></i> Suggestions des parents</span></div>
                 <div class="surface-body">
@@ -17,6 +11,16 @@
                             <strong>{{ s.parent_name }}</strong>
                             <span class="comm-meta">{{ s.created_at[:16] }}</span>
                             <span class="badge badge-{{ s.status }}">{{ s.status }}</span>
+                            {% if s.category == 'pas_content' %}
+                            <span class="badge" style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca">😞 Pas content</span>
+                            {% elif s.category == 'reclamation' %}
+                            <span class="badge" style="background:#fffbeb;color:#d97706;border:1px solid #fde68a">⚠️ Réclamation</span>
+                            {% else %}
+                            <span class="badge" style="background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0">💡 Suggestion</span>
+                            {% endif %}
+                            <form method="POST" action="/suggestions/delete/{{ s.id }}" style="margin-left:auto" onsubmit="return confirm('Supprimer cette suggestion ?')">
+                                <button class="btn btn-xs" style="color:#DC2626" type="submit"><i data-lucide="trash-2" width="12" height="12"></i></button>
+                            </form>
                         </div>
                         <p>{{ s.content }}</p>
                     </div>
@@ -25,9 +29,4 @@
                     {% endfor %}
                 </div>
             </div>
-        </section>
-    </div>
-</div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}

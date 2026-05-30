@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="fr" class="light-mode">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>Manuel d'utilisation | {{ settings.school_name if settings and settings.school_name else 'Gestion scolaire' }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/components.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+:root {
+    --manuel-primary: #1e293b;
+    --manuel-accent: #2563eb;
+    --manuel-sidebar: #f8fafc;
+    --manuel-border: #e2e8f0;
+    --manuel-text: #334155;
+    --manuel-muted: #94a3b8;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+.manuel-header {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    color: #fff;
+    padding: 20px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+.manuel-header h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+.manuel-header .header-links {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.manuel-header .header-links a {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.82rem;
+    padding: 6px 14px;
+    border-radius: 6px;
+    transition: all 0.15s;
+}
+.manuel-header .header-links a:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.manuel-header .header-links a.primary-link {
+    background: #2563eb;
+    color: #fff;
+}
+.manuel-header .header-links a.primary-link:hover { background: #1d4ed8; }
+.manuel-header .header-links .print-btn {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.82rem;
+    padding: 6px 14px;
+    border-radius: 6px;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid rgba(255,255,255,0.15);
+}
+.manuel-header .header-links .print-btn:hover { color: #fff; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.3); }
+.manuel-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 0;
+    max-width: 1200px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 0 0 12px 12px;
+    border: 1px solid var(--manuel-border);
+    border-top: none;
+    overflow: hidden;
+}
+.manuel-sidebar {
+    background: var(--manuel-sidebar);
+    border-right: 1px solid var(--manuel-border);
+    padding: 16px 0;
+    position: sticky;
+    top: 64px;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+}
+.manuel-sidebar .search-box {
+    padding: 0 16px 12px;
+    border-bottom: 1px solid var(--manuel-border);
+    margin-bottom: 8px;
+}
+.manuel-sidebar .search-box input {
+    width: 100%;
+    padding: 8px 12px 8px 32px;
+    border: 1px solid var(--manuel-border);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-family: inherit;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") 10px center no-repeat;
+    outline: none;
+    transition: border-color 0.2s;
+}
+.manuel-sidebar .search-box input:focus { border-color: var(--manuel-accent); }
+.manuel-toc { list-style: none; padding: 0; margin: 0; }
+.manuel-toc li a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 16px;
+    font-size: 0.8rem;
+    color: var(--manuel-text);
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    transition: all 0.12s;
+}
+.manuel-toc li a:hover { background: #e2e8f0; color: var(--manuel-primary); }
+.manuel-toc li a.active {
+    background: #dbeafe;
+    color: var(--manuel-accent);
+    border-left-color: var(--manuel-accent);
+    font-weight: 600;
+}
+.manuel-toc .toc-section {
+    padding: 12px 16px 4px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--manuel-muted);
+}
+.manuel-content {
+    padding: 32px 40px;
+    max-width: 860px;
+}
+.manuel-content h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--manuel-primary);
+    margin: 0 0 6px;
+    letter-spacing: -0.02em;
+}
+.manuel-content .lead {
+    font-size: 0.92rem;
+    color: var(--manuel-muted);
+    margin-bottom: 24px;
+    line-height: 1.7;
+}
+.manuel-section { display: none; }
+.manuel-section.active { display: block; }
+.manuel-section h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--manuel-primary);
+    margin: 28px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #f1f5f9;
+}
+.manuel-section h2:first-child { margin-top: 0; }
+.manuel-section h3 {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--manuel-primary);
+    margin: 18px 0 6px;
+}
+.manuel-section p, .manuel-section li {
+    font-size: 0.86rem;
+    line-height: 1.7;
+    color: var(--manuel-text);
+}
+.manuel-section ul, .manuel-section ol {
+    padding-left: 20px;
+    margin: 6px 0 14px;
+}
+.manuel-section li { margin-bottom: 3px; }
+.manuel-section .tip-box {
+    background: #eff6ff;
+    border-left: 3px solid var(--manuel-accent);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    font-size: 0.83rem;
+    color: #1e40af;
+}
+.manuel-section .tip-box strong { color: var(--manuel-accent); }
+.manuel-section .tip-box.info {
+    background: #f0fdf4;
+    border-left-color: #16a34a;
+    color: #166534;
+}
+.manuel-section .tip-box.info strong { color: #16a34a; }
+.manuel-section .tip-box.warn {
+    background: #fef3c7;
+    border-left-color: #d97706;
+    color: #92400e;
+}
+.manuel-section .tip-box.warn strong { color: #d97706; }
+.manuel-steps {
+    counter-reset: step;
+    list-style: none;
+    padding: 0;
+}
+.manuel-steps li {
+    counter-increment: step;
+    padding: 8px 0 8px 36px;
+    position: relative;
+    margin-bottom: 2px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.manuel-steps li:last-child { border-bottom: none; }
+.manuel-steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 24px;
+    height: 24px;
+    background: var(--manuel-accent);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.manuel-feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 10px 0 16px;
+}
+.manuel-feature-grid .feat {
+    background: #f8fafc;
+    border: 1px solid var(--manuel-border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.8rem;
+}
+.manuel-feature-grid .feat strong { display: block; margin-bottom: 3px; color: var(--manuel-primary); }
+.manuel-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    margin-right: 3px;
+}
+.manuel-badge.admin { background: #dbeafe; color: #1e40af; }
+.manuel-badge.parent { background: #dcfce7; color: #166534; }
+.manuel-badge.staff { background: #fef3c7; color: #92400e; }
+.manuel-footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 32px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+.manuel-mobile-toggle { display: none; }
+
+/* Print styles */
+@media print {
+    body { background: #fff; }
+    .manuel-header { display: none; }
+    .manuel-sidebar { display: none; }
+    .manuel-footer { display: none; }
+    .manuel-layout {
+        display: block;
+        max-width: 100%;
+        border: none;
+        border-radius: 0;
+    }
+    .manuel-content {
+        padding: 0;
+        max-width: 100%;
+    }
+    .manuel-section {
+        display: block !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .manuel-section h1 { font-size: 1.3rem; margin-top: 24px; }
+    .manuel-section h2 { font-size: 1rem; }
+    .manuel-section h3 { font-size: 0.88rem; }
+    .manuel-section p, .manuel-section li { font-size: 0.8rem; }
+    .tip-box { break-inside: avoid; page-break-inside: avoid; }
+    .manuel-feature-grid { break-inside: avoid; page-break-inside: avoid; }
+    .manuel-steps { break-inside: avoid; page-break-inside: avoid; }
+    .manuel-content .lead { margin-bottom: 16px; }
+    .manuel-section h2:first-child { margin-top: 0; }
+}
+@media print and (prefers-color-scheme: dark) {
+    * { color: #000 !important; background: #fff !important; }
+}
+@media (max-width: 900px) {
+    .manuel-layout { grid-template-columns: 1fr; border-radius: 0; border-left: none; border-right: none; }
+    .manuel-sidebar {
+        display: none;
+        position: fixed;
+        top: 60px;
+        left: 0;
+        right: 0;
+        max-height: calc(100vh - 60px);
+        z-index: 99;
+        border: none;
+    }
+    .manuel-sidebar.open { display: block; }
+    .manuel-content { padding: 20px 16px; }
+    .manuel-feature-grid { grid-template-columns: 1fr; }
+    .manuel-mobile-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 6px;
+        color: #fff;
+        font-size: 0.78rem;
+        cursor: pointer;
+        font-family: inherit;
+    }
+}
+    </style>
+</head>
+<body>
+
+<header class="manuel-header">
+    <h1>📘 Manuel d'utilisation</h1>
+    <div class="header-links">
+        <button class="manuel-mobile-toggle" onclick="toggleMobileToc()">
+            <i data-lucide="menu" width="16" height="16"></i> Sections
+        </button>
+        <a href="#" onclick="window.print();return false" class="print-btn">
+            <i data-lucide="printer" width="16" height="16"></i> Imprimer
+        </a>
+        <a href="/">← Retour</a>
+        <a href="/login" class="primary-link">Se connecter</a>
+    </div>
+</header>
+
+<div class="manuel-layout">
+    <nav class="manuel-sidebar" id="manuelSidebar">
+        <div class="search-box">
+            <input type="text" id="manuelSearch" placeholder="Rechercher..." oninput="filterToc(this.value)">
+        </div>
+        <ul class="manuel-toc" id="manuelToc">
+            <li class="toc-section">Général</li>
+            <li><a href="#" data-section="presentation" class="active">📘 Présentation</a></li>
+            <li><a href="#" data-section="connexion">🔐 Connexion & rôles</a></li>
+            <li><a href="#" data-section="dashboard">📊 Tableau de bord</a></li>
+
+            <li class="toc-section">Gestion</li>
+            <li><a href="#" data-section="ecoles">🏫 Écoles</a></li>
+            <li><a href="#" data-section="inscriptions">📝 Inscriptions</a></li>
+            <li><a href="#" data-section="eleves">👦 Élèves</a></li>
+            <li><a href="#" data-section="parents">👨‍👩‍👧 Parents</a></li>
+            <li><a href="#" data-section="personnel">👥 Personnel (RH)</a></li>
+            <li><a href="#" data-section="pointage">🖐️ Pointage biométrique</a></li>
+
+            <li class="toc-section">Comptabilité</li>
+            <li><a href="#" data-section="comptabilite">💰 Comptabilité & Facturation</a></li>
+            <li><a href="#" data-section="paiements">💳 Paiements en ligne</a></li>
+            <li><a href="#" data-section="paie">📄 Paie du personnel</a></li>
+
+            <li class="toc-section">Pédagogie</li>
+            <li><a href="#" data-section="enseignement">📚 Enseignement & Notes</a></li>
+            <li><a href="#" data-section="bulletins">📋 Bulletins & Bilans</a></li>
+            <li><a href="#" data-section="exercices">✏️ Exercices</a></li>
+            <li><a href="#" data-section="cantine">🍽️ Cantine & Tarifs</a></li>
+
+            <li class="toc-section">Services</li>
+            <li><a href="#" data-section="bibliotheque">📖 Bibliothèque</a></li>
+            <li><a href="#" data-section="stock">📦 Stock</a></li>
+            <li><a href="#" data-section="vehicules">🚐 Véhicules / Transport</a></li>
+
+            <li class="toc-section">Communication</li>
+            <li><a href="#" data-section="messagerie">✉️ Messagerie</a></li>
+            <li><a href="#" data-section="communications">📢 Communications</a></li>
+            <li><a href="#" data-section="rendezvous">📅 Rendez-vous</a></li>
+            <li><a href="#" data-section="suggestions">💡 Suggestions</a></li>
+
+            <li class="toc-section">Planning & Média</li>
+            <li><a href="#" data-section="planning">🗓️ Planning & Activités</a></li>
+            <li><a href="#" data-section="galerie">🖼️ Galerie</a></li>
+
+            <li class="toc-section">Administration</li>
+            <li><a href="#" data-section="parametres">⚙️ Paramètres</a></li>
+            <li><a href="#" data-section="utilisateurs">🔑 Utilisateurs</a></li>
+            <li><a href="#" data-section="espaces">👤 Espaces parents & staff</a></li>
+        </ul>
+    </nav>
+
+    <div class="manuel-content">
+
+        <div class="manuel-section active" id="section-presentation">
+            <h1>Bienvenue dans l'application de gestion scolaire</h1>
+            <p class="lead">
+                Une solution complète pour gérer l'ensemble des activités de votre établissement scolaire :
+                inscriptions, scolarité, pédagogie, ressources humaines, comptabilité, transport,
+                communication et bien plus encore.
+            </p>
+            <h2>À propos</h2>
+            <p>
+                Cette application a été conçue pour centraliser et simplifier la gestion quotidienne
+                des écoles, établissements d'enseignement et centres de formation. Elle offre une
+                interface moderne, responsive (accessible sur mobile et tablette) et sécurisée.
+            </p>
+            <div class="manuel-feature-grid">
+                <div class="feat"><strong>📋 Gestion complète</strong>Élèves, parents, personnel, inscriptions, scolarité</div>
+                <div class="feat"><strong>📊 Tableaux de bord</strong>Indicateurs clés, graphiques, suivi en temps réel</div>
+                <div class="feat"><strong>💳 Paiements en ligne</strong>Module de paiement avec transactions, reçus, historique</div>
+                <div class="feat"><strong>🖐️ Pointage biométrique</strong>Terminaux compatibles, webhook, rapports de présence</div>
+                <div class="feat"><strong>📚 Pédagogie</strong>Notes, bulletins, exercices, bilans de compétences</div>
+                <div class="feat"><strong>📢 Communication</strong>Messagerie interne, notifications, communications groupées</div>
+            </div>
+            <div class="tip-box info">
+                <strong>Astuce :</strong> Utilisez la barre de recherche dans le menu latéral pour trouver rapidement
+                une fonctionnalité dans ce manuel.
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-connexion">
+            <h1>Connexion & Rôles</h1>
+            <p class="lead">L'application propose quatre profils avec des accès et fonctionnalités distincts.</p>
+            <h2>Se connecter</h2>
+            <ol class="manuel-steps">
+                <li>Rendez-vous sur la page d'accueil de l'application</li>
+                <li>Saisissez votre nom d'utilisateur (username)</li>
+                <li>Saisissez votre mot de passe</li>
+                <li>Cliquez sur <strong>Se connecter</strong></li>
+            </ol>
+            <h2>Les rôles utilisateur</h2>
+            <table class="table" style="font-size:0.86rem">
+                <thead>
+                    <tr><th>Rôle</th><th>Accès</th><th>Pages principales</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><span class="manuel-badge admin">Superadmin</span></td><td>Toutes les fonctionnalités, multi-écoles</td><td>Tableau de bord, Paramètres, Tous les modules</td></tr>
+                    <tr><td><span class="manuel-badge admin">Admin</span></td><td>Toutes les fonctionnalités de son école</td><td>Tableau de bord, Gestion, Compta, Pédagogie, RH</td></tr>
+                    <tr><td><span class="manuel-badge staff">Staff</span></td><td>Espace restreint selon les permissions</td><td>Espace personnel, Pointage, Messagerie</td></tr>
+                    <tr><td><span class="manuel-badge parent">Parent</span></td><td>Suivi des enfants, paiements, communication</td><td>Espace parents, Paiements, Rendez-vous, Messagerie</td></tr>
+                </tbody>
+            </table>
+            <div class="tip-box warn">
+                <strong>Important :</strong> Les mots de passe sont stockés de façon sécurisée (hachés).
+                En cas d'oubli, contactez l'administrateur pour réinitialiser.
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-dashboard">
+            <h1>Tableau de bord</h1>
+            <p class="lead">Vue d'ensemble de l'activité de votre établissement avec des indicateurs clés.</p>
+            <h2>Indicateurs</h2>
+            <ul>
+                <li><strong>Carte statistiques :</strong> Nombre d'élèves, enseignants, personnel, classes, taux de présence</li>
+                <li><strong>Graphiques :</strong> Répartition des effectifs par classe, genre, tendances des paiements</li>
+                <li><strong>Activités récentes :</strong> Dernières inscriptions, communications, événements</li>
+                <li><strong>Alertes :</strong> Échéances de paiement, anniversaires, absences non justifiées</li>
+            </ul>
+            <div class="tip-box">
+                <strong>Conseil :</strong> Les graphiques sont interactifs. Survolez les données pour voir les détails.
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-ecoles">
+            <h1>Gestion des écoles</h1>
+            <p class="lead">Fonctionnalité réservée au super-administrateur pour gérer plusieurs établissements.</p>
+            <h2>Fonctionnalités</h2>
+            <ul>
+                <li>Ajouter, modifier et supprimer des écoles</li>
+                <li>Chaque école dispose de ses propres données (élèves, personnel, etc.)</li>
+                <li>Commuter entre les écoles depuis le sélecteur en haut à droite</li>
+                <li>Les administrateurs sont rattachés à une école spécifique</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-inscriptions">
+            <h1>Inscriptions</h1>
+            <p class="lead">Gérer le processus d'inscription des nouveaux élèves.</p>
+            <h2>Inscrire un élève</h2>
+            <ol class="manuel-steps">
+                <li>Allez dans <strong>Gestion &gt; Inscriptions</strong></li>
+                <li>Cliquez sur <strong>+ Nouvelle inscription</strong></li>
+                <li>Remplissez les informations de l'élève (nom, prénom, date de naissance, classe)</li>
+                <li>Ajoutez les informations du parent (nom, téléphone, email)</li>
+                <li>Définissez les frais de scolarité et le mode de paiement</li>
+                <li>Validez pour créer le compte parent et l'élève</li>
+            </ol>
+            <div class="tip-box info">
+                <strong>Note :</strong> Un compte parent est automatiquement créé lors de l'inscription.
+                Les identifiants sont affichés une seule fois à la fin du processus.
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-eleves">
+            <h1>Gestion des élèves</h1>
+            <p class="lead">Consulter, modifier et suivre la scolarité des élèves.</p>
+            <h2>Fonctionnalités</h2>
+            <ul>
+                <li><strong>Liste des élèves :</strong> Filtrer par classe, nom, statut (actif/inactif)</li>
+                <li><strong>Fiche élève :</strong> Informations personnelles, parent, classe, photos</li>
+                <li><strong>Dossier médical :</strong> Carnet de santé, allergies, vaccins, antécédents</li>
+                <li><strong>Documents :</strong> Acte de naissance, bulletins, certificats (upload PDF/image)</li>
+                <li><strong>Transfert :</strong> Changer un élève de classe ou d'école en cours d'année</li>
+            </ul>
+            <div class="tip-box">
+                <strong>Astuce :</strong> Utilisez la barre de recherche pour trouver un élève rapidement.
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-parents">
+            <h1>Gestion des parents</h1>
+            <p class="lead">Annuaire des parents d'élèves avec leurs coordonnées et enfants rattachés.</p>
+            <ul>
+                <li>Voir la liste complète des parents</li>
+                <li>Consulter la fiche parent avec les enfants associés</li>
+                <li>Envoyer un message directement depuis la fiche</li>
+                <li>Voir l'historique des paiements et communications</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-personnel">
+            <h1>Gestion du personnel (RH)</h1>
+            <p class="lead">Gérer les employés de l'établissement : enseignants, administration, personnel d'entretien.</p>
+            <h2>Fonctionnalités</h2>
+            <ul>
+                <li><strong>Liste du personnel :</strong> Filtrer par poste, statut, département</li>
+                <li><strong>Ajouter un employé :</strong> Informations personnelles, poste, date d'embauche, salaire</li>
+                <li><strong>Compte utilisateur :</strong> Créer automatiquement un compte staff avec identifiants</li>
+                <li><strong>Évaluations :</strong> Noter et commenter la performance du personnel</li>
+                <li><strong>Pointage :</strong> Feuille de présence manuelle (arrivée/départ/divers)</li>
+                <li><strong>Absences :</strong> Gérer les permissions, congés, arrêts maladie</li>
+                <li><strong>Bilans hebdomadaires :</strong> Rapport de présence et d'activité par semaine</li>
+            </ul>
+            <h3>Créer un compte staff</h3>
+            <ol class="manuel-steps">
+                <li>Allez dans <strong>RH &gt; Personnel &gt; Ajouter</strong></li>
+                <li>Remplissez les informations de l'employé</li>
+                <li>Activez l'option <strong>Créer un compte utilisateur</strong></li>
+                <li>Le nom d'utilisateur et le mot de passe sont générés automatiquement</li>
+                <li>Notez les identifiants pour les transmettre à l'employé</li>
+            </ol>
+        </div>
+
+        <div class="manuel-section" id="section-pointage">
+            <h1>Pointage biométrique</h1>
+            <p class="lead">Module de pointage par empreinte digitale avec terminaux compatibles.</p>
+            <h2>Configuration</h2>
+            <ol class="manuel-steps">
+                <li>Allez dans <strong>RH &gt; Pointage biométrique &gt; Terminaux</strong></li>
+                <li>Cliquez sur <strong>+ Ajouter un terminal</strong></li>
+                <li>Renseignez le nom, l'adresse IP, le port et l'emplacement du terminal</li>
+                <li>Testez la connexion avec le bouton <strong>Tester</strong> (ping TCP)</li>
+                <li>Le terminal est prêt à recevoir les pointages</li>
+            </ol>
+            <h2>Tableau de bord biométrique</h2>
+            <ul>
+                <li><strong>KPIs :</strong> Présents aujourd'hui, retards, absents, taux de présence</li>
+                <li><strong>Graphiques :</strong> Tendance des présences sur 7 jours, répartition par statut</li>
+                <li><strong>Derniers pointages :</strong> Filtrer par date, statut, employé</li>
+                <li><strong>Pointage manuel :</strong> Saisir un pointage à la main si le terminal est indisponible</li>
+            </ul>
+            <h2>Rapport mensuel</h2>
+            <p>Rapport de présence par mois avec le nombre de jours travaillés, présences, retards, absences et taux de présence pour chaque employé. Exportable.</p>
+            <h2>Enrôlement</h2>
+            <p>Avant d'utiliser le pointage biométrique, chaque employé doit être enrôlé sur le terminal. La page d'enrôlement liste le personnel à enrôler et fournit un guide de configuration.</p>
+            <div class="tip-box warn">
+                <strong>Important :</strong> Le terminal doit être configuré pour envoyer les pointages vers
+                l'URL webhook de l'application (<code>/biometrie/webhook</code>).
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-comptabilite">
+            <h1>Comptabilité & Facturation</h1>
+            <p class="lead">Gestion financière de l'établissement : factures, encaissements, suivi.</p>
+            <ul>
+                <li><strong>Tableau de bord financier :</strong> Recettes du mois, impayés, tendances</li>
+                <li><strong>Facturation :</strong> Générer des factures pour les frais de scolarité</li>
+                <li><strong>Paiements :</strong> Enregistrer les encaissements (espèces, chèque, virement, mobile money)</li>
+                <li><strong>Historique :</strong> Toutes les transactions avec filtres par date, élève, mode</li>
+                <li><strong>Export :</strong> Télécharger les données en CSV</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-paiements">
+            <h1>Paiements en ligne</h1>
+            <p class="lead">Module de paiement digital permettant aux parents de payer en ligne depuis leur espace.</p>
+            <h2>Pour les parents</h2>
+            <ol class="manuel-steps">
+                <li>Connectez-vous à votre <strong>Espace parents</strong></li>
+                <li>Cliquez sur <strong>Paiements en ligne</strong> dans le menu</li>
+                <li>Sélectionnez l'enfant concerné</li>
+                <li>Choisissez le type de paiement (scolarité, cantine, transport, etc.)</li>
+                <li>Entrez le montant et sélectionnez le mode de paiement</li>
+                <li>Validez — le paiement est enregistré et un reçu est généré</li>
+            </ol>
+            <h2>Pour l'administration</h2>
+            <ul>
+                <li><strong>Dashboard paiements :</strong> KPIs (total encaissé, transactions, méthodes), graphiques</li>
+                <li><strong>Transactions :</strong> Liste complète avec filtres, statuts, export CSV</li>
+                <li><strong>Demandes de paiement :</strong> Créer des demandes que les parents reçoivent et paient en ligne</li>
+                <li><strong>Reçus :</strong> Reçus imprimables au format A4 reprenant le design des reçus existants</li>
+            </ul>
+            <div class="tip-box info">
+                <strong>Note :</strong> Les paiements en ligne sont suivis avec des statuts (pending, processing, completed, failed, refunded).
+                Un reçu PDF peut être imprimé depuis la page de la transaction.
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-paie">
+            <h1>Paie du personnel</h1>
+            <p class="lead">Gérer les salaires et les fiches de paie des employés.</p>
+            <ul>
+                <li>Générer les fiches de paie mensuelles</li>
+                <li>Saisie des éléments variables (primes, avances, retenues)</li>
+                <li>Historique des paies par employé</li>
+                <li>Export et impression des fiches</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-enseignement">
+            <h1>Enseignement & Notes</h1>
+            <p class="lead">Gérer le programme pédagogique et la saisie des notes.</p>
+            <ul>
+                <li><strong>Enseignement normal/spécialisé :</strong> Définir les matières par classe</li>
+                <li><strong>Saisie des notes :</strong> Notes par trimestre/semestre avec coefficients</li>
+                <li><strong>Grille de compétences :</strong> Bilan par compétences (acquis, en acquisition, non acquis)</li>
+                <li><strong>Cahier numérique :</strong> Suivi quotidien des leçons et devoirs</li>
+                <li><strong>Dossiers médicaux :</strong> Consultables depuis la fiche élève</li>
+                <li><strong>Documents :</strong> Upload de documents pédagogiques partagés</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-bulletins">
+            <h1>Bulletins & Bilans</h1>
+            <p class="lead">Générer les bulletins de notes et les bilans de compétences.</p>
+            <ul>
+                <li>Génération automatique des bulletins par classe et trimestre</li>
+                <li>Bilan des compétences avec évaluations par matière</li>
+                <li>Affichage des moyennes, mentions et classement</li>
+                <li>Export PDF imprimable</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-exercices">
+            <h1>Exercices</h1>
+            <p class="lead">Publier des exercices et devoirs avec fichiers joints pour les élèves.</p>
+            <h2>Ajouter un exercice</h2>
+            <ol class="manuel-steps">
+                <li>Allez dans <strong>Pédagogie &gt; Exercices</strong></li>
+                <li>Cliquez sur <strong>+ Ajouter</strong></li>
+                <li>Remplissez le titre, la description, la classe et la matière</li>
+                <li>Joignez un fichier (PDF, image, document)</li>
+                <li>Validez — l'exercice est disponible pour les élèves</li>
+            </ol>
+            <div class="tip-box">
+                <strong>Astuce :</strong> Les parents peuvent télécharger les exercices depuis l'Espace parents.
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-cantine">
+            <h1>Cantine & Tarifs</h1>
+            <p class="lead">Gérer les tarifs de la cantine, de la garderie et des autres services.</p>
+            <ul>
+                <li>Définir les tarifs par service (cantine, garderie, transport, etc.)</li>
+                <li>Appliquer des réductions ou majorations</li>
+                <li>Visualiser l'historique des tarifs</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-bibliotheque">
+            <h1>Bibliothèque</h1>
+            <p class="lead">Gérer les livres, prêts et retours de la bibliothèque scolaire.</p>
+            <ul>
+                <li><strong>Inventaire :</strong> Liste des ouvrages avec auteur, éditeur, année, ISBN</li>
+                <li><strong>Prêts :</strong> Enregistrer un prêt à un élève ou membre du personnel</li>
+                <li><strong>Retours :</strong> Enregistrer le retour et les éventuelles pénalités</li>
+                <li><strong>Recherche :</strong> Trouver un livre par titre, auteur ou catégorie</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-stock">
+            <h1>Gestion de stock</h1>
+            <p class="lead">Suivi des fournitures, matériels et consommables de l'établissement.</p>
+            <ul>
+                <li>Ajouter des articles avec quantité, seuil d'alerte, fournisseur</li>
+                <li>Entrées et sorties de stock avec historique</li>
+                <li>Alertes de réapprovisionnement quand le stock est bas</li>
+                <li>Export de l'inventaire</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-vehicules">
+            <h1>Véhicules / Transport</h1>
+            <p class="lead">Gérer la flotte de véhicules de transport scolaire.</p>
+            <ul>
+                <li><strong>Liste des véhicules :</strong> Immatriculation, modèle, année, capacité, statut</li>
+                <li><strong>Fiche véhicule :</strong> Détails complets avec chauffeur assigné</li>
+                <li><strong>Identification chauffeur :</strong> Permis, téléphone, pièce d'identité</li>
+                <li><strong>Carburant :</strong> Relevés de consommation, coûts, fournisseurs</li>
+                <li><strong>Entretien :</strong> Vidange, pneus, révisions, assurance, visites techniques</li>
+                <li><strong>Dashboard transport :</strong> Dépenses totales, coûts par type, tendances</li>
+            </ul>
+            <h2>Ajouter un véhicule</h2>
+            <ol class="manuel-steps">
+                <li>Allez dans <strong>Services &gt; Véhicules</strong></li>
+                <li>Cliquez sur <strong>+ Ajouter</strong></li>
+                <li>Remplissez les informations du véhicule (immatriculation, modèle, année, capacité)</li>
+                <li>Renseignez les informations du chauffeur (nom, permis, téléphone, CNI)</li>
+                <li>Validez pour enregistrer le véhicule</li>
+            </ol>
+        </div>
+
+        <div class="manuel-section" id="section-messagerie">
+            <h1>Messagerie interne</h1>
+            <p class="lead">Système de messagerie privée entre les utilisateurs de l'application.</p>
+            <ul>
+                <li>Envoyer des messages à un ou plusieurs destinataires</li>
+                <li>Boîte de réception avec indicateur de non-lus</li>
+                <li>Messages envoyés et archivés</li>
+                <li>Notifications en temps réel via le badge dans le menu</li>
+                <li>Accessible depuis l'Espace parents et l'Espace staff</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-communications">
+            <h1>Communications</h1>
+            <p class="lead">Diffuser des informations à l'ensemble des parents ou d'un groupe.</p>
+            <ul>
+                <li>Créer une communication avec titre, message, pièce jointe</li>
+                <li>Choisir les destinataires : tous les parents, une classe spécifique, un élève</li>
+                <li>Planifier l'envoi à une date ultérieure</li>
+                <li>Historique des communications envoyées</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-rendezvous">
+            <h1>Rendez-vous</h1>
+            <p class="lead">Gérer les rendez-vous entre les parents et l'administration/personnel.</p>
+            <ul>
+                <li>Les parents peuvent demander un rendez-vous depuis leur espace</li>
+                <li>L'administration fixe la date, l'heure et le motif</li>
+                <li>Notifications de nouvelle demande et de confirmation</li>
+                <li>Calendrier des rendez-vous avec statuts (en attente, confirmé, terminé, annulé)</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-suggestions">
+            <h1>Suggestions</h1>
+            <p class="lead">Recueillir les suggestions, réclamations et avis des parents et du personnel.</p>
+            <ul>
+                <li>Les parents peuvent soumettre une suggestion/réclamation depuis leur espace</li>
+                <li>3 catégories disponibles : <strong>Suggestion</strong>, <strong>Réclamation</strong>, <strong>Pas content</strong></li>
+                <li>Les suggestions sont nominatives (nom du parent affiché)</li>
+                <li>L'administration peut consulter et supprimer les entrées</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-planning">
+            <h1>Planning & Activités</h1>
+            <p class="lead">Gérer le planning des cours, les activités et les événements.</p>
+            <h2>Planning des cours</h2>
+            <ul>
+                <li>Grille hebdomadaire par classe avec créneaux, matières et enseignants</li>
+                <li>Détection des conflits (même salle, même enseignant)</li>
+            </ul>
+            <h2>Activités</h2>
+            <ul>
+                <li>Créer des activités ponctuelles ou récurrentes</li>
+                <li>Type d'activité (sportive, culturelle, sortie, atelier)</li>
+                <li>Ajouter une image de couverture et une description</li>
+                <li>Affichage dans l'Espace parents</li>
+            </ul>
+            <h2>Ajouter une activité</h2>
+            <ol class="manuel-steps">
+                <li>Allez dans <strong>Planning &gt; Activités</strong></li>
+                <li>Cliquez sur <strong>+ Ajouter</strong></li>
+                <li>Définissez le titre, le type, la date et l'image</li>
+                <li>Validez — l'activité apparaît sur le planning</li>
+            </ol>
+        </div>
+
+        <div class="manuel-section" id="section-galerie">
+            <h1>Galerie</h1>
+            <p class="lead">Album photos et vidéos de la vie scolaire.</p>
+            <ul>
+                <li>Créer des albums avec titre et description</li>
+                <li>Uploader plusieurs images à la fois</li>
+                <li>Les photos sont visibles dans l'Espace parents</li>
+                <li>Les parents peuvent télécharger les photos en haute résolution</li>
+            </ul>
+        </div>
+
+        <div class="manuel-section" id="section-parametres">
+            <h1>Paramètres</h1>
+            <p class="lead">Configuration générale de l'application et de l'établissement.</p>
+            <h2>Groupes de paramètres</h2>
+            <div class="manuel-feature-grid">
+                <div class="feat"><strong>🏫 Établissement</strong>Nom, adresse, contacts, présentation de l'école (description, histoire, vision, missions, valeurs, mot du directeur)</div>
+                <div class="feat"><strong>📜 Agréments & Certificats</strong>Gérer les documents officiels (agrément ministériel, certificat sécurité, etc.) avec import Excel possible</div>
+                <div class="feat"><strong>👥 Réinitialisation des mots de passe</strong>Réinitialiser les mots de passe du personnel depuis la section Paramètres</div>
+                <div class="feat"><strong>📱 Communications</strong>Configurer les paramètres SMS, email, notifications</div>
+            </div>
+            <h2>Agréments & Certificats</h2>
+            <ol class="manuel-steps">
+                <li>Allez dans <strong>Système &gt; Paramètres</strong></li>
+                <li>Dans la section <strong>Documents officiels</strong>, cliquez sur <strong>+ Ajouter</strong></li>
+                <li>Remplissez le titre, le type, l'autorité, les dates</li>
+                <li>Pour un import en masse, cliquez sur <strong>Importer</strong> et choisissez un fichier Excel</li>
+                <li>Téléchargez le modèle Excel pour connaître le format attendu</li>
+            </ol>
+            <h2>Présentation de l'école</h2>
+            <p>Remplissez les différents champs (description, histoire, vision, missions, valeurs, mot du directeur) pour personnaliser la page de présentation de votre établissement.</p>
+        </div>
+
+        <div class="manuel-section" id="section-utilisateurs">
+            <h1>Gestion des utilisateurs</h1>
+            <p class="lead">Créer et gérer les comptes utilisateurs de l'application (superadmin, admin, parent, staff).</p>
+            <h2>Fonctionnalités</h2>
+            <ul>
+                <li><strong>Liste des utilisateurs :</strong> Filtrer par rôle, recherche par nom d'utilisateur</li>
+                <li><strong>Ajouter un utilisateur :</strong> Créer un compte avec choix du rôle, mot de passe, lien vers un parent ou un membre du personnel existant</li>
+                <li><strong>Modifier un utilisateur :</strong> Changer le rôle, le mot de passe, ou le rattachement parent/staff</li>
+                <li><strong>Supprimer un utilisateur :</strong> Supprimer un compte utilisateur</li>
+                <li><strong>Accès :</strong> Réservé aux administrateurs et super-administrateurs</li>
+            </ul>
+            <h2>Ajouter un utilisateur</h2>
+            <ol class="manuel-steps">
+                <li>Allez dans <strong>Système &gt; Utilisateurs</strong></li>
+                <li>Cliquez sur <strong>+ Ajouter</strong></li>
+                <li>Remplissez le nom d'utilisateur et le mot de passe</li>
+                <li>Sélectionnez le rôle (superadmin, admin, parent, staff)</li>
+                <li>Si le rôle est <strong>parent</strong>, vous pouvez lier un parent existant</li>
+                <li>Si le rôle est <strong>staff</strong>, vous pouvez lier un membre du personnel existant</li>
+                <li>Validez pour créer le compte</li>
+            </ol>
+            <div class="tip-box info">
+                <strong>Note :</strong> Les comptes parents sont automatiquement créés lors de l'inscription d'un nouvel élève. Les comptes staff peuvent être créés depuis la fiche personnel.
+            </div>
+        </div>
+
+        <div class="manuel-section" id="section-espaces">
+            <h1>Espaces parents & staff</h1>
+            <p class="lead">Portails dédiés pour les parents et le personnel.</p>
+            <h2>Espace parents</h2>
+            <p>Les parents connectés accèdent à un tableau de bord avec :</p>
+            <ul>
+                <li><strong>Enfants :</strong> Liste des enfants inscrits avec photo et classe</li>
+                <li><strong>Inscription :</strong> Bouton d'inscription pour inscrire un nouvel enfant directement depuis l'espace parent</li>
+                <li><strong>Notes & bulletins :</strong> Consulter les notes et télécharger les bulletins</li>
+                <li><strong>Paiements :</strong> Historique des paiements et paiement en ligne</li>
+                <li><strong>Activités :</strong> Voir les dernières activités de l'école</li>
+                <li><strong>Dossier médical :</strong> Consulter les informations médicales des enfants</li>
+                <li><strong>Exercices :</strong> Télécharger les exercices publiés par les enseignants</li>
+                <li><strong>Communications :</strong> Lire les communications de l'école</li>
+                <li><strong>Rendez-vous :</strong> Demander et suivre ses rendez-vous</li>
+                <li><strong>Messagerie :</strong> Échanger avec l'administration</li>
+                <li><strong>Suggestions :</strong> Envoyer des suggestions ou réclamations</li>
+            </ul>
+            <h2>Espace staff</h2>
+            <p>Le personnel connecté accède à :</p>
+            <ul>
+                <li>Tableau de bord personnel</li>
+                <li>Pointage (arrivée, départ)</li>
+                <li>Messagerie interne</li>
+                <li>Accès aux fonctionnalités selon les permissions définies</li>
+            </ul>
+        </div>
+
+    </div>
+</div>
+
+<div class="manuel-footer">
+    &copy; {{ settings.school_name if settings and settings.school_name else 'Application' }} &mdash; Document généré le {{ today if today else '' }}
+</div>
+
+<script>
+function filterToc(value) {
+    var q = value.toLowerCase().trim();
+    document.querySelectorAll('#manuelToc > li a').forEach(function(a) {
+        if (!q) { a.style.display = ''; return; }
+        a.style.display = a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+}
+document.querySelectorAll('.manuel-toc a[data-section]').forEach(function(a) {
+    a.addEventListener('click', function(e) {
+        e.preventDefault();
+        var sectionId = this.getAttribute('data-section');
+        document.querySelectorAll('.manuel-toc a[data-section]').forEach(function(el) { el.classList.remove('active'); });
+        this.classList.add('active');
+        document.querySelectorAll('.manuel-section').forEach(function(s) { s.classList.remove('active'); });
+        var target = document.getElementById('section-' + sectionId);
+        if (target) target.classList.add('active');
+        document.getElementById('manuelSidebar').classList.remove('open');
+        if (window.innerWidth <= 900) return;
+        window.scrollTo({ top: document.querySelector('.manuel-layout').offsetTop - 72, behavior: 'smooth' });
+    });
+});
+function toggleMobileToc() {
+    document.getElementById('manuelSidebar').classList.toggle('open');
+}
+</script>
+</body>
+</html>

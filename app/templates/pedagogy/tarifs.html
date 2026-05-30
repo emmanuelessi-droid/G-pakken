@@ -1,31 +1,76 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Tarifs | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="banknote" width="16" height="16"></i> Tarifs scolaires</span></div>
-                <div class="surface-body">
-                    <table class="table">
-                        <thead><tr><th>Categorie</th><th>Libelle</th><th>Montant</th><th>Periode</th></tr></thead>
-                        <tbody>
-                            {% for i in items %}
-                            <tr><td><strong>{{ i.category }}</strong></td><td>{{ i.label }}</td><td>{{ "{:,.0f}".format(i.amount) }} FCFA</td><td>{{ i.period }}</td></tr>
-                            {% else %}
-                            <tr><td colspan="4" class="empty">Aucun tarif</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+{% extends "base.html" %}
+{% block title %}Tarifs{% endblock %}
+{% block page_title %}Tarifs scolaires{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="banknote" width="16" height="16"></i> Tarifs scolaires</span>
+        <a class="btn btn-sm btn-primary" href="/pedagogie/tarifs/add">+ Ajouter</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#tarifs-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
             </div>
-        </section>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#tarifs-table', 'tarifs.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+        {% if items %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="tarifs-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Categorie <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Libelle <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th>Description</th>
+                        <th class="sortable">Periode <span class="sort-icon">&#8597;</span></th>
+                        <th style="width:120px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in items %}
+                    <tr>
+                        <td><span class="badge badge-active">{{ i.category }}</span></td>
+                        <td><strong>{{ i.label }}</strong></td>
+                        <td><strong>{{ "{:,.0f}".format(i.amount) }} FCFA</strong></td>
+                        <td style="font-size:0.82rem;color:var(--text-secondary);max-width:180px;overflow:hidden;text-overflow:ellipsis">{{ i.description or '-' }}</td>
+                        <td><span class="badge">{{ i.period }}</span></td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="/pedagogie/tarifs/edit/{{ i.id }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer {{ i.label }} ?" data-modal-type="danger" data-modal-action="/pedagogie/tarifs/delete/{{ i.id }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination" id="tarifs-pagination">
+            <span class="pagination-info">1-{{ [items|length, 10]|min }} sur {{ items|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="banknote" width="32" height="32"></i></div>
+            <h3>Aucun tarif</h3>
+            <p>Commencez par ajouter le premier tarif scolaire.</p>
+            <a class="btn btn-primary" href="/pedagogie/tarifs/add">Ajouter un tarif</a>
+        </div>
+        {% endif %}
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}
+{% block scripts %}
+{% if items %}
+<script>App.Pagination.init({container:document.getElementById('tarifs-pagination'),items:document.querySelectorAll('#tarifs-table tbody tr'),perPage:10});</script>
+{% endif %}
+{% endblock %}

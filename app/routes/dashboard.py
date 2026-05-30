@@ -40,6 +40,17 @@ def index():
         (school_id,),
     ).fetchall()
 
+    staff_performance = conn.execute("""
+        SELECT s.full_name as staff_name, s.position,
+               COALESCE(AVG(swb.performance_score), 0) as avg_score,
+               COUNT(swb.id) as total_bilans
+        FROM staff s
+        LEFT JOIN staff_weekly_bilans swb ON swb.staff_id = s.id AND swb.school_id = s.school_id
+        WHERE s.school_id = ?
+        GROUP BY s.id
+        ORDER BY avg_score DESC
+    """, (school_id,)).fetchall()
+
     recent_admissions = conn.execute(
         "SELECT * FROM admissions WHERE school_id = ? ORDER BY created_at DESC LIMIT 5",
         (school_id,),
@@ -64,6 +75,7 @@ def index():
         payments_by_month=[dict(r) for r in payments_by_month],
         payment_types=[dict(r) for r in payment_types],
         staff_by_position=[dict(r) for r in staff_by_position],
+        staff_performance=[dict(r) for r in staff_performance],
         recent_admissions=[dict(r) for r in recent_admissions],
         recent_payments=[dict(r) for r in recent_payments],
     )

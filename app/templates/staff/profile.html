@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Profil personnel{% endblock %}
+{% block page_title %}Profil personnel{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:900px">
+    <div class="surface-head">
+        <span><i data-lucide="briefcase" width="16" height="16"></i> Profil personnel</span>
+        <div style="display:flex;gap:8px">
+            <a class="btn btn-sm" href="/staff/edit/{{ member.id }}">Modifier</a>
+            <a class="btn btn-sm" href="/staff">Retour</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:24px;align-items:center;padding-bottom:24px;border-bottom:1px solid var(--border);margin-bottom:24px">
+            {% if member.photo_url %}
+            <img src="{{ member.photo_url }}" alt="" style="width:90px;height:90px;border-radius:50%;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.1)">
+            {% else %}
+            <div style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--orange-light));color:#fff;display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:700;box-shadow:0 4px 12px rgba(232,96,10,0.3)">{{ member.full_name[:2]|upper }}</div>
+            {% endif %}
+            <div>
+                <h2 style="margin:0;font-size:1.4rem">{{ member.full_name }}</h2>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                    <span class="badge badge-active" style="font-size:0.85rem">{{ member.position }}</span>
+                    {% if member.matricule %}<code style="font-size:0.8rem;color:var(--text-secondary)">{{ member.matricule }}</code>{% endif %}
+                    {% if member.hire_date %}<span style="font-size:0.85rem;color:var(--text-secondary)">Depuis le {{ member.hire_date }}</span>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom:24px">
+            <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">INFORMATIONS PERSONNELLES</h4>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Nom</span>
+                    <strong>{{ member.last_name or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Prénoms</span>
+                    <strong>{{ member.first_name or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Date de naissance</span>
+                    <strong>{{ member.birth_date or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Téléphone</span>
+                    <strong>{{ member.phone or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">E-mail</span>
+                    <strong>{{ member.email or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Lieu d'habitation</span>
+                    <strong>{{ member.address or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Situation matrimoniale</span>
+                    <strong>{{ member.marital_status or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Nombre d'enfants</span>
+                    <strong>{{ member.children_count or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Nom du conjoint</span>
+                    <strong>{{ member.spouse_name or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">N° Sécurité Sociale</span>
+                    <strong>{{ member.social_security or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Handicap</span>
+                    <strong>{% if member.disability == 'yes' %}Oui{% if member.disability_details %} ({{ member.disability_details }}){% endif %}{% else %}Non{% endif %}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom:24px">
+            <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">INFORMATIONS DU POSTE</h4>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Titre</span>
+                    <strong>{{ member.position }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Service</span>
+                    <strong>{{ member.department or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Date d'entrée</span>
+                    <strong>{{ member.hire_date or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Qualification</span>
+                    <strong>{{ member.qualification or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Contrat</span>
+                    <strong>{{ member.contract_type or '-' }}{% if member.contract_type == 'Autre' and member.contract_details %} ({{ member.contract_details }}){% endif %}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Salaire mensuel</span>
+                    <strong>{{ member.monthly_salary or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Dernier diplôme</span>
+                    <strong>{{ member.last_diploma or '-' }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom:24px">
+            <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">CONTACT D'URGENCE</h4>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Nom & prénoms</span>
+                    <strong>{{ member.emergency_name or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Contacts</span>
+                    <strong>{{ member.emergency_contact or '-' }}</strong>
+                </div>
+                <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Lien</span>
+                    <strong>{{ member.emergency_relationship or '-' }}</strong>
+                </div>
+            </div>
+        </div>
+
+        {% if evaluations %}
+        <div style="margin-bottom:24px">
+            <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Evaluations</h4>
+            <div class="table-wrap">
+                <table class="table sortable-table" id="eval-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                            <th>Score</th>
+                            <th>Appreciation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in evaluations %}
+                        <tr>
+                            <td>{{ e.evaluation_date }}</td>
+                            <td>
+                                <span class="badge" style="background:{% if e.average_score and e.average_score[0]|int >= 4 %}#e8f5e9;color:#2e7d32{% elif e.average_score and e.average_score[0]|int >= 3 %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %}">
+                                    {{ e.average_score or '-' }}
+                                </span>
+                            </td>
+                            <td>{{ e.appreciation or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if permissions %}
+        <div>
+            <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Permissions recentes</h4>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Date debut</th>
+                            <th>Date fin</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in permissions %}
+                        <tr>
+                            <td>{{ p.permission_type }}</td>
+                            <td>{{ p.start_date }}</td>
+                            <td>{{ p.end_date or '-' }}</td>
+                            <td>
+                                {% if p.status == 'approved' %}<span class="badge" style="background:#e8f5e9;color:#2e7d32">Approuvee</span>
+                                {% elif p.status == 'pending' %}<span class="badge" style="background:#fff3e0;color:#e65100">En attente</span>
+                                {% elif p.status == 'rejected' %}<span class="badge" style="background:#ffebee;color:#c62828">Rejetee</span>
+                                {% else %}{{ p.status }}{% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-secondary)">Aucune permission</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

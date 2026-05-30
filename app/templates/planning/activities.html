@@ -1,32 +1,89 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Activites | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="sparkles" width="16" height="16"></i> Activites</span></div>
-                <div class="surface-body">
-                    <div class="grid-3">
-                        {% for a in items %}
-                        <div class="surface-card activity-card">
-                            <strong>{{ a.title }}</strong>
-                            <p>{{ a.description or '' }}</p>
-                            <small>{{ a.date[:10] }}</small>
-                        </div>
-                        {% else %}
-                        <p class="empty">Aucune activite</p>
-                        {% endfor %}
-                    </div>
+{% extends "base.html" %}
+{% block title %}Activites{% endblock %}
+{% block page_title %}Activites{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="sparkles" width="16" height="16"></i> Activites</span>
+        <a class="btn btn-sm btn-primary" href="/activities/add">+ Ajouter</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#activities-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
             </div>
-        </section>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#activities-table', 'activites.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if items %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="activities-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Titre <span class="sort-icon">&#8597;</span></th>
+                        <th>Description</th>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th>Type</th>
+                        <th>Image</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in items %}
+                    <tr>
+                        <td><strong>{{ a.title }}</strong></td>
+                        <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis">{{ a.description or '-' }}</td>
+                        <td>{{ a.date[:10] }}</td>
+                        <td>{% if a.activity_type %}<span class="badge badge-active">{{ a.activity_type }}</span>{% else %}-{% endif %}</td>
+                        <td>{% if a.image_url %}<span class="badge" style="background:#e8f5e9;color:#2e7d32">Oui</span>{% else %}-{% endif %}</td>
+                        <td>
+                            <div style="display:flex;gap:6px">
+                                <a class="btn btn-sm" href="/activities/edit/{{ a.id }}">Modifier</a>
+                                <form method="POST" action="/activities/delete/{{ a.id }}" style="display:inline" onsubmit="return confirm('Supprimer cette activite ?')">
+                                    <button class="btn btn-sm btn-danger" type="submit">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="activities-pagination">
+            <span class="pagination-info">1-{{ [items|length, 10]|min }} sur {{ items|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="sparkles" width="32" height="32"></i>
+            </div>
+            <h3>Aucune activite</h3>
+            <p>Commencez par ajouter une premiere activite.</p>
+            <a class="btn btn-primary" href="/activities/add">Ajouter une activite</a>
+        </div>
+        {% endif %}
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}
+{% if items %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('activities-pagination'),
+    items: document.querySelectorAll('#activities-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

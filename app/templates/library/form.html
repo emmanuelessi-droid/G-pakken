@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{% if book %}Modifier{% else %}Ajouter{% endif %} un livre{% endblock %}
+{% block page_title %}{% if book %}Modifier{% else %}Ajouter{% endif %} un livre{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:560px">
+    <div class="surface-head">
+        <span><i data-lucide="book" width="16" height="16"></i> {% if book %}Modifier{% else %}Ajouter{% endif %} un livre</span>
+        <a class="btn btn-sm" href="/library">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Code du livre</label>
+                    <input type="text" name="code" value="{{ book.code if book else '' }}" placeholder="Ex: LIV-001">
+                </div>
+                <div class="form-group">
+                    <label>Titre *</label>
+                    <input type="text" name="title" value="{{ book.title if book else '' }}" required placeholder="Titre du livre">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Auteur</label>
+                <input type="text" name="author" value="{{ book.author if book else '' }}" placeholder="Nom de l'auteur">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Groupe</label>
+                    <select name="book_group">
+                        <option value="">-- Selectionner --</option>
+                        <option value="Roman" {% if book and book.book_group == 'Roman' %}selected{% endif %}>Roman</option>
+                        <option value="Poesie" {% if book and book.book_group == 'Poesie' %}selected{% endif %}>Poesie</option>
+                        <option value="Theatre" {% if book and book.book_group == 'Theatre' %}selected{% endif %}>Theatre</option>
+                        <option value="Essai" {% if book and book.book_group == 'Essai' %}selected{% endif %}>Essai</option>
+                        <option value="Bande dessinee" {% if book and book.book_group == 'Bande dessinee' %}selected{% endif %}>Bande dessinee</option>
+                        <option value="Manuel scolaire" {% if book and book.book_group == 'Manuel scolaire' %}selected{% endif %}>Manuel scolaire</option>
+                        <option value="Autre" {% if book and book.book_group == 'Autre' %}selected{% endif %}>Autre</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Categorie</label>
+                    <input type="text" name="category" value="{{ book.category if book else '' }}" placeholder="Ex: Science, Histoire, etc.">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Nombre d'exemplaires</label>
+                <input type="number" name="total_copies" value="{{ book.total_copies if book else '1' }}" min="1">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/library">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}{% if bilan %}Modifier{% else %}Ajouter{% endif %} un bilan{% endblock %}
+{% block page_title %}{% if bilan %}Modifier{% else %}Ajouter{% endif %} un bilan de competences{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="bar-chart-3" width="16" height="16"></i> {% if bilan %}Modifier{% else %}Nouveau{% endif %} bilan</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="student_id" placeholder=" " required>
+                            <option value="">Choisir un eleve</option>
+                            {% for s in students %}
+                            <option value="{{ s.id }}" {% if bilan and bilan.student_id == s.id %}selected{% endif %}>{{ s.full_name }} ({{ s.class_name }})</option>
+                            {% endfor %}
+                        </select>
+                        <label>Eleve</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="period_type" placeholder=" " required>
+                            <option value="week" {% if bilan and bilan.period_type == 'week' %}selected{% endif %}>Hebdomadaire</option>
+                            <option value="month" {% if bilan and bilan.period_type == 'month' %}selected{% endif %}>Mensuel</option>
+                            <option value="trimester" {% if bilan and bilan.period_type == 'trimester' %}selected{% endif %}>Trimestriel</option>
+                            <option value="semester" {% if bilan and bilan.period_type == 'semester' %}selected{% endif %}>Semestriel</option>
+                            <option value="year" {% if bilan and bilan.period_type == 'year' %}selected{% endif %}>Annuel</option>
+                        </select>
+                        <label>Type de periode</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="period_label" value="{{ bilan.period_label if bilan else '' }}" placeholder=" " required>
+                        <label>Libelle (ex: Semaine 12, Mars 2026, 1er Trimestre)</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section-title">Competences & niveaux de progression</div>
+            <div id="skills-container">
+                {% if competences %}
+                {% for c in competences %}
+                <div class="skill-row" style="display:flex;gap:10px;margin-bottom:8px;align-items:flex-end">
+                    <div class="form-group" style="flex:2;margin-bottom:0">
+                        <div class="floating-group">
+                            <input type="text" name="skill_name_{{ loop.index0 }}" value="{{ c.skill }}" placeholder=" " required>
+                            <label>Competence</label>
+                        </div>
+                    </div>
+                    <div class="form-group" style="flex:1;margin-bottom:0">
+                        <div class="floating-group">
+                            <select name="skill_level_{{ loop.index0 }}" placeholder=" ">
+                                <option value="Acquis" {% if c.level == 'Acquis' %}selected{% endif %}>Acquis</option>
+                                <option value="En acquisition" {% if c.level == 'En acquisition' %}selected{% endif %}>En acquisition</option>
+                                <option value="Non acquis" {% if c.level == 'Non acquis' %}selected{% endif %}>Non acquis</option>
+                                <option value="Excellent" {% if c.level == 'Excellent' %}selected{% endif %}>Excellent</option>
+                                <option value="Tres bien" {% if c.level == 'Tres bien' %}selected{% endif %}>Tres bien</option>
+                                <option value="Bien" {% if c.level == 'Bien' %}selected{% endif %}>Bien</option>
+                                <option value="Moyen" {% if c.level == 'Moyen' %}selected{% endif %}>Moyen</option>
+                                <option value="Insuffisant" {% if c.level == 'Insuffisant' %}selected{% endif %}>Insuffisant</option>
+                            </select>
+                            <label>Niveau</label>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove()" style="margin-bottom:4px;flex-shrink:0">
+                        <i data-lucide="x" width="14" height="14"></i>
+                    </button>
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+            <div style="margin-bottom:16px">
+                <button type="button" class="btn btn-sm" id="add-skill-btn" style="border-style:dashed">
+                    <i data-lucide="plus" width="14" height="14"></i> Ajouter une competence
+                </button>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <textarea name="comportement" rows="3" placeholder=" ">{{ bilan.comportement if bilan else '' }}</textarea>
+                        <label>Comportement</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <textarea name="evolution" rows="3" placeholder=" ">{{ bilan.evolution if bilan else '' }}</textarea>
+                        <label>Evolution</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="niveaux_progression" placeholder=" ">
+                            <option value="">Non defini</option>
+                            <option value="Excellent" {% if bilan and bilan.niveaux_progression == 'Excellent' %}selected{% endif %}>Excellent</option>
+                            <option value="Tres bien" {% if bilan and bilan.niveaux_progression == 'Tres bien' %}selected{% endif %}>Tres bien</option>
+                            <option value="Bien" {% if bilan and bilan.niveaux_progression == 'Bien' %}selected{% endif %}>Bien</option>
+                            <option value="Moyen" {% if bilan and bilan.niveaux_progression == 'Moyen' %}selected{% endif %}>Moyen</option>
+                            <option value="A ameliorer" {% if bilan and bilan.niveaux_progression == 'A ameliorer' %}selected{% endif %}>A ameliorer</option>
+                        </select>
+                        <label>Niveau general de progression</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="teacher_name" value="{{ bilan.teacher_name if bilan else '' }}" placeholder=" ">
+                        <label>Enseignant(e)</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="floating-group">
+                    <textarea name="comments" rows="3" placeholder=" ">{{ bilan.comments if bilan else '' }}</textarea>
+                    <label>Commentaires generaux</label>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">
+                    <i data-lucide="save" width="16" height="16"></i> {% if bilan %}Enregistrer{% else %}Ajouter{% endif %}
+                </button>
+                <a class="btn" href="/pedagogie/bilan">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var container = document.getElementById('skills-container');
+    var addBtn = document.getElementById('add-skill-btn');
+    var idx = {{ competences|length if competences else 0 }};
+    addBtn.addEventListener('click', function() {
+        var div = document.createElement('div');
+        div.className = 'skill-row';
+        div.style.cssText = 'display:flex;gap:10px;margin-bottom:8px;align-items:flex-end';
+        div.innerHTML =
+            '<div class="form-group" style="flex:2;margin-bottom:0">' +
+                '<div class="floating-group">' +
+                    '<input type="text" name="skill_name_' + idx + '" placeholder=" " required>' +
+                    '<label>Competence</label>' +
+                '</div>' +
+            '</div>' +
+            '<div class="form-group" style="flex:1;margin-bottom:0">' +
+                '<div class="floating-group">' +
+                    '<select name="skill_level_' + idx + '" placeholder=" ">' +
+                        '<option value="Acquis">Acquis</option>' +
+                        '<option value="En acquisition" selected>En acquisition</option>' +
+                        '<option value="Non acquis">Non acquis</option>' +
+                        '<option value="Excellent">Excellent</option>' +
+                        '<option value="Tres bien">Tres bien</option>' +
+                        '<option value="Bien">Bien</option>' +
+                        '<option value="Moyen">Moyen</option>' +
+                        '<option value="Insuffisant">Insuffisant</option>' +
+                    '</select>' +
+                    '<label>Niveau</label>' +
+                '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove()" style="margin-bottom:4px;flex-shrink:0">' +
+                '<i data-lucide="x" width="14" height="14"></i>' +
+            '</button>';
+        container.appendChild(div);
+        if (typeof lucide !== 'undefined') lucide.createIcons({root: div});
+        idx++;
+    });
+});
+</script>
+{% endblock %}

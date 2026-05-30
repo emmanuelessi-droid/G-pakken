@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="file-text" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="/pedagogie/exercices">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Titre *</label>
+                <input type="text" name="title" required placeholder="Ex: Exercice sur les additions" value="{{ exercice.title if exercice else '' }}">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Classe *</label>
+                    <input type="text" name="class_name" required placeholder="Ex: CE1" value="{{ exercice.class_name if exercice else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Matiere</label>
+                    <input type="text" name="subject" placeholder="Ex: Mathematiques" value="{{ exercice.subject if exercice else '' }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="4" placeholder="Description de l'exercice..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ exercice.description if exercice else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Fichier (PDF, Word, image...)</label>
+                <input type="file" name="fichier" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp">
+                {% if exercice and exercice.file_url %}
+                <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+                    <span class="badge" style="background:#e3f2fd;color:#1565c0">Fichier actuel</span>
+                    <a href="{{ exercice.file_url }}" target="_blank" style="font-size:0.85rem">Voir</a>
+                    <small style="color:var(--text-secondary)">Laissez vide pour conserver le fichier.</small>
+                </div>
+                {% endif %}
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/pedagogie/exercices">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

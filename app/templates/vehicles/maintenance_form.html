@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Ajouter un entretien{% endblock %}
+{% block page_title %}Entretien — {{ vehicle.vehicle_number }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:640px">
+    <div class="surface-head">
+        <span><i data-lucide="wrench" width="16" height="16"></i> Ajouter un entretien</span>
+        <a class="btn btn-sm" href="/vehicles">Retour</a>
+    </div>
+    <div class="surface-body">
+        <p style="font-size:0.85rem;margin-bottom:1rem">Vehicule: <strong>{{ vehicle.vehicle_number }}</strong> — {{ vehicle.plate }}</p>
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Type d'entretien *</label>
+                    <select name="maintenance_type" required>
+                        <option value="oil_change">Vidange</option>
+                        <option value="repair">Reparation</option>
+                        <option value="tires">Pneus</option>
+                        <option value="insurance">Assurance</option>
+                        <option value="other">Autre</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" name="date" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="2" placeholder="Decrivez l'entretien effectue..."></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Cout (FCFA)</label>
+                    <input type="number" name="cost" value="0" min="0" step="1">
+                </div>
+                <div class="form-group">
+                    <label>Prochaine echeance</label>
+                    <input type="date" name="next_due">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2" placeholder="Informations complementaires..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/vehicles">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

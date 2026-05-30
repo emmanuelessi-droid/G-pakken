@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facture Proforma — Application de Gestion Scolaire</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 40px 20px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .invoice-wrap {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .invoice-header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: #fff;
+            padding: 40px 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 24px;
+        }
+        .invoice-header .brand h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 4px;
+        }
+        .invoice-header .brand p {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .invoice-header .badge-proforma {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .invoice-body { padding: 40px 48px; }
+        .invoice-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-bottom: 36px;
+        }
+        .invoice-meta .col h3 {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+        .invoice-meta .col p {
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .invoice-meta .col strong {
+            font-weight: 600;
+        }
+        .invoice-divider {
+            border: none;
+            border-top: 2px solid #f1f5f9;
+            margin: 28px 0;
+        }
+        .invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+        .invoice-table thead th {
+            text-align: left;
+            padding: 12px 8px 12px 0;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            border-bottom: 2px solid #f1f5f9;
+        }
+        .invoice-table thead th:last-child { text-align: right; padding-right: 0; }
+        .invoice-table thead th:nth-child(3) { text-align: right; }
+        .invoice-table thead th:nth-child(4) { text-align: right; }
+        .invoice-table tbody td {
+            padding: 14px 8px 14px 0;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: top;
+        }
+        .invoice-table tbody td:last-child { text-align: right; padding-right: 0; font-weight: 600; }
+        .invoice-table tbody td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+        .invoice-table tbody td:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+        .invoice-table tbody tr:last-child td { border-bottom: none; }
+        .service-desc { font-size: 0.78rem; color: #64748b; margin-top: 3px; max-width: 320px; }
+        .invoice-total {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 2px solid #f1f5f9;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .invoice-total table {
+            width: 320px;
+            font-size: 0.88rem;
+        }
+        .invoice-total table td {
+            padding: 6px 0;
+        }
+        .invoice-total table td:last-child {
+            text-align: right;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .invoice-total table tr:last-child td {
+            padding-top: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .invoice-total table tr:last-child td:last-child {
+            font-size: 1.25rem;
+            color: #2563eb;
+        }
+        .invoice-footer {
+            padding: 28px 48px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .invoice-footer .conditions {
+            font-size: 0.78rem;
+            color: #64748b;
+            line-height: 1.6;
+        }
+        .invoice-footer .conditions strong {
+            color: #1e293b;
+        }
+        .invoice-footer .signature {
+            text-align: right;
+            font-size: 0.85rem;
+            min-width: 160px;
+        }
+        .invoice-footer .signature .sig-line {
+            display: inline-block;
+            width: 160px;
+            border-top: 2px solid #1e293b;
+            margin-top: 40px;
+            padding-top: 6px;
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+        .actions-bar {
+            max-width: 900px;
+            margin: 0 auto 20px;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+        .btn-print {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            background: #1e293b;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-print:hover { background: #334155; }
+        .payment-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .payment-badge.installment { background: #fef3c7; color: #92400e; }
+        .payment-badge.annual { background: #dcfce7; color: #166534; }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .invoice-wrap { box-shadow: none; border-radius: 0; }
+            .actions-bar { display: none; }
+            .invoice-header { padding: 32px 40px; }
+            .invoice-body { padding: 32px 40px; }
+            .invoice-footer { padding: 20px 40px; }
+        }
+        @media (max-width: 700px) {
+            .invoice-header { flex-direction: column; padding: 28px 24px; }
+            .invoice-body { padding: 24px; }
+            .invoice-meta { grid-template-columns: 1fr; gap: 20px; }
+            .invoice-footer { flex-direction: column; text-align: center; padding: 24px; }
+            .invoice-footer .signature { text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="actions-bar">
+    <button class="btn-print" onclick="window.print()">
+        <i data-lucide="printer" width="16" height="16"></i>
+        Imprimer / PDF
+    </button>
+</div>
+
+<div class="invoice-wrap">
+    <div class="invoice-header">
+        <div class="brand">
+            <h1>{{ settings.school_name if settings and settings.school_name else 'Application de Gestion Scolaire' }}</h1>
+            <p>Solution de gestion scolaire tout-en-un</p>
+        </div>
+        <div class="badge-proforma">Facture Proforma</div>
+    </div>
+
+    <div class="invoice-body">
+        <div class="invoice-meta">
+            <div class="col">
+                <h3>Émetteur</h3>
+                <p>
+                    <strong>Maison Pakken</strong><br>
+                    Riviera 4, Abidjan<br>
+                    +225 27 22 00 11 22<br>
+                    contact@maisonpakken.ci<br>
+                    RC: CI-ABJ-2025-12345<br>
+                    N° CC: 123456789A
+                </p>
+            </div>
+            <div class="col" style="text-align:right">
+                <h3>Client</h3>
+                <p>
+                    <strong>[Nom de l'établissement]</strong><br>
+                    [Adresse complète]<br>
+                    [Téléphone]<br>
+                    [Email]<br>
+                    [RC / N° CC]
+                </p>
+            </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:4px">
+            <div style="font-size:0.85rem"><strong>Réf :</strong> PRO-2026-001</div>
+            <div style="font-size:0.85rem"><strong>Date :</strong> {{ today if today else '____/____/____' }}</div>
+            <div style="font-size:0.85rem"><strong>Validité :</strong> 30 jours</div>
+        </div>
+
+        <hr class="invoice-divider">
+
+        <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:4px">Application de Gestion Scolaire</h2>
+        <p style="font-size:0.82rem;color:#64748b;margin-bottom:20px">Module · Licence · Installation · Formation</p>
+
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th style="width:40%">Module / Service</th>
+                    <th style="width:28%">Description</th>
+                    <th style="width:10%">Qté</th>
+                    <th style="width:10%">Prix unit.</th>
+                    <th style="width:12%">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Module de base</strong></td>
+                    <td>
+                        Gestion des élèves, parents, personnel, inscriptions, paiements, communications, bibliothèque, galerie
+                        <div class="service-desc">Tableau de bord, utilisateurs, notifications, export CSV, multi-écoles</div>
+                    </td>
+                    <td>1</td>
+                    <td>350 000</td>
+                    <td>350 000</td>
+                </tr>
+                <tr>
+                    <td><strong>Module pédagogique</strong></td>
+                    <td>
+                        Notes, bulletins, bilan des compétences, exercices, cahier numérique, dossier médical, procédures, cantine, tarifs
+                        <div class="service-desc">Saisie des notes, relevés PDF, espace parents, activités scolaires</div>
+                    </td>
+                    <td>1</td>
+                    <td>200 000</td>
+                    <td>200 000</td>
+                </tr>
+                <tr>
+                    <td><strong>Module RH & Paie</strong></td>
+                    <td>
+                        Pointage manuel et biométrique (empreinte digitale), évaluations, permissions, bilans hebdo, fiches de paie
+                        <div class="service-desc">Terminaux ZKTeco, webhook, rapport mensuel, état du terminal, guide d'enrôlement</div>
+                    </td>
+                    <td>1</td>
+                    <td>180 000</td>
+                    <td>180 000</td>
+                </tr>
+                <tr>
+                    <td><strong>Module comptable</strong></td>
+                    <td>
+                        Comptabilité, facturation, paie, paiements en ligne, transactions, demandes de paiement, reçus
+                        <div class="service-desc">Dashboard financier, graphiques, KPIs, export CSV, reçus imprimables, multi-méthodes</div>
+                    </td>
+                    <td>1</td>
+                    <td>200 000</td>
+                    <td>200 000</td>
+                </tr>
+                <tr>
+                    <td><strong>Module transport</strong></td>
+                    <td>
+                        Gestion des véhicules, carburant, entretien, chauffeurs, accompagnatrices, tableau de bord dépenses
+                        <div class="service-desc">Fiche véhicule, historique entretien, identification conducteur</div>
+                    </td>
+                    <td>1</td>
+                    <td>120 000</td>
+                    <td>120 000</td>
+                </tr>
+                <tr>
+                    <td><strong>Modules complémentaires</strong></td>
+                    <td>
+                        Planning des cours, activités, événements, espace parents, espace staff, messagerie interne, rendez-vous, suggestions, stock, galerie
+                        <div class="service-desc">Calendrier des cours, albums photos, communications groupées</div>
+                    </td>
+                    <td>1</td>
+                    <td>150 000</td>
+                    <td>150 000</td>
+                </tr>
+                <tr>
+                    <td><strong>Installation & Déploiement</strong></td>
+                    <td>
+                        Mise en place sur votre serveur ou hébergement cloud, configuration de la base de données, paramétrage initial
+                        <div class="service-desc">Durée estimée : 2 à 3 jours</div>
+                    </td>
+                    <td>1</td>
+                    <td>150 000</td>
+                    <td>150 000</td>
+                </tr>
+                <tr>
+                    <td><strong>Formation du personnel</strong></td>
+                    <td>
+                        Formation des administrateurs et utilisateurs clés (présentiel ou visioconférence)
+                        <div class="service-desc">Durée : 2 jours · Support inclus 1 mois</div>
+                    </td>
+                    <td>1</td>
+                    <td>100 000</td>
+                    <td>100 000</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <hr class="invoice-divider" style="margin-top:16px">
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;margin-top:8px">
+            <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;align-items:center;gap:8px;font-size:0.82rem">
+                    <span class="payment-badge annual">Paiement annuel</span>
+                    <span style="color:#64748b">2 × formations offertes</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:0.82rem">
+                    <span class="payment-badge installment">Paiement échelonné</span>
+                    <span style="color:#64748b">3 mensualités sans frais</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="invoice-total">
+            <table>
+                <tr>
+                    <td>Sous-total</td>
+                    <td>1 450 000 FCFA</td>
+                </tr>
+                <tr>
+                    <td>Remise (établissement)</td>
+                    <td style="color:#dc2626">− 150 000 FCFA</td>
+                </tr>
+                <tr>
+                    <td>Hébergement cloud (1 an)</td>
+                    <td>120 000 FCFA</td>
+                </tr>
+                <tr>
+                    <td>Domaine & certificat SSL</td>
+                    <td>30 000 FCFA</td>
+                </tr>
+                <tr>
+                    <td style="font-weight:700;font-size:1rem">Total TTC</td>
+                    <td style="font-size:1.3rem;color:#2563eb">1 450 000 FCFA</td>
+                </tr>
+            </table>
+        </div>
+
+        <div style="margin-top:24px;padding-top:20px;border-top:1px solid #f1f5f9;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:0.78rem;color:#64748b">
+            <div>
+                <strong style="display:block;color:#1e293b;margin-bottom:4px">Mode de paiement</strong>
+                Virement bancaire · Wave · Orange Money · MTN Mobile Money
+            </div>
+            <div>
+                <strong style="display:block;color:#1e293b;margin-bottom:4px">Délai de livraison</strong>
+                5 à 7 jours ouvrés après signature et acompte
+            </div>
+            <div>
+                <strong style="display:block;color:#1e293b;margin-bottom:4px">Garantie</strong>
+                3 mois de maintenance corrective incluse
+            </div>
+        </div>
+    </div>
+
+    <div class="invoice-footer">
+        <div class="conditions">
+            <strong>Conditions :</strong><br>
+            Acompte 50% à la commande · Solde à la livraison · Prix en FCFA hors taxes<br>
+            Cette facture proforma est valable 30 jours à compter de sa date d'émission.
+        </div>
+        <div class="signature">
+            <div class="sig-line">Cachet & Signature</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>

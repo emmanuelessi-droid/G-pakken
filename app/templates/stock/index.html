@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Gestion de stock{% endblock %}
+{% block page_title %}Gestion de stock{% endblock %}
+{% block content %}
+{% if low_stock %}
+<div class="surface-card" style="max-width:100%;margin-bottom:1rem;border-left:4px solid #dc2626">
+    <div class="surface-body" style="padding:0.75rem 1rem">
+        <strong style="color:#dc2626;font-size:0.85rem"><i data-lucide="alert-triangle" width="14" height="14"></i> Alertes de rupture</strong>
+        <div style="margin-top:0.4rem;font-size:0.82rem">
+        {% for p in low_stock %}
+        <span style="display:inline-block;margin-right:1rem">{{ p.name }}: <strong>{{ p.quantity }}/{{ p.alert_threshold }} {{ p.unit }}</strong></span>
+        {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="package" width="16" height="16"></i> Produits</span>
+        <div style="display:flex;gap:6px">
+            <a class="btn btn-sm btn-primary" href="/stock/add">+ Ajouter</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#stock-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#stock-table', 'stock.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if products %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="stock-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Produit <span class="sort-icon">&#8597;</span></th>
+                        <th>Categorie</th>
+                        <th class="sortable">Quantite <span class="sort-icon">&#8597;</span></th>
+                        <th>Unite</th>
+                        <th>Prix</th>
+                        <th>Seuil d'alerte</th>
+                        <th style="width:200px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                    <tr>
+                        <td><strong>{{ p.name }}</strong>{% if p.description %}<br><small style="color:var(--muted)">{{ p.description }}</small>{% endif %}</td>
+                        <td>{% if p.category %}<span class="badge badge-active">{{ p.category }}</span>{% else %}-{% endif %}</td>
+                        <td><span class="badge {% if p.quantity <= p.alert_threshold %}badge-unavailable{% else %}badge-available{% endif %}">{{ p.quantity }}</span></td>
+                        <td>{{ p.unit }}</td>
+                        <td>{% if p.price %}{{ p.price }} FCFA{% else %}-{% endif %}</td>
+                        <td>{{ p.alert_threshold }}</td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="/stock/movement/{{ p.id }}">Entree/Sortie</a>
+                                <a class="btn btn-xs" href="/stock/history/{{ p.id }}">Historique</a>
+                                <a class="btn btn-xs" href="/stock/edit/{{ p.id }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer {{ p.name }} ?" data-modal-type="danger" data-modal-action="/stock/delete/{{ p.id }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="stock-pagination">
+            <span class="pagination-info">1-{{ [products|length, 10]|min }} sur {{ products|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="package" width="32" height="32"></i></div>
+            <h3>Aucun produit</h3>
+            <p>Ajoutez votre premier produit.</p>
+            <a class="btn btn-primary" href="/stock/add">Ajouter un produit</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if products %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('stock-pagination'),
+    items: document.querySelectorAll('#stock-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

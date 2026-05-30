@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Historique des mouvements{% endblock %}
+{% block page_title %}Historique — {{ product.name }}{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="history" width="16" height="16"></i> Mouvements</span>
+        <a class="btn btn-sm" href="/stock">Retour</a>
+    </div>
+    <div class="surface-body">
+        <p style="font-size:0.85rem;margin-bottom:1rem">Stock actuel: <strong>{{ product.quantity }} {{ product.unit }}</strong></p>
+        {% if movements %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="history-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Type <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Quantite <span class="sort-icon">&#8597;</span></th>
+                        <th>Reference</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in movements %}
+                    <tr>
+                        <td>{{ m.created_at[:16] }}</td>
+                        <td>{% if m.movement_type == 'in' %}<span class="badge badge-available">Entree</span>{% else %}<span class="badge badge-unavailable">Sortie</span>{% endif %}</td>
+                        <td><strong>{{ m.quantity }}</strong> {{ product.unit }}</td>
+                        <td>{{ m.reference or '-' }}</td>
+                        <td>{{ m.notes or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="history-pagination">
+            <span class="pagination-info">1-{{ [movements|length, 10]|min }} sur {{ movements|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="history" width="32" height="32"></i></div>
+            <h3>Aucun mouvement</h3>
+            <p>Aucun mouvement enregistre pour ce produit.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if movements %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('history-pagination'),
+    items: document.querySelectorAll('#history-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

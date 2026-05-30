@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Enrôlement biométrique{% endblock %}
+{% block page_title %}Enrôlement biométrique{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <a class="btn" href="/biometrie">
+        <i data-lucide="arrow-left" width="16" height="16"></i> Tableau de bord
+    </a>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="info" width="16" height="16"></i> Guide d'enrôlement</span>
+        </div>
+        <div class="surface-body">
+            <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;gap:12px">
+                    <span style="width:28px;height:28px;border-radius:50%;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0">1</span>
+                    <div>
+                        <strong style="font-size:0.85rem">Configurer un terminal</strong>
+                        <p style="font-size:0.78rem;color:#64748b;margin:2px 0 0">Ajoutez un terminal biométrique depuis la page <a href="/biometrie/terminal">Terminaux</a>.</p>
+                    </div>
+                </div>
+                <div style="display:flex;gap:12px">
+                    <span style="width:28px;height:28px;border-radius:50%;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0">2</span>
+                    <div>
+                        <strong style="font-size:0.85rem">Accéder au panneau du terminal</strong>
+                        <p style="font-size:0.78rem;color:#64748b;margin:2px 0 0">Connectez-vous à l'interface web du terminal ZKTeco via son adresse IP.</p>
+                    </div>
+                </div>
+                <div style="display:flex;gap:12px">
+                    <span style="width:28px;height:28px;border-radius:50%;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0">3</span>
+                    <div>
+                        <strong style="font-size:0.85rem">Enrôler les employés</strong>
+                        <p style="font-size:0.78rem;color:#64748b;margin:2px 0 0">Dans le menu « Users » → « New User », saisissez le matricule et le nom de l'employé, puis enregistrez son empreinte.</p>
+                    </div>
+                </div>
+                <div style="display:flex;gap:12px">
+                    <span style="width:28px;height:28px;border-radius:50%;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0">4</span>
+                    <div>
+                        <strong style="font-size:0.85rem">Configurer l'envoi automatique</strong>
+                        <p style="font-size:0.78rem;color:#64748b;margin:2px 0 0">Paramétrez le terminal pour qu'il envoie les pointages vers :</p>
+                        <code style="display:block;background:#f1f5f9;padding:6px 10px;border-radius:6px;font-size:0.78rem;margin-top:4px;word-break:break-all">{{ request.host_url }}biometrie/webhook</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="monitor" width="16" height="16"></i> Terminaux disponibles</span>
+        </div>
+        <div class="surface-body" style="padding:0">
+            {% if devices %}
+            <div style="padding:0.5rem 1.25rem">
+                {% for d in devices %}
+                <div style="display:flex;align-items:center;gap:10px;padding:0.5rem 0;border-bottom:1px solid var(--line-subtle)">
+                    <span style="width:34px;height:34px;border-radius:8px;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center">
+                        <i data-lucide="monitor" width="16" height="16"></i>
+                    </span>
+                    <div>
+                        <strong style="font-size:0.85rem">{{ d.name }}</strong>
+                        <span style="display:block;font-size:0.72rem;color:var(--muted)">{{ d.ip_address }}:{{ d.port }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="monitor" width="28" height="28"></i></div>
+                <h3>Aucun terminal</h3>
+                <p>Configurez d'abord un terminal.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="users" width="16" height="16"></i> Personnel à enrôler</span>
+        <span style="font-size:0.85rem;color:#64748b">{{ staff_list|length }} employé(s)</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if staff_list %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Matricule</th>
+                        <th>Nom complet</th>
+                        <th>Poste</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in staff_list %}
+                    <tr>
+                        <td><code>{{ s.matricule or '—' }}</code></td>
+                        <td><strong>{{ s.full_name }}</strong></td>
+                        <td>{{ s.position or '—' }}</td>
+                        <td><span class="badge badge-pending" style="font-size:0.7rem">En attente d'enrôlement</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="users" width="32" height="32"></i></div>
+            <h3>Aucun employé</h3>
+            <p>Ajoutez du personnel pour pouvoir les enrôler.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

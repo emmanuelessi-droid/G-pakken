@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{% if vehicle %}Modifier{% else %}Ajouter{% endif %} un vehicule{% endblock %}
+{% block page_title %}{% if vehicle %}Modifier{% else %}Ajouter{% endif %} un vehicule{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <a class="btn" href="/vehicles">
+        <i data-lucide="arrow-left" width="16" height="16"></i> Liste des véhicules
+    </a>
+</div>
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="truck" width="16" height="16"></i> {% if vehicle %}Modifier{% else %}Ajouter{% endif %} un vehicule</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Informations générales</h4>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Numero du vehicule *</label>
+                    <input type="text" name="vehicle_number" value="{{ vehicle.vehicle_number if vehicle else '' }}" required placeholder="Ex: V-001">
+                </div>
+                <div class="form-group">
+                    <label>Plaque d'immatriculation *</label>
+                    <input type="text" name="plate" value="{{ vehicle.plate if vehicle else '' }}" required placeholder="Ex: AB-123-CD">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Capacite (personnes)</label>
+                    <input type="number" name="capacity" value="{{ vehicle.capacity if vehicle else '1' }}" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Etat</label>
+                    <select name="status">
+                        <option value="active" {% if vehicle and vehicle.status == 'active' %}selected{% endif %}>Actif</option>
+                        <option value="maintenance" {% if vehicle and vehicle.status == 'maintenance' %}selected{% endif %}>En entretien</option>
+                        <option value="out_of_service" {% if vehicle and vehicle.status == 'out_of_service' %}selected{% endif %}>Hors service</option>
+                    </select>
+                </div>
+            </div>
+
+            <hr style="border:none;border-top:1px solid var(--line-subtle);margin:1rem 0">
+
+            <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Identification du chauffeur</h4>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nom complet</label>
+                    <input type="text" name="driver_name" value="{{ vehicle.driver_name if vehicle else '' }}" placeholder="Nom du chauffeur">
+                </div>
+                <div class="form-group">
+                    <label>Permis de conduire</label>
+                    <input type="text" name="driver_license" value="{{ vehicle.driver_license if vehicle else '' }}" placeholder="N° de permis">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Téléphone</label>
+                    <input type="text" name="driver_phone" value="{{ vehicle.driver_phone if vehicle else '' }}" placeholder="+225 01 02 03 04 05">
+                </div>
+                <div class="form-group">
+                    <label>Pièce d'identité</label>
+                    <input type="text" name="driver_id_card" value="{{ vehicle.driver_id_card if vehicle else '' }}" placeholder="N° CNI ou passeport">
+                </div>
+            </div>
+
+            <hr style="border:none;border-top:1px solid var(--line-subtle);margin:1rem 0">
+
+            <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Autres informations</h4>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Accompagnatrice</label>
+                    <input type="text" name="escort_name" value="{{ vehicle.escort_name if vehicle else '' }}" placeholder="Nom de l'accompagnatrice">
+                </div>
+                <div class="form-group">
+                    <label>Information assurance</label>
+                    <textarea name="insurance_info" rows="2" placeholder="Compagnie, numero police, date validite...">{{ vehicle.insurance_info if vehicle else '' }}</textarea>
+                </div>
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/vehicles">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

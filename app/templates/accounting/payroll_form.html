@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Ajouter une fiche de paie{% endblock %}
+{% block page_title %}Ajouter une fiche de paie{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="wallet" width="16" height="16"></i> Nouvelle fiche de paie</span>
+        <a class="btn btn-sm" href="/payroll">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Membre du personnel *</label>
+                    <select name="staff_id" required>
+                        <option value="">-- Selectionner --</option>
+                        {% for s in staff_list %}
+                        <option value="{{ s.id }}">{{ s.full_name }} — {{ s.position }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Mois *</label>
+                    <input type="month" name="month" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Salaire de base (FCFA)</label>
+                    <input type="number" name="base_salary" value="0" min="0" step="1000">
+                </div>
+                <div class="form-group">
+                    <label>Primes (FCFA)</label>
+                    <input type="number" name="bonuses" value="0" min="0" step="1000">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Deductions (FCFA)</label>
+                    <input type="number" name="deductions" value="0" min="0" step="1000">
+                </div>
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="status">
+                        <option value="pending">En attente</option>
+                        <option value="paid">Paye</option>
+                        <option value="cancelled">Annule</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="3" placeholder="Notes optionnelles..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/payroll">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,59 +1,97 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Bibliotheque | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-
-            <div class="grid-2">
-                <div class="surface-card">
-                    <div class="surface-head"><span><i data-lucide="book" width="16" height="16"></i> Livres</span></div>
-                    <div class="surface-body">
-                        <table class="table">
-                            <thead><tr><th>Titre</th><th>Auteur</th><th>Disponibles</th><th>Total</th></tr></thead>
-                            <tbody>
-                                {% for b in books %}
-                                <tr>
-                                    <td><strong>{{ b.title }}</strong></td>
-                                    <td>{{ b.author }}</td>
-                                    <td><span class="badge {% if b.available_copies > 0 %}badge-available{% else %}badge-unavailable{% endif %}">{{ b.available_copies }}</span></td>
-                                    <td>{{ b.total_copies }}</td>
-                                </tr>
-                                {% else %}
-                                <tr><td colspan="4" class="empty">Aucun livre</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <div class="surface-card">
-                    <div class="surface-head"><span><i data-lucide="book-open" width="16" height="16"></i> Emprunts en cours</span></div>
-                    <div class="surface-body">
-                        <table class="table">
-                            <thead><tr><th>Livre</th><th>Eleve</th><th>Date emprunt</th><th>Date retour</th></tr></thead>
-                            <tbody>
-                                {% for l in loans %}
-                                <tr>
-                                    <td>{{ l.book_title }}</td>
-                                    <td>{{ l.student_name }}</td>
-                                    <td>{{ l.loan_date[:10] }}</td>
-                                    <td>{{ l.due_date }}</td>
-                                </tr>
-                                {% else %}
-                                <tr><td colspan="4" class="empty">Aucun emprunt</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+{% extends "base.html" %}
+{% block title %}Bibliotheque{% endblock %}
+{% block page_title %}Bibliotheque{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="book" width="16" height="16"></i> Livres</span>
+        <div style="display:flex;gap:6px">
+            <a class="btn btn-sm" href="/library/import">Importer</a>
+            <a class="btn btn-sm btn-primary" href="/library/add">+ Ajouter</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#library-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
             </div>
-        </section>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#library-table', 'bibliotheque.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if books %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="library-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Code <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Titre <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Auteur <span class="sort-icon">&#8597;</span></th>
+                        <th>Groupe</th>
+                        <th>Categorie</th>
+                        <th class="sortable">Exemplaires <span class="sort-icon">&#8597;</span></th>
+                        <th style="width:120px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in books %}
+                    <tr>
+                        <td><code style="font-size:0.82rem">{{ b.code or '-' }}</code></td>
+                        <td><strong>{{ b.title }}</strong></td>
+                        <td>{{ b.author }}</td>
+                        <td>{% if b.book_group %}<span class="badge">{{ b.book_group }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                        <td>{% if b.category %}<span class="badge badge-active">{{ b.category }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                        <td><span class="badge {% if b.available_copies > 0 %}badge-available{% else %}badge-unavailable{% endif %}">{{ b.available_copies }}/{{ b.total_copies }}</span></td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="/library/edit/{{ b.id }}">Modifier</a>
+                                <form method="POST" action="/library/delete/{{ b.id }}" style="display:inline">
+                                    <button class="btn btn-xs btn-danger" data-confirm="Supprimer {{ b.title }} ?">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="library-pagination">
+            <span class="pagination-info">1-{{ [books|length, 10]|min }} sur {{ books|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="book" width="32" height="32"></i>
+            </div>
+            <h3>Aucun livre</h3>
+            <p>Commencez par ajouter ou importer des livres.</p>
+            <div style="display:flex;gap:8px;justify-content:center">
+                <a class="btn btn-primary" href="/library/add">Ajouter un livre</a>
+                <a class="btn" href="/library/import">Importer depuis Excel</a>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}
+{% if books %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('library-pagination'),
+    items: document.querySelectorAll('#library-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,515 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier' if admission else 'Nouvelle' }} inscription{% endblock %}
+{% block page_title %}{{ 'Modifier' if admission else 'Nouvelle' }} inscription{% endblock %}
+
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="user-plus" width="16" height="16"></i> {{ 'Modifier' if admission else 'Nouvelle' }} inscription</span>
+        <a class="btn btn-sm" href="/admissions">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="multi-step-form" enctype="multipart/form-data">
+            {% if admission %}
+            <input type="hidden" name="edit_id" value="{{ admission.id }}">
+            {% endif %}
+            <div class="form-steps">
+                <div class="form-step active">
+                    <div class="form-step-number">1</div>
+                    <span class="form-step-label">Eleve</span>
+                </div>
+                <div class="form-step">
+                    <div class="form-step-number">2</div>
+                    <span class="form-step-label">Parent</span>
+                </div>
+                <div class="form-step">
+                    <div class="form-step-number">3</div>
+                    <span class="form-step-label">Complement</span>
+                </div>
+            </div>
+
+            <div class="step-content active">
+                <div class="form-section-title">Informations de l'eleve</div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="previous_school" id="previous_school" placeholder=" " value="{{ admission.previous_school or '' }}">
+                        <label for="previous_school">Etablissement precedemment frequente</label>
+                    </div>
+                </div>
+                <div class="photo-upload" style="margin-bottom:1rem">
+                    <div class="img-preview-circle" id="photoPreview">
+                        {% if admission and admission.documents %}
+                        <img src="/static/uploads/admissions/{{ admission.documents }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">
+                        {% else %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-light)"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        {% endif %}
+                    </div>
+                    <div class="file-drop" style="flex:1">
+                        <div class="file-drop-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        </div>
+                        <div class="file-drop-text">{{ 'Changer la photo' if admission and admission.documents else 'Cliquez ou glissez une photo' }}</div>
+                        <div class="file-drop-hint">PNG, JPG, WEBP (max 2 Mo)</div>
+                        <input type="file" name="photo" accept="image/*" style="display:none">
+                    </div>
+                </div>
+                <div class="file-preview-list"></div>
+
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="student_name" id="student_name" placeholder=" " required value="{{ admission.student_name or '' }}">
+                        <label for="student_name">Nom complet de l'eleve *</label>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="class_name" id="class_name" placeholder=" " required value="{{ admission.class_name or '' }}">
+                            <label for="class_name">Classe *</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="date" name="birth_date" id="birth_date" placeholder=" " value="{{ admission.birth_date or '' }}">
+                            <label for="birth_date">Date de naissance</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <select name="gender" id="gender" style="padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition);width:100%;background:var(--surface)">
+                                <option value="">-- Selectionner --</option>
+                                <option value="M" {{ 'selected' if admission and admission.gender == 'M' else '' }}>Masculin</option>
+                                <option value="F" {{ 'selected' if admission and admission.gender == 'F' else '' }}>Feminin</option>
+                            </select>
+                            <label for="gender" style="font-size:0.72rem;top:-0.5rem;background:var(--surface);padding:0 0.25rem;left:0.6rem;position:absolute;color:var(--muted)">Sexe</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="languages" id="languages" placeholder=" " autocomplete="off" value="{{ admission.languages or '' }}">
+                            <label for="languages">Langue(s) parlee(s) et comprise(s)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="date" name="admission_date" id="admission_date" placeholder=" " value="{{ admission.admission_date or '' }}">
+                            <label for="admission_date">Date d'admission</label>
+                        </div>
+                    </div>
+                    <div class="form-group" style="border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:0.5rem 0.7rem;display:flex;flex-wrap:wrap;gap:0.4rem 0.8rem;align-items:center">
+                        <label style="font-size:0.78rem;font-weight:600;color:var(--ink-light);width:100%;margin-bottom:0.2rem">Jour de frequentation</label>
+                        {% set days = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'] %}
+                        {% set att = (admission.attendance_days or '').split(',') %}
+                        {% for d in days %}
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.85rem;cursor:pointer"><input type="checkbox" name="attendance_days" value="{{ d }}" {{ 'checked' if d in att else '' }}> {{ d }}</label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="form-step-actions">
+                    <span></span>
+                    <button type="button" class="btn btn-primary btn-next">Suivant</button>
+                </div>
+            </div>
+
+            <div class="step-content">
+                <div class="form-section-title" style="color:var(--blue);display:flex;align-items:center;gap:0.5rem"><i data-lucide="user" width="16" height="16"></i> PERE</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="father_name" id="father_name" placeholder=" " value="{{ admission.father_name or '' }}">
+                            <label for="father_name">Nom et prenoms</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="email" name="father_email" id="father_email" placeholder=" " value="{{ admission.father_email or '' }}">
+                            <label for="father_email">Email</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="tel" name="father_mobile" id="father_mobile" placeholder=" " value="{{ admission.father_mobile or '' }}">
+                            <label for="father_mobile">Telephone mobile</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="tel" name="father_phone" id="father_phone" placeholder=" " value="{{ admission.father_phone or '' }}">
+                            <label for="father_phone">Telephone domicile</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="father_address" id="father_address" placeholder=" " value="{{ admission.father_address or '' }}">
+                        <label for="father_address">Adresse</label>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="father_job" id="father_job" placeholder=" " value="{{ admission.father_job or '' }}">
+                            <label for="father_job">Situation professionnelle</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="father_employer" id="father_employer" placeholder=" " value="{{ admission.father_employer or '' }}">
+                            <label for="father_employer">Employeur</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="tel" name="father_employer_phone" id="father_employer_phone" placeholder=" " value="{{ admission.father_employer_phone or '' }}">
+                            <label for="father_employer_phone">Adresse / telephone employeur</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="father_spouse_name" id="father_spouse_name" placeholder=" " value="{{ admission.father_spouse_name or '' }}">
+                            <label for="father_spouse_name">Nom et prenoms du conjoint</label>
+                        </div>
+                    </div>
+                </div>
+
+                <hr style="border:none;border-top:1.5px solid var(--line);margin:1rem 0">
+
+                <div class="form-section-title" style="color:var(--pink);display:flex;align-items:center;gap:0.5rem"><i data-lucide="user" width="16" height="16"></i> MERE</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="mother_married_name" id="mother_married_name" placeholder=" " value="{{ admission.mother_married_name or '' }}">
+                            <label for="mother_married_name">Nom marital</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="mother_firstname" id="mother_firstname" placeholder=" " value="{{ admission.mother_firstname or '' }}">
+                            <label for="mother_firstname">Prenoms</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="mother_maiden_name" id="mother_maiden_name" placeholder=" " value="{{ admission.mother_maiden_name or '' }}">
+                            <label for="mother_maiden_name">Nom de jeune fille</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="mother_address" id="mother_address" placeholder=" " value="{{ admission.mother_address or '' }}">
+                            <label for="mother_address">Adresse</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="tel" name="mother_mobile" id="mother_mobile" placeholder=" " value="{{ admission.mother_mobile or '' }}">
+                            <label for="mother_mobile">Tel portable</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="tel" name="mother_phone" id="mother_phone" placeholder=" " value="{{ admission.mother_phone or '' }}">
+                            <label for="mother_phone">Tel domicile</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="email" name="mother_email" id="mother_email" placeholder=" " value="{{ admission.mother_email or '' }}">
+                            <label for="mother_email">Adresse mail</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="mother_job" id="mother_job" placeholder=" " value="{{ admission.mother_job or '' }}">
+                            <label for="mother_job">Situation professionnelle</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="mother_employer" id="mother_employer" placeholder=" " value="{{ admission.mother_employer or '' }}">
+                            <label for="mother_employer">Employeur</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="tel" name="mother_employer_phone" id="mother_employer_phone" placeholder=" " value="{{ admission.mother_employer_phone or '' }}">
+                            <label for="mother_employer_phone">Adresse / telephone employeur</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="mother_spouse_name" id="mother_spouse_name" placeholder=" " value="{{ admission.mother_spouse_name or '' }}">
+                        <label for="mother_spouse_name">Nom et prenoms du conjoint</label>
+                    </div>
+                </div>
+
+                <hr style="border:none;border-top:1.5px solid var(--line);margin:1rem 0">
+
+                <div class="form-section-title" style="color:var(--purple);display:flex;align-items:center;gap:0.5rem"><i data-lucide="user" width="16" height="16"></i> TUTEUR(TRICE) / REPRESENTANT(E) LEGAL(E)</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="guardian_name" id="guardian_name" placeholder=" " value="{{ admission.guardian_name or '' }}">
+                            <label for="guardian_name">Nom et prenoms</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="guardian_address" id="guardian_address" placeholder=" " value="{{ admission.guardian_address or '' }}">
+                            <label for="guardian_address">Adresse</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="tel" name="guardian_phone" id="guardian_phone" placeholder=" " value="{{ admission.guardian_phone or '' }}">
+                            <label for="guardian_phone">Tel prive</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="guardian_job" id="guardian_job" placeholder=" " value="{{ admission.guardian_job or '' }}">
+                            <label for="guardian_job">Profession</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="tel" name="guardian_mobile" id="guardian_mobile" placeholder=" " value="{{ admission.guardian_mobile or '' }}">
+                        <label for="guardian_mobile">Mobile</label>
+                    </div>
+                </div>
+                <div class="form-step-actions">
+                    <button type="button" class="btn btn-prev">Precedent</button>
+                    <button type="button" class="btn btn-primary btn-next">Suivant</button>
+                </div>
+            </div>
+
+            <div class="step-content">
+                <div class="form-section-title" style="display:flex;align-items:center;gap:0.5rem"><i data-lucide="home" width="16" height="16"></i> Mode de vie</div>
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.5rem">L'enfant vit avec :</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.6rem 1.2rem">
+                        {% set lw = admission.lives_with or '' %}
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="lives_with" value="parents" {{ 'checked' if lw == 'parents' else '' }}> Ses deux parents</label>
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="lives_with" value="mere" {{ 'checked' if lw == 'mere' else '' }}> Sa mere seule</label>
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="lives_with" value="pere" {{ 'checked' if lw == 'pere' else '' }}> Son pere seul</label>
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="lives_with" value="autre" {{ 'checked' if lw == 'autre' else '' }}> Autre</label>
+                    </div>
+                </div>
+
+                <hr style="border:none;border-top:1.5px solid var(--line);margin:1rem 0">
+
+                <div class="form-section-title" style="display:flex;align-items:center;gap:0.5rem"><i data-lucide="users" width="16" height="16"></i> Personnes autorisees a venir chercher l'enfant</div>
+                <div class="repeater" id="authorized-repeater">
+                    <input type="hidden" name="authorized_persons" id="authorized_persons" value="[]">
+                    <div class="repeater-rows" id="authorized-rows"></div>
+                    <button type="button" class="btn btn-sm" onclick="addRepeaterRow('authorized')" style="margin-top:0.5rem">+ Ajouter une personne</button>
+                </div>
+
+                <hr style="border:none;border-top:1.5px solid var(--line);margin:1rem 0">
+
+                <div class="form-section-title" style="display:flex;align-items:center;gap:0.5rem"><i data-lucide="alert-triangle" width="16" height="16"></i> Personnes a contacter en cas d'urgence</div>
+                <div class="repeater" id="emergency-repeater">
+                    <input type="hidden" name="emergency_contacts" id="emergency_contacts" value="[]">
+                    <div class="repeater-rows" id="emergency-rows"></div>
+                    <button type="button" class="btn btn-sm" onclick="addRepeaterRow('emergency')" style="margin-top:0.5rem">+ Ajouter un contact</button>
+                </div>
+
+                <hr style="border:none;border-top:1.5px solid var(--line);margin:1rem 0">
+
+                <div class="form-section-title" style="display:flex;align-items:center;gap:0.5rem"><i data-lucide="file-text" width="16" height="16"></i> Facturation</div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="invoice_address" id="invoice_address" placeholder=" " value="{{ admission.invoice_address or '' }}">
+                        <label for="invoice_address">Facture a adresser a</label>
+                    </div>
+                </div>
+
+                <hr style="border:none;border-top:1.5px solid var(--line);margin:1rem 0">
+
+                <div class="form-section-title" style="display:flex;align-items:center;gap:0.5rem"><i data-lucide="heart-pulse" width="16" height="16"></i> Renseignements medicaux</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="medical_age" id="medical_age" placeholder=" " value="{{ admission.medical_age or '' }}">
+                            <label for="medical_age">Age</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="medical_height" id="medical_height" placeholder=" " value="{{ admission.medical_height or '' }}">
+                            <label for="medical_height">Taille</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="medical_weight" id="medical_weight" placeholder=" " value="{{ admission.medical_weight or '' }}">
+                            <label for="medical_weight">Poids</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section-title" style="font-size:0.85rem;margin:1.2rem 0 0.6rem">Vaccinations</div>
+                <div class="yesno-grid">
+                    <div class="yesno-row">
+                        <span>L'enfant a-t-il recu tous ses vaccins obligatoires ?</span>
+                        <div class="yesno-options"><label><input type="radio" name="vaccines_obligatory" value="OUI" {{ 'checked' if admission and admission.vaccines_obligatory == 'OUI' else '' }}> OUI</label><label><input type="radio" name="vaccines_obligatory" value="NON" {{ 'checked' if admission and admission.vaccines_obligatory == 'NON' else '' }}> NON</label></div>
+                    </div>
+                    <div class="yesno-row">
+                        <span>La vaccination est-elle a jour ?</span>
+                        <div class="yesno-options"><label><input type="radio" name="vaccines_uptodate" value="OUI" {{ 'checked' if admission and admission.vaccines_uptodate == 'OUI' else '' }}> OUI</label><label><input type="radio" name="vaccines_uptodate" value="NON" {{ 'checked' if admission and admission.vaccines_uptodate == 'NON' else '' }}> NON</label></div>
+                    </div>
+                </div>
+
+                <div class="form-section-title" style="font-size:0.85rem;margin:1.2rem 0 0.6rem">Allergies et sante</div>
+                <div class="yesno-grid">
+                    <div class="yesno-row">
+                        <span>Souffre-t-il d'allergies (medicaments ou aliments) ?</span>
+                        <div class="yesno-options"><label><input type="radio" name="has_allergies" value="OUI" {{ 'checked' if admission and admission.has_allergies == 'OUI' else '' }}> OUI</label><label><input type="radio" name="has_allergies" value="NON" {{ 'checked' if admission and admission.has_allergies == 'NON' else '' }}> NON</label></div>
+                    </div>
+                    <div class="yesno-detail"><textarea name="allergies_details" rows="2" placeholder="Si oui, lesquelles ?" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none;resize:vertical">{{ admission.allergies_details or '' }}</textarea></div>
+                    <div class="yesno-row">
+                        <span>L'enfant a-t-il des problemes de sante ?</span>
+                        <div class="yesno-options"><label><input type="radio" name="has_health_problems" value="OUI" {{ 'checked' if admission and admission.has_health_problems == 'OUI' else '' }}> OUI</label><label><input type="radio" name="has_health_problems" value="NON" {{ 'checked' if admission and admission.has_health_problems == 'NON' else '' }}> NON</label></div>
+                    </div>
+                    <div class="yesno-detail"><textarea name="health_problems_details" rows="2" placeholder="Si oui, lesquels ?" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none;resize:vertical">{{ admission.health_problems_details or '' }}</textarea></div>
+                    <div class="yesno-row">
+                        <span>Prend-il des medicaments de facon reguliere ?</span>
+                        <div class="yesno-options"><label><input type="radio" name="has_medications" value="OUI" {{ 'checked' if admission and admission.has_medications == 'OUI' else '' }}> OUI</label><label><input type="radio" name="has_medications" value="NON" {{ 'checked' if admission and admission.has_medications == 'NON' else '' }}> NON</label></div>
+                    </div>
+                    <div class="yesno-detail">
+                        <textarea name="medications_details" rows="2" placeholder="Si oui, lesquels ?" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none;margin-bottom:0.4rem;resize:vertical">{{ admission.medications_details or '' }}</textarea>
+                        <textarea name="medications_side_effects" rows="2" placeholder="Effets secondaires possibles de ces medicaments" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none;resize:vertical">{{ admission.medications_side_effects or '' }}</textarea>
+                    </div>
+                    <div class="yesno-row">
+                        <span>Y a-t-il des dispositions a prendre selon les maladies/allergies ?</span>
+                        <div class="yesno-options"><label><input type="radio" name="has_medical_dispositions" value="OUI" {{ 'checked' if admission and admission.has_medical_dispositions == 'OUI' else '' }}> OUI</label><label><input type="radio" name="has_medical_dispositions" value="NON" {{ 'checked' if admission and admission.has_medical_dispositions == 'NON' else '' }}> NON</label></div>
+                    </div>
+                    <div class="yesno-detail"><textarea name="medical_dispositions_details" rows="2" placeholder="Si oui, lesquelles ?" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none;resize:vertical">{{ admission.medical_dispositions_details or '' }}</textarea></div>
+                    <div class="yesno-row">
+                        <span>Mange-t-il ?</span>
+                        <div class="yesno-options"><label><input type="radio" name="eats_well" value="OUI" {{ 'checked' if admission and admission.eats_well == 'OUI' else '' }}> OUI</label><label><input type="radio" name="eats_well" value="NON" {{ 'checked' if admission and admission.eats_well == 'NON' else '' }}> NON</label></div>
+                    </div>
+                    <div class="yesno-detail"><textarea name="preferred_foods" rows="2" placeholder="Quels sont les aliments qu'il prefere ?" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none;resize:vertical">{{ admission.preferred_foods or '' }}</textarea></div>
+                    <div class="yesno-detail"><textarea name="other_health_issues" rows="2" placeholder="Autres problemes de sante : a preciser" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none;resize:vertical">{{ admission.other_health_issues or '' }}</textarea></div>
+                </div>
+
+                <div class="form-section-title" style="font-size:0.85rem;margin:1.2rem 0 0.6rem">Pediatre ou medecin traitant</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="doctor_name" id="doctor_name" placeholder=" " value="{{ admission.doctor_name or '' }}">
+                            <label for="doctor_name">Nom et prenoms</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="doctor_address" id="doctor_address" placeholder=" " value="{{ admission.doctor_address or '' }}">
+                            <label for="doctor_address">Adresse</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="tel" name="doctor_phone" id="doctor_phone" placeholder=" " value="{{ admission.doctor_phone or '' }}">
+                            <label for="doctor_phone">Telephone</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="font-size:0.78rem;color:var(--muted);padding:0.5rem 0;margin-bottom:0.8rem;border-left:3px solid var(--line);padding-left:0.7rem">NB : Se referer au carnet de sante, aux certificats de vaccination ou au Certificat de contre-indication.</div>
+
+                <hr style="border:none;border-top:1.5px solid var(--line);margin:1rem 0">
+
+                <div class="form-section-title" style="display:flex;align-items:center;gap:0.5rem"><i data-lucide="file-signature" width="16" height="16"></i> Engagement des parents</div>
+                <div style="display:flex;flex-direction:column;gap:0.6rem;margin-bottom:1rem">
+                    <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem;cursor:pointer"><input type="checkbox" name="consent_activities" value="oui" style="margin-top:0.15rem" {{ 'checked' if admission and admission.consent_activities == 'oui' else '' }}> J'autorise mon enfant a participer aux activites exterieures organisees par la structure durant l'accueil ou l'annee scolaire</label>
+                    <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem;cursor:pointer"><input type="checkbox" name="consent_photos" value="oui" style="margin-top:0.15rem" {{ 'checked' if admission and admission.consent_photos == 'oui' else '' }}> J'autorise les prises de vue photographiques, des videos ou des captations numeriques de mon enfant dans le respect du droit a l'image</label>
+                    <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem;cursor:pointer"><input type="checkbox" name="consent_emergency" value="oui" style="margin-top:0.15rem" {{ 'checked' if admission and admission.consent_emergency == 'oui' else '' }}> J'autorise la direction a prendre les mesures necessaires en cas d'urgence pour la sante et la securite de mon enfant</label>
+                    <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem;cursor:pointer"><input type="checkbox" name="consent_commitment" value="oui" style="margin-top:0.15rem" {{ 'checked' if admission and admission.consent_commitment == 'oui' else '' }}> Je m'engage a informer la direction de tout changement concernant la sante de mon enfant durant l'accueil ou l'annee scolaire</label>
+                </div>
+                <div style="font-size:0.82rem;color:var(--muted);padding:0.6rem;background:var(--surface-hov);border-radius:var(--radius-sm);margin-bottom:1rem">
+                    En signant ce formulaire vous attestez avoir pris bonne note du Reglement Interieur de Maison Pakken et en acceptez les conditions.
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="signature_date" id="signature_date" placeholder=" " value="{{ admission.signature_date or 'Fait a Abidjan, le' }}">
+                            <label for="signature_date">Fait a ... le ...</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="signature" id="signature" placeholder=" " value="{{ admission.signature or '' }}">
+                            <label for="signature">Signature</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-step-actions">
+                    <button type="button" class="btn btn-prev">Precedent</button>
+                    <button class="btn btn-primary" type="submit">{{ 'Enregistrer les modifications' if admission else 'Enregistrer' }}</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.yesno-grid { display:flex; flex-direction:column; gap:0.4rem; }
+.yesno-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; padding:0.4rem 0; font-size:0.88rem; }
+.yesno-options { display:flex; gap:0.8rem; }
+.yesno-options label { display:flex; align-items:center; gap:0.25rem; cursor:pointer; font-size:0.85rem; }
+.yesno-detail { margin-bottom:0.3rem; }
+.repeater-row { display:flex; gap:0.5rem; align-items:center; margin-bottom:0.5rem; flex-wrap:wrap; padding:0.5rem; background:var(--surface-hov); border-radius:var(--radius-sm); }
+.repeater-row input { flex:1; min-width:120px; padding:0.5rem 0.6rem; border:1.5px solid var(--line); border-radius:var(--radius-sm); font-size:0.85rem; font-family:inherit; outline:none; }
+.repeater-row .btn-remove { flex-shrink:0; background:none; border:none; color:var(--red); cursor:pointer; padding:0.25rem; font-size:1.1rem; line-height:1; }
+</style>
+<script>
+function addRepeaterRow(type) {
+    var container = document.getElementById(type + '-rows');
+    var row = document.createElement('div');
+    row.className = 'repeater-row';
+    row.innerHTML = '<input type="text" placeholder="Nom et prenoms" class="r-name">' +
+        '<input type="text" placeholder="Lien avec l\'enfant" class="r-relation">' +
+        '<input type="text" placeholder="Contact" class="r-contact">' +
+        '<button type="button" class="btn-remove" onclick="this.parentElement.remove()">&times;</button>';
+    container.appendChild(row);
+}
+document.querySelector('.multi-step-form').addEventListener('submit', function() {
+    var map = {authorized: 'authorized_persons', emergency: 'emergency_contacts'};
+    Object.keys(map).forEach(function(type) {
+        var items = [];
+        document.querySelectorAll('#' + type + '-rows .repeater-row').forEach(function(row) {
+            var name = row.querySelector('.r-name').value.trim();
+            var relation = row.querySelector('.r-relation').value.trim();
+            var contact = row.querySelector('.r-contact').value.trim();
+            if (name || relation || contact) {
+                items.push({name: name, relation: relation, contact: contact});
+            }
+        });
+        document.getElementById(map[type]).value = JSON.stringify(items);
+    });
+});
+</script>
+{% endblock %}

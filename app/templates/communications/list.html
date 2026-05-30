@@ -1,60 +1,69 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Communications | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-
-            <div class="surface-card" style="max-width:600px;margin-bottom:1.5rem">
-                <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Nouvelle communication</span></div>
-                <div class="surface-body">
-                    <form method="POST" action="/communications/add" class="form">
-                        <div class="form-group">
-                            <label>Titre</label>
-                            <input type="text" name="title" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Contenu</label>
-                            <textarea name="content" rows="4" required></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label>Cible</label>
-                            <select name="target">
-                                <option value="all">Tous les parents</option>
-                                <option value="specific">Parent specifique</option>
-                            </select>
-                        </div>
-                        <button class="btn btn-primary" type="submit">Envoyer</button>
-                    </form>
-                </div>
+{% extends "base.html" %}
+{% block title %}Communications{% endblock %}
+{% block page_title %}Communications{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:600px;margin-bottom:1.5rem">
+    <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Nouvelle communication</span></div>
+    <div class="surface-body">
+        <form method="POST" action="/communications/add" class="form">
+            <div class="form-group">
+                <label>Titre</label>
+                <input type="text" name="title" required>
             </div>
-
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Communications envoyees</span></div>
-                <div class="surface-body">
-                    {% for c in communications %}
-                    <div class="comm-card">
-                        <div class="comm-head">
-                            <strong>{{ c.title }}</strong>
-                            <span class="comm-meta">{{ c.author }} - {{ c.created_at[:16] }}</span>
-                            <form method="POST" action="/communications/delete/{{ c.id }}" style="display:inline">
-                                <button class="btn btn-xs btn-danger" onclick="return confirm('Supprimer ?')">Supprimer</button>
-                            </form>
-                        </div>
-                        <p>{{ c.content }}</p>
-                    </div>
-                    {% else %}
-                    <p class="empty">Aucune communication</p>
+            <div class="form-group">
+                <label>Contenu</label>
+                <textarea name="content" rows="4" required></textarea>
+            </div>
+            <div class="form-group">
+                <label>Cible</label>
+                <select name="target" id="target-select" onchange="document.getElementById('parent-select-group').style.display=this.value==='specific'?'block':'none'">
+                    <option value="all">Tous les parents</option>
+                    <option value="specific">Parent specifique</option>
+                </select>
+            </div>
+            <div class="form-group" id="parent-select-group" style="display:none">
+                <label>Parent</label>
+                <select name="parent_id">
+                    <option value="">-- Selectionner --</option>
+                    {% for p in parents %}
+                    <option value="{{ p.id }}">{{ p.full_name }} {% if p.phone %}({{ p.phone }}){% endif %}</option>
                     {% endfor %}
-                </div>
+                </select>
             </div>
-        </section>
+            {% if sms_configured %}
+            <div class="form-group" style="display:flex;align-items:center;gap:8px">
+                <input type="checkbox" name="send_sms" id="send_sms" style="width:auto">
+                <label for="send_sms" style="margin:0">Envoyer aussi par SMS</label>
+            </div>
+            {% endif %}
+            <button class="btn btn-primary" type="submit">Envoyer</button>
+        </form>
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Communications envoyees</span></div>
+    <div class="surface-body">
+        {% for c in communications %}
+        <div class="comm-card">
+            <div class="comm-head">
+                <strong>{{ c.title }}</strong>
+                <span class="comm-meta">{{ c.author }} - {{ c.created_at[:16] }}</span>
+                {% if c.target == 'specific' and c.parent_id %}
+                <span class="badge badge-confirmed">Privee</span>
+                {% endif %}
+                {% if c.sent_sms and c.sent_sms > 0 %}
+                <span class="badge" style="background:#e8f5e9;color:#2e7d32">{{ c.sent_sms }} SMS</span>
+                {% endif %}
+                <form method="POST" action="/communications/delete/{{ c.id }}" style="display:inline">
+                    <button class="btn btn-xs btn-danger" onclick="return confirm('Supprimer ?')">Supprimer</button>
+                </form>
+            </div>
+            <p>{{ c.content }}</p>
+        </div>
+        {% else %}
+        <p class="empty">Aucune communication</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

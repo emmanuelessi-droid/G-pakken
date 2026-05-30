@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="sparkles" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="/activities">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Titre *</label>
+                <input type="text" name="title" required placeholder="Ex: Sortie au parc" value="{{ activity.title if activity else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="4" placeholder="Description de l'activite..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ activity.description if activity else '' }}</textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" name="date" required value="{{ activity.date[:10] if activity else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select name="activity_type">
+                        <option value="">-- Selectionner --</option>
+                        <option value="Sportive" {% if activity and activity.activity_type == 'Sportive' %}selected{% endif %}>Sportive</option>
+                        <option value="Culturelle" {% if activity and activity.activity_type == 'Culturelle' %}selected{% endif %}>Culturelle</option>
+                        <option value="Educative" {% if activity and activity.activity_type == 'Educative' %}selected{% endif %}>Educative</option>
+                        <option value="Artistique" {% if activity and activity.activity_type == 'Artistique' %}selected{% endif %}>Artistique</option>
+                        <option value="Sortie" {% if activity and activity.activity_type == 'Sortie' %}selected{% endif %}>Sortie</option>
+                        <option value="Fete" {% if activity and activity.activity_type == 'Fete' %}selected{% endif %}>Fete</option>
+                        <option value="Autre" {% if activity and activity.activity_type == 'Autre' %}selected{% endif %}>Autre</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Image</label>
+                <input type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp">
+                {% if activity and activity.image_url %}
+                <div style="margin-top:8px">
+                    <img src="{{ activity.image_url }}" alt="" style="max-width:200px;max-height:120px;border-radius:var(--radius-sm);object-fit:cover">
+                    <small style="display:block;color:var(--text-secondary);margin-top:4px">Laissez vide pour conserver l'image actuelle.</small>
+                </div>
+                {% endif %}
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/activities">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

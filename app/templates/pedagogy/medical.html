@@ -1,37 +1,83 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Dossiers medicaux | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="heart-pulse" width="16" height="16"></i> Dossiers medicaux</span></div>
-                <div class="surface-body">
-                    <table class="table">
-                        <thead><tr><th>Eleve</th><th>Classe</th><th>Groupe sanguin</th><th>Allergies</th><th>Contact urgence</th></tr></thead>
-                        <tbody>
-                            {% for i in items %}
-                            <tr>
-                                <td><strong>{{ i.student_name }}</strong></td>
-                                <td>{{ i.class_name }}</td>
-                                <td>{{ i.blood_type or '-' }}</td>
-                                <td>{{ i.allergies or 'Aucune' }}</td>
-                                <td>{{ i.emergency_contact_name or '-' }} {{ i.emergency_contact_phone or '' }}</td>
-                            </tr>
-                            {% else %}
-                            <tr><td colspan="5" class="empty">Aucun dossier medical</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+{% extends "base.html" %}
+{% block title %}Dossiers medicaux{% endblock %}
+{% block page_title %}Dossiers medicaux{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="heart-pulse" width="16" height="16"></i> Dossiers medicaux</span>
+        <a class="btn btn-sm btn-primary" href="/pedagogie/medical/add">+ Ajouter</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#medical-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
             </div>
-        </section>
+        </div>
+
+        {% if items %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="medical-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Eleve <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Classe <span class="sort-icon">&#8597;</span></th>
+                        <th>Groupe sanguin</th>
+                        <th>Allergies</th>
+                        <th>Pathologies</th>
+                        <th>Contact urgence</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in items %}
+                    <tr>
+                        <td><strong>{{ i.student_name }}</strong></td>
+                        <td>{{ i.class_name }}</td>
+                        <td>{{ i.blood_type or '-' }}</td>
+                        <td>{{ i.allergies or '-' }}</td>
+                        <td>{{ i.chronic_conditions or '-' }}</td>
+                        <td>{% if i.emergency_contact_name %}{{ i.emergency_contact_name }}{% if i.emergency_contact_phone %} ({{ i.emergency_contact_phone }}){% endif %}{% else %}-{% endif %}</td>
+                        <td>
+                            <div style="display:flex;gap:6px">
+                                <a class="btn btn-sm" href="/pedagogie/medical/edit/{{ i.id }}">Modifier</a>
+                                <form method="POST" action="/pedagogie/medical/delete/{{ i.id }}" style="display:inline" data-confirm-submit="Supprimer le dossier medical de {{ i.student_name }} ?">
+                                    <button class="btn btn-sm btn-danger" type="submit">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="medical-pagination">
+            <span class="pagination-info">1-{{ [items|length, 10]|min }} sur {{ items|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="heart-pulse" width="32" height="32"></i></div>
+            <h3>Aucun dossier medical</h3>
+            <p>Commencez par ajouter un premier dossier medical.</p>
+            <a class="btn btn-primary" href="/pedagogie/medical/add">Ajouter un dossier</a>
+        </div>
+        {% endif %}
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}
+{% if items %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('medical-pagination'),
+    items: document.querySelectorAll('#medical-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

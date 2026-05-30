@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Importer des livres{% endblock %}
+{% block page_title %}Importer des livres{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:600px">
+    <div class="surface-head">
+        <span><i data-lucide="upload" width="16" height="16"></i> Importer depuis Excel</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Fichier Excel (.xlsx ou .xls)</label>
+                <div class="file-drop">
+                    <div class="file-drop-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </div>
+                    <div class="file-drop-text">Cliquez ou glissez un fichier Excel</div>
+                    <div class="file-drop-hint">.xlsx, .xls</div>
+                    <input type="file" name="file" accept=".xlsx,.xls" style="display:none">
+                </div>
+                <div class="file-preview-list"></div>
+            </div>
+            <div style="background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:16px">
+                <strong style="font-size:0.85rem">Format attendu:</strong>
+                <p style="font-size:0.82rem;color:var(--text-secondary);margin:4px 0 0">
+                    Colonnes: <code>code</code>, <code>title</code>, <code>author</code>, <code>groupe</code>, <code>categorie</code>, <code>exemplaires</code><br>
+                    Seule la colonne <code>title</code> est requise.
+                </p>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Importer</button>
+                <a class="btn" href="/library/import/sample">Telecharger un exemple</a>
+                <a class="btn" href="/library">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

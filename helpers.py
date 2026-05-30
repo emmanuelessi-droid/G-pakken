@@ -52,6 +52,14 @@ def create_notification(conn, ntype, message, link, school_id=1):
     conn.execute("INSERT INTO notifications(type, message, link, school_id) VALUES (?, ?, ?, ?)", (ntype, message, link, school_id))
 
 
+def notify_deletion(conn, user, item_label, link='', school_id=1):
+    try:
+        name = user.get('full_name', user.get('username', 'Un utilisateur'))
+        create_notification(conn, 'delete', f"{name} a supprime {item_label}", link, school_id)
+    except Exception:
+        pass
+
+
 def school_switcher(user):
     if user["role"] != "superadmin":
         return ""
@@ -78,6 +86,8 @@ def nav_links(role: str, current_path: str):
         "Enfants": "graduation-cap",
         "Personnel": "briefcase",
         "Bibliotheque": "library",
+        "Stock": "package",
+        "Vehicules": "truck",
         "Planning et activites": "calendar",
         "Planning": "calendar-days",
         "Activites": "sparkles",
@@ -99,6 +109,8 @@ def nav_links(role: str, current_path: str):
         ("/students", "Enfants"),
         ("/staff", "Personnel"),
         ("/library", "Bibliotheque"),
+        ("/stock", "Stock"),
+        ("/vehicles", "Vehicules"),
         ("/planning-activites", "Planning et activites"),
         ("/accounting", "Comptabilite"),
         ("/gallery", "Galerie"),

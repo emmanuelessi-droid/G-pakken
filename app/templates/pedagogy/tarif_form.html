@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Modifier{% else %}Ajouter{% endif %} un tarif{% endblock %}
+{% block page_title %}{% if item %}Modifier{% else %}Ajouter{% endif %} un tarif{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:600px">
+    <div class="surface-head">
+        <span><i data-lucide="banknote" width="16" height="16"></i> {% if item %}Modifier{% else %}Ajouter{% endif %} un tarif</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="category" required>
+                            <option value="" {% if not item %}selected{% endif %} disabled></option>
+                            <option value="Inscription" {% if item and item.category == 'Inscription' %}selected{% endif %}>Inscription</option>
+                            <option value="Scolarite" {% if item and item.category == 'Scolarite' %}selected{% endif %}>Scolarite</option>
+                            <option value="Cantine" {% if item and item.category == 'Cantine' %}selected{% endif %}>Cantine</option>
+                            <option value="Transport" {% if item and item.category == 'Transport' %}selected{% endif %}>Transport</option>
+                            <option value="Activites" {% if item and item.category == 'Activites' %}selected{% endif %}>Activites</option>
+                            <option value="Uniforme" {% if item and item.category == 'Uniforme' %}selected{% endif %}>Uniforme</option>
+                            <option value="Autre" {% if item and item.category == 'Autre' %}selected{% endif %}>Autre</option>
+                        </select>
+                        <label for="category">Categorie</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="period">
+                            <option value="annuel" {% if not item or item.period == 'annuel' %}selected{% endif %}>Annuel</option>
+                            <option value="mensuel" {% if item and item.period == 'mensuel' %}selected{% endif %}>Mensuel</option>
+                            <option value="trimestriel" {% if item and item.period == 'trimestriel' %}selected{% endif %}>Trimestriel</option>
+                            <option value="unique" {% if item and item.period == 'unique' %}selected{% endif %}>Unique</option>
+                        </select>
+                        <label for="period">Periode</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="label" id="label" value="{{ item.label if item else '' }}" placeholder=" " required>
+                        <label for="label">Libelle</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="number" name="amount" id="amount" value="{{ item.amount if item else '0' }}" placeholder=" " step="0.01" min="0" required>
+                        <label for="amount">Montant (FCFA)</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <textarea name="description" id="description" rows="2" placeholder=" ">{{ item.description if item else '' }}</textarea>
+                    <label for="description">Description</label>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/pedagogie/tarifs">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="list-checks" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="/pedagogie/procedures">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Titre *</label>
+                    <input type="text" name="title" required placeholder="Ex: Procedure d'inscription" value="{{ proc.title if proc else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Categorie *</label>
+                    <input type="text" name="category" required placeholder="Ex: Scolarite" value="{{ proc.category if proc else '' }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Contenu</label>
+                <textarea name="content" rows="6" placeholder="Contenu de la procedure..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical">{{ proc.content if proc else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Statut</label>
+                <select name="status">
+                    <option value="active" {% if proc and proc.status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="draft" {% if proc and proc.status == 'draft' %}selected{% endif %}>Brouillon</option>
+                    <option value="archived" {% if proc and proc.status == 'archived' %}selected{% endif %}>Archivee</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Fichier joint (PDF, Word, Excel...)</label>
+                <input type="file" name="fichier">
+                {% if proc and proc.attachment_url %}
+                <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+                    <span class="badge" style="background:#e3f2fd;color:#1565c0">Fichier actuel</span>
+                    <a href="{{ proc.attachment_url }}" target="_blank" style="font-size:0.85rem">{{ proc.attachment_name or 'Voir' }}</a>
+                    <small style="color:var(--text-secondary)">Laissez vide pour conserver.</small>
+                </div>
+                {% endif %}
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/pedagogie/procedures">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{% if edit_user %}Modifier{% else %}Nouveau{% endif %} compte{% endblock %}
+{% block page_title %}{% if edit_user %}Modifier le compte{% else %}Nouveau compte{% endif %}{% endblock %}
+
+{% block content %}
+<div class="surface-card" style="max-width:600px">
+    <div class="surface-head">
+        <span><i data-lucide="user-plus" width="16" height="16"></i> {% if edit_user %}Modifier le compte{% else %}Nouveau compte utilisateur{% endif %}</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-group">
+                <div class="floating-group">
+                    <input type="text" name="username" id="username" value="{{ edit_user.username if edit_user else '' }}" placeholder=" " {% if not edit_user %}required{% endif %}>
+                    <label for="username">Identifiant</label>
+                </div>
+                {% if edit_user %}<span style="font-size:0.78rem;color:var(--text-secondary)">Laissez vide pour conserver l'identifiant actuel.</span>{% endif %}
+            </div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <input type="text" name="full_name" id="full_name" value="{{ edit_user.full_name if edit_user else '' }}" placeholder=" " {% if not edit_user %}required{% endif %}>
+                    <label for="full_name">Nom complet</label>
+                </div>
+                {% if edit_user %}<span style="font-size:0.78rem;color:var(--text-secondary)">Laissez vide pour conserver le nom actuel.</span>{% endif %}
+            </div>
+            <div class="form-group">
+                <div class="floating-group" style="position:relative">
+                    <input type="password" name="password" class="toggle-pw-input" id="password" value="" placeholder=" " style="padding-right:2.5rem" {% if not edit_user %}required{% endif %}>
+                    <label for="password">{% if edit_user %}Nouveau mot de passe{% else %}Mot de passe{% endif %}</label>
+                    <button type="button" onclick="togglePasswordField(this)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:4px;color:var(--text-secondary);display:flex">
+                        <i data-lucide="eye" width="16" height="16"></i>
+                    </button>
+                </div>
+                {% if edit_user %}<span style="font-size:0.78rem;color:var(--text-secondary)">Laissez vide pour conserver le mot de passe actuel.</span>{% endif %}
+            </div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Rôle</label>
+                <select name="role" class="form-control" onchange="toggleLinkedField(this.value)" required>
+                    <option value="admin" {% if edit_user and edit_user.role == 'admin' %}selected{% endif %}>Administrateur</option>
+                    <option value="superadmin" {% if edit_user and edit_user.role == 'superadmin' %}selected{% endif %}>Superadmin</option>
+                    <option value="parent" {% if edit_user and edit_user.role == 'parent' %}selected{% endif %}>Parent</option>
+                    <option value="staff" {% if edit_user and edit_user.role == 'staff' %}selected{% endif %}>Personnel</option>
+                </select>
+            </div>
+            <div class="form-group" id="linked-parent-group" style="display:none">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Lier a un parent</label>
+                <select name="linked_parent_id" class="form-control">
+                    <option value="">-- Aucun --</option>
+                    {% for p in parents %}
+                    <option value="{{ p.id }}" {% if edit_user and edit_user.linked_parent_id|string == p.id|string %}selected{% endif %}>{{ p.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" id="linked-staff-group" style="display:none">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Lier a un membre du personnel</label>
+                <select name="linked_staff_id" class="form-control">
+                    <option value="">-- Aucun --</option>
+                    {% for s in staff %}
+                    <option value="{{ s.id }}" {% if edit_user and edit_user.linked_staff_id|string == s.id|string %}selected{% endif %}>{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">{% if edit_user %}Enregistrer{% else %}Creer le compte{% endif %}</button>
+            <a class="btn" href="/users" style="margin-left:8px">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleLinkedField(role) {
+    document.getElementById('linked-parent-group').style.display = role === 'parent' ? 'block' : 'none';
+    document.getElementById('linked-staff-group').style.display = role === 'staff' ? 'block' : 'none';
+}
+document.addEventListener('DOMContentLoaded', function() {
+    var sel = document.querySelector('select[name="role"]');
+    if (sel) toggleLinkedField(sel.value);
+});
+
+function togglePasswordField(btn) {
+    var input = btn.parentNode.querySelector('.toggle-pw-input');
+    var icon = btn.querySelector('i');
+    if (input.type === 'password') { input.type = 'text'; icon.setAttribute('data-lucide', 'eye-off'); }
+    else { input.type = 'password'; icon.setAttribute('data-lucide', 'eye'); }
+    lucide.createIcons();
+}
+</script>
+{% endblock %}

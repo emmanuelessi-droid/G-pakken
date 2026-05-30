@@ -1,4 +1,5 @@
-from flask import Blueprint, jsonify, session
+import json
+from flask import Blueprint, jsonify, session, request
 from app.auth import login_required
 from app.db import get_db
 
@@ -36,3 +37,38 @@ def dashboard_stats():
         "payment_types": payment_types,
         "staff_by_position": staff_by_position,
     })
+
+@api_bp.route('/api/push/vapid-public-key')
+def vapid_public_key():
+    from app.push import get_vapid_public_key
+    return jsonify({"publicKey": get_vapid_public_key()})
+
+@api_bp.route('/api/push/subscribe', methods=['POST'])
+@login_required
+def push_subscribe():
+    user = session['user']
+    data = request.get_json(force=True)
+    if not data or not data.get('endpoint'):
+        return jsonify({"error": "endpoint requis"}), 400
+
+    conn = get_db()
+    conn.execute("""INSERT OR REPLACE INTO push_subscriptions (school_id, user_id, endpoint, p256dh_key, auth_key)
+        VALUES (?, ?, ?, ?, ?)""", (
+        user['school_id'], user['id'], data['endpoint'],
+        data.get('keys', {}).get('p256dh', ''),
+        data.get('keys', {}).get('auth', ''),
+    ))
+    conn.commit()
+    return jsonify({"ok": True})
+
+@api_bp.route('/api/push/unsubscribe', methods=['POST'])
+@login_required
+def push_unsubscribe():
+    data = request.get_json(force=True)
+    if not data or not data.get('endpoint'):
+        return jsonify({"error": "endpoint requis"}), 400
+
+    conn = get_db()
+    conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (data['endpoint'],))
+    conn.commit()
+    return jsonify({"ok": True})

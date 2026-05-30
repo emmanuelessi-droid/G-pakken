@@ -1,5 +1,6 @@
 import os
 import sys
+import secrets
 from pathlib import Path
 
 if getattr(sys, 'frozen', False):
@@ -21,10 +22,18 @@ else:
 DB_PATH = DATA_DIR / "maison_pakken.db"
 HOST = os.getenv("APP_HOST", "127.0.0.1")
 PORT = int(os.getenv("APP_PORT", "8080"))
-SECRET_KEY = os.getenv("APP_SECRET", "maison-pakken-secret-dev").encode("utf-8")
+_secret = os.getenv("APP_SECRET", "maison-pakken-secret-dev")
+if _secret == "maison-pakken-secret-dev" and os.getenv("APP_ENV", "development") != "development":
+    _secret = secrets.token_hex(64)
+    print("WARNING: Using a randomly generated secret key. Set APP_SECRET in .env for persistence across restarts.")
+SECRET_KEY = _secret.encode("utf-8")
 SESSION_TTL = 60 * 60 * 10
 MAX_LOGIN_ATTEMPTS = 5
 LOGIN_LOCKOUT_SECONDS = 300
-MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+MAX_UPLOAD_SIZE = 100 * 1024 * 1024
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
 ALLOWED_DOC_EXTENSIONS = {".pdf", ".doc", ".docx", ".xls", ".xlsx"}
+ALLOWED_EXERCICE_EXTENSIONS = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".mp4", ".avi", ".mov", ".mkv", ".webm", ".txt", ".csv", ".zip"}
+# Files that must NEVER be uploaded (server-side validation)
+BLOCKED_EXTENSIONS = {".exe", ".dll", ".bat", ".cmd", ".sh", ".bash", ".ps1", ".vbs", ".js", ".jsp", ".php", ".asp", ".aspx", ".cgi", ".py", ".rb", ".pl", ".wasm", ".hta", ".msi", ".scr", ".pif", ".com", ".reg", ".inf"}

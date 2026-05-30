@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block title %}Espace personnel{% endblock %}
+{% block page_title %}Espace Personnel{% endblock %}
+{% block content %}
+<div class="hero-dashboard">
+    <div>
+        <h1>Espace Personnel</h1>
+        <p>Bienvenue, {{ user.full_name }}</p>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="user" width="16" height="16"></i> Mon profil</span>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:20px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:16px">
+            {% if member and member.photo_url %}
+            <img src="{{ member.photo_url }}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">
+            {% else %}
+            <span style="width:64px;height:64px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700">{{ user.full_name[:2]|upper }}</span>
+            {% endif %}
+            <div>
+                <h2 style="margin:0;font-size:1.2rem">{{ member.full_name if member else user.full_name }}</h2>
+                {% if member %}<span class="badge badge-active" style="margin-top:4px">{{ member.position }}</span>{% endif %}
+            </div>
+        </div>
+
+        {% if member %}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+            <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Telephone</span>
+                <strong>{{ member.phone or '-' }}</strong>
+            </div>
+            <div style="padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)">
+                <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:4px">Email</span>
+                <strong>{{ member.email or '-' }}</strong>
+            </div>
+        </div>
+        {% else %}
+        <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:16px">Vous n'etes pas encore enregistre dans la base du personnel. Contactez l'administration.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% if weekly_bilans %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="clipboard-list" width="16" height="16"></i> Bilans hebdomadaires</span></div>
+    <div class="surface-body">
+        {% for b in weekly_bilans %}
+        <div style="padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <strong style="font-size:0.9rem">Semaine du {{ b.week_start[:10] }} au {{ b.week_end[:10] }}</strong>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.82rem">
+                {% if b.ponctualite %}<div><span style="color:var(--text-secondary)">Ponctualite:</span> {{ b.ponctualite }}</div>{% endif %}
+                {% if b.absences %}<div><span style="color:var(--text-secondary)">Absences:</span> {{ b.absences }}</div>{% endif %}
+                {% if b.tâches_realisees %}<div style="grid-column:1/-1"><span style="color:var(--text-secondary)">Tâches realisees:</span> {{ b.tâches_realisees }}</div>{% endif %}
+                {% if b.performances %}<div style="grid-column:1/-1"><span style="color:var(--text-secondary)">Performances:</span> {{ b.performances }}</div>{% endif %}
+                {% if b.observations_direction %}<div style="grid-column:1/-1"><span style="color:var(--text-secondary)">Observations direction:</span> {{ b.observations_direction }}</div>{% endif %}
+                {% if b.performance_score %}<div><span style="color:var(--text-secondary)">Note:</span> <span class="badge" style="background:{% if b.performance_score|int >= 4 %}#e8f5e9;color:#2e7d32{% elif b.performance_score|int >= 3 %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %}">{{ b.performance_score }}/5</span></div>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if evaluations %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="clipboard-check" width="16" height="16"></i> Mes evaluations</span></div>
+    <div class="surface-body">
+        {% set criteria_labels = {
+            'maitrise_programmes':'Maitrise des programmes','preparation_lecons':'Preparation des lecons',
+            'methodes_pedagogiques':'Methodes pedagogiques','differenciation':'Differenciation',
+            'evaluation_apprentissages':'Evaluation','organisation_discipline':'Organisation/discipline',
+            'gestion_temps':'Gestion du temps','climat_securisant':'Climat securisant',
+            'prevention_conflits':'Prevention conflits','respect_regles':'Respect regles',
+            'relation_eleves':'Relation eleves','communication_parents':'Communication parents',
+            'travail_equipe':'Travail equipe','ethique_professionnelle':'Ethique pro.',
+            'attitude_professionnelle':'Attitude pro.','connaissance_developpement':'Dev. enfant',
+            'stimulation_langage':'Langage/motricite','organisation_ludique':'Activites ludiques',
+            'hygiene_securite':'Hygiene securite','enseignement_lecture':'Lecture/ecriture',
+            'enseignement_mathematiques':'Mathematiques','suivi_progres':'Suivi progres',
+            'preparation_evaluations':'Prep. evaluations',
+        } %}
+        {% for e in evaluations %}
+        {% set score_num = e.average_score|replace('/5', '')|float if e.average_score else 0 %}
+        <div class="eval-card" style="border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:12px;overflow:hidden">
+            <div class="eval-header" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;background:var(--bg)">
+                <div style="flex:1">
+                    <strong style="font-size:0.9rem">{{ e.evaluation_date }}</strong>
+                    {% if e.cycle %}<span class="badge badge-active" style="font-size:0.65rem;margin-left:0.4rem">{{ e.cycle }}</span>{% endif %}
+                </div>
+                <span class="badge" style="background:{% if score_num >= 4 %}#e8f5e9;color:#2e7d32{% elif score_num >= 3 %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %}">
+                    {{ e.average_score or '-' }}
+                </span>
+                {% if e.total_score %}<span style="font-size:0.72rem;color:var(--muted)">({{ e.total_score }})</span>{% endif %}
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="eval-details" style="display:none;padding:12px 14px;border-top:1px solid var(--border)">
+                {% if e.appreciation %}
+                <div style="margin-bottom:10px">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:2px">Appreciation</span>
+                    <em style="font-size:0.85rem">{{ e.appreciation }}</em>
+                </div>
+                {% endif %}
+                {% if e.niveau_global %}
+                <div style="margin-bottom:10px">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:2px">Niveau global</span>
+                    <span class="badge" style="background:{% if e.niveau_global in ('Excellent','Tres bon') %}#e8f5e9;color:#2e7d32{% elif e.niveau_global == 'Bon' %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %}">{{ e.niveau_global }}</span>
+                </div>
+                {% endif %}
+                {% if e.criteria_json and e.criteria_json is mapping %}
+                <div style="margin-bottom:10px">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:6px">Criteres</span>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+                        {% for key, val in e.criteria_json.items() %}
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:var(--bg);border-radius:4px;font-size:0.8rem">
+                            <span>{{ criteria_labels.get(key, key) }}</span>
+                            <span class="badge" style="background:{% if val >= 4 %}#e8f5e9;color:#2e7d32{% elif val >= 3 %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %};font-size:0.68rem;padding:1px 6px">{{ val }}/5</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% if e.strengths %}
+                <div style="margin-bottom:6px">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:2px">Points forts</span>
+                    <p style="font-size:0.82rem;margin:0">{{ e.strengths }}</p>
+                </div>
+                {% endif %}
+                {% if e.improvement_areas %}
+                <div style="margin-bottom:6px">
+                    <span style="font-size:0.75rem;color:var(--text-secondary);display:block;margin-bottom:2px">Axes d'amelioration</span>
+                    <p style="font-size:0.82rem;margin:0">{{ e.improvement_areas }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head">
+        <span><i data-lucide="shield-check" width="16" height="16"></i> Mes permissions</span>
+        <button class="btn btn-sm btn-primary" onclick="document.getElementById('perm-form').style.display=document.getElementById('perm-form').style.display==='none'?'block':'none'">+ Nouvelle</button>
+    </div>
+    <div class="surface-body">
+        <form id="perm-form" method="POST" class="form" style="display:none;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:16px">
+            <div style="font-weight:600;margin-bottom:12px">Soumettre une permission</div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                <div class="form-group floating-group">
+                    <select name="permission_type" required>
+                        <option value="" selected disabled></option>
+                        <option value="conge">Conge</option>
+                        <option value="absence">Absence</option>
+                        <option value="mission">Mission</option>
+                        <option value="maladie">Maladie</option>
+                        <option value="personnel">Personnel</option>
+                        <option value="autre">Autre</option>
+                    </select>
+                    <label>Type de permission</label>
+                </div>
+                <div class="form-group floating-group">
+                    <input type="date" name="start_date" required>
+                    <label>Date debut</label>
+                </div>
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                <div class="form-group floating-group">
+                    <input type="date" name="end_date">
+                    <label>Date fin</label>
+                </div>
+                <div class="form-group floating-group">
+                    <input type="time" name="start_time">
+                    <label>Heure debut</label>
+                </div>
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                <div class="form-group floating-group">
+                    <input type="time" name="end_time">
+                    <label>Heure fin</label>
+                </div>
+                <div class="form-group"></div>
+            </div>
+            <div class="form-group floating-group">
+                <textarea name="reason" rows="2" placeholder=" "></textarea>
+                <label>Motif</label>
+            </div>
+            <div class="form-actions" style="margin-top:0.5rem">
+                <button class="btn btn-primary btn-sm" type="submit">Soumettre</button>
+                <button class="btn btn-sm" type="button" onclick="document.getElementById('perm-form').style.display='none'">Annuler</button>
+            </div>
+        </form>
+        {% if permissions %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Type</th><th>Date debut</th><th>Date fin</th><th>Statut</th></tr>
+                </thead>
+                <tbody>
+                    {% for p in permissions %}
+                    <tr>
+                        <td><span class="badge badge-active" style="text-transform:capitalize">{{ p.permission_type }}</span></td>
+                        <td>{{ p.start_date }}</td>
+                        <td>{{ p.end_date or '-' }}</td>
+                        <td>
+                            {% if p.status == 'approved' %}<span class="badge" style="background:#e8f5e9;color:#2e7d32">Approuvee</span>
+                            {% elif p.status == 'pending' %}<span class="badge" style="background:#fff3e0;color:#e65100">En attente</span>
+                            {% elif p.status == 'rejected' %}<span class="badge" style="background:#ffebee;color:#c62828">Rejetee</span>
+                            {% else %}{{ p.status }}{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:24px 0">
+            <div class="empty-state-icon"><i data-lucide="shield-check" width="24" height="24"></i></div>
+            <h3 style="font-size:0.95rem">Aucune permission</h3>
+            <p style="font-size:0.82rem">Cliquez sur "+ Nouvelle" pour soumettre une demande.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if pointages %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="clock" width="16" height="16"></i> Pointages recents</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Date</th><th>Arrivee</th><th>Depart</th><th>Statut</th></tr>
+                </thead>
+                <tbody>
+                    {% for p in pointages %}
+                    <tr>
+                        <td>{{ p.date }}</td>
+                        <td>{{ p.check_in or '-' }}</td>
+                        <td>{{ p.check_out or '-' }}</td>
+                        <td>
+                            {% set status_labels = {'present':'Present','absent':'Absent','late':'Retard','leave':'Conge','mission':'Mission','permanence':'Permanence','excused':'Excusé'} %}
+                            {% set status_colors = {'present':'#e8f5e9;color:#2e7d32','absent':'#ffebee;color:#c62828','late':'#fff3e0;color:#e65100','leave':'#e3f2fd;color:#1565c0','mission':'#f3e5f5;color:#7b1fa2','permanence':'#e8f5e9;color:#2e7d32','excused':'#f5f5f5;color:#757575'} %}
+                            <span class="badge" style="background:{{ status_colors.get(p.status, '#f5f5f5;color:#757575') }}">{{ status_labels.get(p.status, p.status) }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if not evaluations and not permissions and not pointages %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-body">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="briefcase" width="32" height="32"></i></div>
+            <h3>Bienvenue dans votre espace</h3>
+            <p>Vos evaluations, permissions et pointages apparaitront ici.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

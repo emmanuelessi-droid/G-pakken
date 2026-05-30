@@ -1,32 +1,64 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Galerie | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-head" style="margin-bottom:1rem">
-                <span><i data-lucide="image" width="16" height="16"></i> Galerie</span>
-            </div>
-            <div class="gallery-grid">
-                {% for item in gallery_items %}
-                <div class="gallery-card">
-                    <img src="{{ item.image_url }}" alt="{{ item.title }}" loading="lazy">
-                    <div class="gallery-copy">
-                        <strong>{{ item.title }}</strong>
-                        <p>{{ item.description }}</p>
-                    </div>
+{% extends "base.html" %}
+{% block title %}Galerie{% endblock %}
+{% block page_title %}Galerie{% endblock %}
+{% block content %}
+<div class="surface-head" style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center">
+    <span><i data-lucide="image" width="16" height="16"></i> Galerie</span>
+    <button class="btn btn-sm btn-primary" onclick="document.getElementById('upload-modal').classList.add('show')">+ Ajouter</button>
+</div>
+
+<div class="gallery-grid">
+    {% for item in gallery_items %}
+    <div class="gallery-card">
+        <img src="{{ item.image_url }}" alt="{{ item.title }}" loading="lazy" style="height:220px">
+        <div class="gallery-copy">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div>
+                    <strong>{{ item.title }}</strong>
+                    {% if item.description %}<p>{{ item.description }}</p>{% endif %}
                 </div>
-                {% else %}
-                <p class="empty">Aucune image dans la galerie</p>
-                {% endfor %}
+                <form method="POST" action="/gallery/delete/{{ item.id }}" style="flex-shrink:0">
+                    <button class="btn btn-xs btn-danger" data-confirm="Supprimer {{ item.title }} ?">Supprimer</button>
+                </form>
             </div>
-        </section>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">
+            <i data-lucide="image" width="32" height="32"></i>
+        </div>
+        <h3>Aucune image</h3>
+        <p>Ajoutez la premiere image a la galerie.</p>
+        <button class="btn btn-primary" onclick="document.getElementById('upload-modal').classList.add('show')">Ajouter une image</button>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="modal-overlay" id="upload-modal" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h3><i data-lucide="upload" width="16" height="16"></i> Ajouter une image</h3>
+            <button class="modal-close" onclick="document.getElementById('upload-modal').classList.remove('show')">&times;</button>
+        </div>
+        <form method="POST" action="/gallery/upload" enctype="multipart/form-data" class="modal-body">
+            <div class="form-group">
+                <label>Titre *</label>
+                <input type="text" name="title" required placeholder="Titre de l'image">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="2" placeholder="Description optionnelle..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Image *</label>
+                <input type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp" required style="padding:0.4rem 0">
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Uploader</button>
+                <button class="btn" type="button" onclick="document.getElementById('upload-modal').classList.remove('show')">Annuler</button>
+            </div>
+        </form>
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}

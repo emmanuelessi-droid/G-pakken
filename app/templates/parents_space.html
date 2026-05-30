@@ -1,58 +1,475 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Espace parents | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-
-            <div class="hero-dashboard">
-                <div>
-                    <h1>Espace Parents</h1>
-                    <p>Bienvenue, {{ user.full_name }}</p>
-                </div>
-            </div>
-
-            <div class="grid-2">
-                <div class="surface-card">
-                    <div class="surface-head"><span><i data-lucide="graduation-cap" width="16" height="16"></i> Mes enfants</span></div>
-                    <div class="surface-body">
-                        {% if children %}
-                        <table class="table">
-                            <thead><tr><th>Nom</th><th>Classe</th><th>Date naissance</th></tr></thead>
-                            <tbody>
-                                {% for c in children %}
-                                <tr><td><strong>{{ c.full_name }}</strong></td><td>{{ c.class_name }}</td><td>{{ c.birth_date or '-' }}</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                        {% else %}
-                        <p class="empty">Aucun enfant lie a votre compte</p>
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="surface-card">
-                    <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Communications</span></div>
-                    <div class="surface-body">
-                        {% if communications %}
-                        {% for c in communications %}
-                        <div class="comm-card">
-                            <div class="comm-head"><strong>{{ c.title }}</strong><span class="comm-meta">{{ c.created_at[:16] }}</span></div>
-                            <p>{{ c.content }}</p>
-                        </div>
-                        {% endfor %}
-                        {% else %}
-                        <p class="empty">Aucune communication</p>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </section>
+{% extends "base.html" %}
+{% block title %}Espace parents{% endblock %}
+{% block page_title %}Espace Parents{% endblock %}
+{% block content %}
+<div class="hero-dashboard">
+    <div>
+        <h1>Espace Parents</h1>
+        <p>Bienvenue, {{ user.full_name }}</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0">
+        <a class="btn btn-primary" href="/admissions/add">
+            <i data-lucide="user-plus" width="16" height="16"></i> Inscription
+        </a>
+        <a class="btn btn-primary" href="/paiements/effectuer">
+            <i data-lucide="credit-card" width="16" height="16"></i> Paiement
+        </a>
+        <a class="btn btn-primary" href="/parents-space/appointments">
+            <i data-lucide="calendar" width="16" height="16"></i> Rendez-vous
+        </a>
+        <a class="btn btn-primary" href="/parents-space/messages">
+            <i data-lucide="mail" width="16" height="16"></i> Messagerie
+        </a>
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+
+{% if children %}
+{% for c in children %}
+<div class="surface-card" style="margin-bottom:16px">
+    <div class="surface-head">
+        <span style="display:flex;align-items:center;gap:10px">
+            {% if c.photo_url %}
+            <img src="{{ c.photo_url }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">
+            {% else %}
+            <span style="width:32px;height:32px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700">{{ c.full_name[:2]|upper }}</span>
+            {% endif %}
+            <strong>{{ c.full_name }}</strong>
+            <span class="badge badge-active">{{ c.class_name }}</span>
+            {% if c.matricule %}<code style="font-size:0.75rem;color:var(--text-secondary)">{{ c.matricule }}</code>{% endif %}
+            {% if c.birth_date %}<span style="font-size:0.85rem;color:var(--text-secondary)">Né(e) le {{ c.birth_date }}</span>{% endif %}
+            <a class="btn btn-xs" href="/parents-space/child/{{ c.id }}">Profil</a>
+        </span>
+    </div>
+    <div class="surface-body">
+        <div class="grid-2">
+            <div>
+                <h4 style="margin:0 0 8px;font-size:0.9rem">Paiements recents</h4>
+                {% if c.payments %}
+                <table class="table" style="font-size:0.85rem">
+                    <thead><tr><th>Type</th><th>Montant</th><th>Date</th><th>Recu</th></tr></thead>
+                    <tbody>
+                        {% for p in c.payments %}
+                        <tr>
+                            <td>{{ p.payment_type }}</td>
+                            <td>{{ p.amount }} FCFA</td>
+                            <td>{{ p.payment_date[:10] }}</td>
+                            <td><a href="/parents-space/receipt/{{ p.id }}" class="btn btn-xs" title="Voir le recu"><i data-lucide="receipt" width="14" height="14"></i></a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p style="color:var(--text-secondary);font-size:0.85rem">Aucun paiement enregistre.</p>
+                {% endif %}
+            </div>
+            <div>
+                <h4 style="margin:0 0 8px;font-size:0.9rem">Derniers bilans</h4>
+                {% if c.bilans %}
+                {% for b in c.bilans %}
+                <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:6px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;margin-bottom:4px">
+                        <strong>{{ b.period_label }}</strong>
+                        <span class="badge badge-active">{{ {'week':'Hebdo','month':'Mensuel','trimester':'Trimestre','semester':'Semestre','year':'Annuel'}.get(b.period_type, b.period_type) }}</span>
+                    </div>
+                    {% if b.skills %}
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">
+                        {% for s in b.skills[:6] %}
+                        <span style="font-size:0.72rem;padding:2px 8px;border-radius:20px;background:{% if s.level in ('Excellent','Acquis') %}#e8f5e9;color:#2e7d32{% elif s.level in ('Tres bien','Bien') %}#e3f2fd;color:#1565c0{% elif s.level == 'Moyen' %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %}">{{ s.skill }}: {{ s.level }}</span>
+                        {% endfor %}
+                        {% if b.skills|length > 6 %}
+                        <span style="font-size:0.7rem;color:var(--text-secondary)">+{{ b.skills|length - 6 }}</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% if b.niveaux_progression %}
+                    <div style="font-size:0.78rem;margin:2px 0">
+                        <span style="color:var(--text-secondary)">Progression: </span>
+                        <strong>{{ b.niveaux_progression }}</strong>
+                    </div>
+                    {% endif %}
+                    {% if b.comportement %}
+                    <div style="font-size:0.78rem;color:var(--text-secondary);margin:2px 0">
+                        <span>Comportement: {{ b.comportement[:80] }}{% if b.comportement|length > 80 %}...{% endif %}</span>
+                    </div>
+                    {% endif %}
+                    {% if b.evolution %}
+                    <div style="font-size:0.78rem;color:var(--text-secondary);margin:2px 0">
+                        <span>Evolution: {{ b.evolution[:80] }}{% if b.evolution|length > 80 %}...{% endif %}</span>
+                    </div>
+                    {% endif %}
+                    {% if b.comments %}
+                    <p style="margin:4px 0 0;font-size:0.78rem;color:var(--text-secondary)">{{ b.comments[:100] }}{% if b.comments|length > 100 %}...{% endif %}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <p style="color:var(--text-secondary);font-size:0.85rem">Aucun bilan disponible.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% if c.medical %}
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+            <h4 style="margin:0 0 8px;font-size:0.9rem"><i data-lucide="heart-pulse" width="14" height="14"></i> Bilan medical</h4>
+            <div class="grid-2" style="font-size:0.85rem">
+                <div>
+                    <table style="width:100%">
+                        {% if c.medical.blood_type %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Groupe sanguin</td><td><strong>{{ c.medical.blood_type }}</strong></td></tr>{% endif %}
+                        {% if c.medical.weight_kg %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Poids</td><td><strong>{{ c.medical.weight_kg }} kg</strong></td></tr>{% endif %}
+                        {% if c.medical.height_cm %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Taille</td><td><strong>{{ c.medical.height_cm }} cm</strong></td></tr>{% endif %}
+                        {% if c.medical.allergies %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Allergies</td><td><strong>{{ c.medical.allergies }}</strong></td></tr>{% endif %}
+                        {% if c.medical.chronic_conditions %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Pathologies</td><td><strong>{{ c.medical.chronic_conditions }}</strong></td></tr>{% endif %}
+                    </table>
+                </div>
+                <div>
+                    <table style="width:100%">
+                        {% if c.medical.medications %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Medicaments</td><td><strong>{{ c.medical.medications }}</strong></td></tr>{% endif %}
+                        {% if c.medical.vaccinations %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Vaccinations</td><td><strong>{{ c.medical.vaccinations }}</strong></td></tr>{% endif %}
+                        {% if c.medical.doctor_name %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Medecin traitant</td><td><strong>{{ c.medical.doctor_name }}</strong></td></tr>{% endif %}
+                        {% if c.medical.emergency_contact_name %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Contact urgence</td><td><strong>{{ c.medical.emergency_contact_name }}</strong>{% if c.medical.emergency_contact_phone %} ({{ c.medical.emergency_contact_phone }}){% endif %}</td></tr>{% endif %}
+                        {% if c.medical.notes %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Notes</td><td><strong>{{ c.medical.notes[:100] }}{% if c.medical.notes|length > 100 %}...{% endif %}</strong></td></tr>{% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% if c.notes %}
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+            <h4 style="margin:0 0 8px;font-size:0.9rem"><i data-lucide="clipboard-list" width="14" height="14"></i> Notes scolaires</h4>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+                {% for n in c.notes %}
+                {% set pct = (n.note / n.max_note * 100) %}
+                <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);text-align:center">
+                    <strong style="font-size:0.78rem;display:block;color:var(--text-secondary)">{{ n.subject }}</strong>
+                    <span style="font-size:1.3rem;font-weight:800;color:{% if pct >= 80 %}var(--green){% elif pct >= 50 %}#f59e0b{% else %}#ef4444{% endif %}">{{ "%.1f"|format(n.note) }}</span>
+                    <span style="font-size:0.8rem;color:var(--text-secondary)">/{{ "%.0f"|format(n.max_note) }}</span>
+                    {% if n.appreciation %}<span style="display:block;font-size:0.72rem;color:var(--text-secondary);margin-top:2px">{{ n.appreciation }}</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% if c.exercices %}
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+            <h4 style="margin:0 0 8px;font-size:0.9rem"><i data-lucide="file-text" width="14" height="14"></i> Exercices ({{ c.class_name }})</h4>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">
+                {% for e in c.exercices %}
+                <div style="padding:10px;background:var(--bg);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:space-between;gap:8px">
+                    <div style="min-width:0">
+                        <strong style="font-size:0.85rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ e.title }}</strong>
+                        {% if e.subject %}<span style="font-size:0.75rem;color:var(--text-secondary)">{{ e.subject }}</span>{% endif %}
+                    </div>
+                    {% if e.file_url %}
+                    <a href="/pedagogie/exercices/download/{{ e.id }}" class="btn btn-sm" title="Telecharger" style="flex-shrink:0">
+                        <i data-lucide="download" width="14" height="14"></i>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% if c.cahier %}
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+            <h4 style="margin:0 0 8px;font-size:0.9rem"><i data-lucide="book-open" width="14" height="14"></i> Cahier numerique</h4>
+            <div style="display:grid;grid-template-columns:1fr;gap:8px">
+                {% for r in c.cahier %}
+                <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm)">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                        <strong style="font-size:0.85rem">{% if r.report_type in ('weekly','monthly') %}{{ r.week_start or r.report_date }}{% if r.week_end %} → {{ r.week_end }}{% endif %}{% else %}{{ r.report_date }}{% endif %}</strong>
+                        <div style="display:flex;align-items:center;gap:6px">
+                            {% if r.report_type == 'monthly' %}<span class="badge" style="background:#e8eaf6;color:#283593;font-size:0.6rem">Mensuel</span>
+                            {% elif r.report_type == 'weekly' %}<span class="badge" style="background:#fff3e0;color:#e65100;font-size:0.6rem">Hebdo</span>
+                            {% else %}<span class="badge" style="background:#e0f2f1;color:#00695c;font-size:0.6rem">Quotidien</span>{% endif %}
+                        </div>
+                    </div>
+                    {% if r.report_type in ('weekly','monthly') %}
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px;font-size:0.78rem">
+                        {% if r.teacher_name %}<span>Enseignant(e): <strong>{{ r.teacher_name }}</strong></span>{% endif %}
+                        {% if r.observations %}<span style="grid-column:1/-1;margin-top:4px"><strong>Observations:</strong> {{ r.observations[:80] }}{% if r.observations|length > 80 %}...{% endif %}</span>{% endif %}
+                        {% if r.parent_message %}<span style="grid-column:1/-1;color:var(--text-secondary)"><strong>Message parent:</strong> {{ r.parent_message[:80] }}{% if r.parent_message|length > 80 %}...{% endif %}</span>{% endif %}
+                    </div>
+                    {% else %}
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px;font-size:0.78rem">
+                        {% if r.presence %}<span>Presence: <strong style="color:#2e7d32">Present</strong></span>{% else %}<span>Presence: <strong style="color:#c62828">Absent</strong></span>{% endif %}
+                        {% if r.humeur %}<span>Humeur: <strong>{{ r.humeur }}</strong></span>{% endif %}
+                        {% if r.activites %}<span>Activites: <strong>{{ r.activites[:40] }}{% if r.activites|length > 40 %}...{% endif %}</strong></span>{% endif %}
+                        {% if r.comportement %}<span>Comportement: <strong>{{ r.comportement }}</strong></span>{% endif %}
+                        {% set meals = [] %}
+                        {% if r.petit_dejeuner %}{% set meals = meals + ['P'] %}{% endif %}
+                        {% if r.dejeuner %}{% set meals = meals + ['D'] %}{% endif %}
+                        {% if r.gouter %}{% set meals = meals + ['G'] %}{% endif %}
+                        {% if meals %}<span>Repas: <strong>{{ meals|join(', ') }}</strong></span>{% endif %}
+                        {% if r.quantite_mangee %}<span>Appetit: <strong>{{ r.quantite_mangee }}</strong></span>{% endif %}
+                        {% if r.sieste %}<span>Sieste: <strong>{{ r.duree_sommeil or 'Oui' }}</strong></span>{% endif %}
+                        {% if r.temperature %}<span>Temperature: <strong>{{ r.temperature }}</strong></span>{% endif %}
+                        {% if r.medicaments %}<span>Medicaments: <strong>{{ r.medicaments }}</strong></span>{% endif %}
+                        {% if r.incident %}<span style="color:#dc2626">Incident: <strong>{{ r.incident }}</strong></span>{% endif %}
+                        {% if r.communication_parents %}<span style="grid-column:1/-1;color:var(--text-secondary)">{{ r.communication_parents[:80] }}{% if r.communication_parents|length > 80 %}...{% endif %}</span>{% endif %}
+                    </div>
+                    {% endif %}
+                    {% if r.photos %}
+                    {% set photos_list = r.photos.split('\n') %}
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+                        {% for p in photos_list %}
+                        {% if p %}
+                        <div style="width:60px;height:60px;border-radius:6px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;background:#000">
+                            {% if p.endswith(('.mp4','.avi','.mov','.mkv','.webm')) %}
+                            <video src="{{ p }}" style="width:100%;height:100%;object-fit:cover" muted></video>
+                            {% else %}
+                            <img src="{{ p }}" alt="" style="width:100%;height:100%;object-fit:cover">
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="surface-card">
+    <div class="surface-body">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="graduation-cap" width="32" height="32"></i></div>
+            <h3>Aucun enfant</h3>
+            <p>Aucun enfant n'est lie a votre compte parent.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if communications %}
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="message-square" width="16" height="16"></i> Communications</span></div>
+    <div class="surface-body">
+        {% for c in communications %}
+        <div class="comm-card">
+            <div class="comm-head"><strong>{{ c.title }}</strong><span class="comm-meta">{{ c.created_at[:16] }}</span></div>
+            <p>{{ c.content }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if gallery_items %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="image" width="16" height="16"></i> Galerie</span></div>
+    <div class="surface-body">
+        <div class="gallery-grid" oncontextmenu="return false;" style="user-select:none">
+            {% for item in gallery_items %}
+            <div class="gallery-card">
+                <div style="height:220px;background:#eee url('{{ item.image_url|replace("'", "")|replace('"', "") }}') center/cover no-repeat;pointer-events:none"></div>
+                <div class="gallery-copy">
+                    <strong>{{ item.title }}</strong>
+                    {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if activities %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="sparkles" width="16" height="16"></i> Activites</span></div>
+    <div class="surface-body">
+        <div class="gallery-grid" oncontextmenu="return false;" style="user-select:none">
+            {% for a in activities %}
+            <div class="gallery-card">
+                {% if a.image_url %}
+                <div style="height:180px;background:#eee url('{{ a.image_url }}') center/cover no-repeat;pointer-events:none"></div>
+                {% endif %}
+                <div class="gallery-copy">
+                    <strong>{{ a.title }}</strong>
+                    <span style="display:block;font-size:0.8rem;color:var(--text-secondary);margin-bottom:4px">{{ a.date[:10] }}{% if a.activity_type %} &middot; {{ a.activity_type }}{% endif %}</span>
+                    {% if a.description %}<p>{{ a.description }}</p>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if cantine_menus %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head" style="background:linear-gradient(135deg,#f97316,#ef4444);color:#fff;border-radius:12px 12px 0 0">
+        <span><i data-lucide="utensils" width="16" height="16"></i> Menus de la cantine</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% for m in cantine_menus %}
+        {% set type_icons = {'petit_dejeuner': '☀️', 'dejeuner': '🌞', 'gouter': '🌅'} %}
+        {% set type_labels = {'petit_dejeuner': 'Petit-dejeuner', 'dejeuner': 'Dejeuner', 'gouter': 'Gouter'} %}
+        {% set type_colors = {'petit_dejeuner': 'linear-gradient(135deg,#fbbf24,#f59e0b)', 'dejeuner': 'linear-gradient(135deg,#f97316,#ea580c)', 'gouter': 'linear-gradient(135deg,#a855f7,#9333ea)'} %}
+        <div style="border-bottom:1px solid var(--border)">
+            <div style="padding:16px 20px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <div style="width:40px;height:40px;border-radius:12px;background:{{ type_colors[m.menu_type] }};display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 4px 12px {{ 'rgba(251,191,36,0.3)' if m.menu_type == 'petit_dejeuner' else 'rgba(249,115,22,0.3)' if m.menu_type == 'dejeuner' else 'rgba(168,85,247,0.3)' }}">
+                            {{ type_icons[m.menu_type] }}
+                        </div>
+                        <div>
+                            <strong style="font-size:0.95rem;display:block">{{ type_labels[m.menu_type] }}</strong>
+                            <span style="font-size:0.75rem;color:var(--text-secondary)">{{ m.menu_date }}</span>
+                        </div>
+                    </div>
+                    <div style="width:36px;height:36px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center">
+                        <i data-lucide="utensils" width="16" height="16" style="color:var(--text-secondary)"></i>
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    {% if m.entree %}
+                    <div style="background:var(--bg);border-radius:12px;padding:12px 14px">
+                        <span style="font-size:0.7rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px">🥗 Entree</span>
+                        <strong style="font-size:0.88rem">{{ m.entree }}</strong>
+                    </div>
+                    {% endif %}
+                    <div style="background:linear-gradient(135deg,#fff7ed,#ffedd5);border-radius:12px;padding:12px 14px;{% if not m.entree %}grid-column:1/-1{% endif %}">
+                        <span style="font-size:0.7rem;color:#c2410c;text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px">🍽️ Plat principal</span>
+                        <strong style="font-size:0.88rem;color:#9a3412">{{ m.plat_principal }}</strong>
+                    </div>
+                    {% if m.accompagnement %}
+                    <div style="background:var(--bg);border-radius:12px;padding:12px 14px">
+                        <span style="font-size:0.7rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px">🥔 Accompagnement</span>
+                        <strong style="font-size:0.88rem">{{ m.accompagnement }}</strong>
+                    </div>
+                    {% endif %}
+                    {% if m.dessert %}
+                    <div style="background:var(--bg);border-radius:12px;padding:12px 14px">
+                        <span style="font-size:0.7rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px">🍰 Dessert</span>
+                        <strong style="font-size:0.88rem">{{ m.dessert }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+                {% if m.notes %}
+                <div style="margin-top:10px;padding:10px 14px;background:#fefce8;border-radius:12px;font-size:0.82rem;color:#92400e;display:flex;align-items:center;gap:8px">
+                    <span>📝</span> {{ m.notes }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if tarifs %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="banknote" width="16" height="16"></i> Tarifs scolaires</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table sortable-table" id="tarifs-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Categorie <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Libelle <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th>Periode</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in tarifs %}
+                    <tr>
+                        <td><span class="badge badge-active">{{ t.category }}</span></td>
+                        <td><strong>{{ t.label }}</strong></td>
+                        <td><strong style="color:var(--orange)">{{ "{:,.0f}".format(t.amount) }} FCFA</strong></td>
+                        <td>{{ t.period or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if dossiers %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="folder-open" width="16" height="16"></i> Documents d'inscription</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table sortable-table" id="dossiers-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Document <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Categorie <span class="sort-icon">&#8597;</span></th>
+                        <th>Obligatoire</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in dossiers %}
+                    <tr>
+                        <td><strong>{{ d.document_name }}</strong>{% if d.description %}<br><span style="font-size:0.8rem;color:var(--text-secondary)">{{ d.description }}</span>{% endif %}</td>
+                        <td><span class="badge badge-active">{{ d.category }}</span></td>
+                        <td>{% if d.is_required %}<span class="badge" style="background:#e8f5e9;color:#2e7d32">Obligatoire</span>{% else %}<span class="badge" style="background:#f5f5f5;color:#757575">Optionnel</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if books %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="book" width="16" height="16"></i> Bibliotheque</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table sortable-table" id="library-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Titre <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Auteur <span class="sort-icon">&#8597;</span></th>
+                        <th>Categorie</th>
+                        <th>ISBN</th>
+                        <th class="sortable">Disponibles <span class="sort-icon">&#8597;</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in books %}
+                    <tr>
+                        <td><strong>{{ b.title }}</strong></td>
+                        <td>{{ b.author }}</td>
+                        <td>{% if b.category %}<span class="badge badge-active">{{ b.category }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                        <td style="font-size:0.82rem;color:var(--ink-light)">{{ b.isbn or '-' }}</td>
+                        <td><span class="badge {% if b.available_copies > 0 %}badge-available{% else %}badge-unavailable{% endif %}">{{ b.available_copies }}/{{ b.total_copies }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="lightbulb" width="16" height="16"></i> Envoyer une suggestion</span></div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <input type="hidden" name="action" value="suggest">
+            <div class="form-group">
+                <label style="font-size:0.85rem;font-weight:600;margin-bottom:6px;display:block;color:var(--muted)">Catégorie</label>
+                <select name="category" style="width:100%;padding:0.6rem 0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;background:#fff" required>
+                    <option value="suggestion">💡 Suggestion</option>
+                    <option value="reclamation">⚠️ Réclamation</option>
+                    <option value="pas_content">😞 Pas content</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <textarea name="content" rows="4" placeholder="Partagez votre idée, suggestion ou préoccupation..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical" required></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Envoyer</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

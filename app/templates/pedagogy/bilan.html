@@ -1,31 +1,173 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Bilan competences | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Bilans de competences</span></div>
-                <div class="surface-body">
-                    <table class="table">
-                        <thead><tr><th>Eleve</th><th>Classe</th><th>Periode</th><th>Professeur</th><th>Date</th></tr></thead>
-                        <tbody>
-                            {% for i in items %}
-                            <tr><td>{{ i.student_name }}</td><td>{{ i.class_name }}</td><td>{{ i.period_label }}</td><td>{{ i.teacher_name or '-' }}</td><td>{{ i.created_at[:10] }}</td></tr>
-                            {% else %}
-                            <tr><td colspan="5" class="empty">Aucun bilan</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+{% extends "base.html" %}
+{% block title %}Bilan competences{% endblock %}
+{% block page_title %}Bilans de competences{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Bilans de competences</span>
+        <a class="btn btn-sm btn-primary" href="/pedagogie/bilan/add">+ Ajouter</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#bilan-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
             </div>
-        </section>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#bilan-table', 'bilans_competences.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if items %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="bilan-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Eleve <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Classe <span class="sort-icon">&#8597;</span></th>
+                        <th>Periode</th>
+                        <th>Competences</th>
+                        <th>Comportement</th>
+                        <th>Evolution</th>
+                        <th>Progression</th>
+                        <th>Professeur</th>
+                        <th style="width:120px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in items %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                {% if i.student_photo %}
+                                <img src="{{ i.student_photo }}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">
+                                {% else %}
+                                <div class="avatar-sm" style="background:#FEF2F2;color:#DC2626;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:600">{{ i.student_name[:1] }}</div>
+                                {% endif %}
+                                <span style="font-size:0.85rem">{{ i.student_name }}</span>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-active">{{ i.class_name }}</span></td>
+                        <td>
+                            <strong style="font-size:0.82rem">{{ i.period_label }}</strong>
+                            <br><span style="font-size:0.7rem;color:var(--text-secondary)">{{ {'week':'Hebdo','month':'Mensuel','trimester':'Trimestre','semester':'Semestre','year':'Annuel'}.get(i.period_type, i.period_type) }}</span>
+                        </td>
+                        <td style="max-width:200px">
+                            {% if i.skills %}
+                            <div style="display:flex;flex-direction:column;gap:2px">
+                                {% for s in i.skills[:4] %}
+                                <div style="display:flex;align-items:center;gap:4px;font-size:0.75rem">
+                                    <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:{% if s.level in ('Excellent','Acquis') %}#22c55e{% elif s.level in ('Tres bien','Bien') %}#3b82f6{% elif s.level == 'Moyen' %}#f59e0b{% else %}#ef4444{% endif %}"></span>
+                                    <span>{{ s.skill }}: <strong>{{ s.level }}</strong></span>
+                                </div>
+                                {% endfor %}
+                                {% if i.skills|length > 4 %}
+                                <span style="font-size:0.7rem;color:var(--text-secondary)">+{{ i.skills|length - 4 }} autres</span>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td style="max-width:140px;font-size:0.8rem;color:var(--text-secondary)">{{ i.comportement[:60] if i.comportement else '-' }}{% if i.comportement and i.comportement|length > 60 %}...{% endif %}</td>
+                        <td style="max-width:140px;font-size:0.8rem;color:var(--text-secondary)">{{ i.evolution[:60] if i.evolution else '-' }}{% if i.evolution and i.evolution|length > 60 %}...{% endif %}</td>
+                        <td>
+                            {% if i.niveaux_progression %}
+                            {% set niv = i.niveaux_progression %}
+                            <span class="badge" style="background:{% if niv in ('Excellent','Tres bien') %}#e8f5e9;color:#2e7d32{% elif niv == 'Bien' %}#e3f2fd;color:#1565c0{% elif niv == 'Moyen' %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %}">{{ niv }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size:0.82rem">{{ i.teacher_name or '-' }}</td>
+                        <td>
+                            <div class="action-cell">
+                                <button class="btn btn-xs" data-modal-open-title="{{ i.student_name }} - {{ i.period_label }}" data-modal-open-body="bilan-detail-{{ i.id }}" data-modal-open-size="large" onclick="App.Safe.modalOpen(this)">
+                                    <i data-lucide="eye" width="14" height="14"></i>
+                                </button>
+                                <a class="btn btn-xs" href="/pedagogie/bilan/edit/{{ i.id }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer le bilan de {{ i.student_name }} pour {{ i.period_label }} ?" data-modal-type="danger" data-modal-action="/pedagogie/bilan/delete/{{ i.id }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination" id="bilan-pagination">
+            <span class="pagination-info">1-{{ [items|length, 10]|min }} sur {{ items|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="bar-chart-3" width="32" height="32"></i></div>
+            <h3>Aucun bilan</h3>
+            <p>Commencez par ajouter le premier bilan de competences.</p>
+            <a class="btn btn-primary" href="/pedagogie/bilan/add">Ajouter un bilan</a>
+        </div>
+        {% endif %}
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+
+{% for i in items %}
+<div id="bilan-detail-{{ i.id }}" style="display:none">
+    <div style="padding:4px 0">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+            <div><strong>Eleve:</strong> {{ i.student_name }}</div>
+            <div><strong>Classe:</strong> {{ i.class_name }}</div>
+            <div><strong>Periode:</strong> {{ i.period_label }} ({{ {'week':'Hebdomadaire','month':'Mensuel','trimester':'Trimestriel','semester':'Semestriel','year':'Annuel'}.get(i.period_type, i.period_type) }})</div>
+            <div><strong>Enseignant:</strong> {{ i.teacher_name or '-' }}</div>
+            <div><strong>Progression:</strong> {{ i.niveaux_progression or '-' }}</div>
+            <div><strong>Date:</strong> {{ i.created_at[:10] }}</div>
+        </div>
+
+        {% if i.skills %}
+        <h4 style="margin:0 0 8px;font-size:0.88rem">Competences</h4>
+        <table style="width:100%;font-size:0.85rem">
+            <thead>
+                <tr style="border-bottom:1px solid var(--border)">
+                    <th style="text-align:left;padding:6px 8px">Competence</th>
+                    <th style="text-align:left;padding:6px 8px">Niveau</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in i.skills %}
+                <tr style="border-bottom:1px solid var(--border)">
+                    <td style="padding:6px 8px">{{ s.skill }}</td>
+                    <td style="padding:6px 8px">
+                        <span class="badge" style="background:{% if s.level in ('Excellent','Acquis') %}#e8f5e9;color:#2e7d32{% elif s.level in ('Tres bien','Bien') %}#e3f2fd;color:#1565c0{% elif s.level == 'Moyen' %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %}">{{ s.level }}</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        {% if i.comportement %}
+        <h4 style="margin:12px 0 4px;font-size:0.88rem">Comportement</h4>
+        <p style="margin:0;font-size:0.85rem;color:var(--text-secondary);line-height:1.5">{{ i.comportement }}</p>
+        {% endif %}
+
+        {% if i.evolution %}
+        <h4 style="margin:12px 0 4px;font-size:0.88rem">Evolution</h4>
+        <p style="margin:0;font-size:0.85rem;color:var(--text-secondary);line-height:1.5">{{ i.evolution }}</p>
+        {% endif %}
+
+        {% if i.comments %}
+        <h4 style="margin:12px 0 4px;font-size:0.88rem">Commentaires</h4>
+        <p style="margin:0;font-size:0.85rem;color:var(--text-secondary);line-height:1.5">{{ i.comments }}</p>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+{% if items %}
+<script>App.Pagination.init({container:document.getElementById('bilan-pagination'),items:document.querySelectorAll('#bilan-table tbody tr'),perPage:10});</script>
+{% endif %}
+{% endblock %}

@@ -1,50 +1,113 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Inscriptions | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="user-plus" width="16" height="16"></i> Demandes d'inscription</span></div>
-                <div class="surface-body">
-                    <table class="table">
-                        <thead>
-                            <tr><th>Eleve</th><th>Classe</th><th>Parent</th><th>Telephone</th><th>Date</th><th>Statut</th><th>Actions</th></tr>
-                        </thead>
-                        <tbody>
-                            {% for a in admissions %}
-                            <tr>
-                                <td><strong>{{ a.student_name }}</strong></td>
-                                <td>{{ a.class_name }}</td>
-                                <td>{{ a.parent_name }}</td>
-                                <td>{{ a.parent_phone or '-' }}</td>
-                                <td>{{ a.created_at[:10] }}</td>
-                                <td><span class="badge badge-{{ a.status }}">{{ a.status }}</span></td>
-                                <td class="action-cell">
-                                    {% if a.status == 'pending' %}
-                                    <form method="POST" action="/admissions/approve/{{ a.id }}" style="display:inline">
-                                        <button class="btn btn-xs btn-success">Approuver</button>
-                                    </form>
-                                    <form method="POST" action="/admissions/reject/{{ a.id }}" style="display:inline">
-                                        <button class="btn btn-xs btn-danger">Rejeter</button>
-                                    </form>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr><td colspan="7" class="empty">Aucune demande</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+{% extends "base.html" %}
+{% block title %}Inscriptions{% endblock %}
+{% block page_title %}Inscriptions{% endblock %}
+
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="user-plus" width="16" height="16"></i> Demandes d'inscription</span>
+        <a class="btn btn-sm btn-primary" href="/admissions/add">+ Ajouter</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#admissions-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
             </div>
-        </section>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#admissions-table', 'inscriptions.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if admissions %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="admissions-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Eleve <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Classe <span class="sort-icon">&#8597;</span></th>
+                        <th>Sexe</th>
+                        <th>Langues</th>
+                        <th class="sortable">Date d'admission <span class="sort-icon">&#8597;</span></th>
+                        <th>Jours</th>
+                        <th>Pere</th>
+                        <th>Mere / Tuteur</th>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Statut <span class="sort-icon">&#8597;</span></th>
+                        <th style="width:160px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in admissions %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.6rem">
+                                {% if a.documents %}
+                                <div class="avatar-sm" style="background:var(--orange-soft);overflow:hidden">
+                                    <img src="/static/uploads/admissions/{{ a.documents }}" alt="" style="width:100%;height:100%;object-fit:cover">
+                                </div>
+                                {% else %}
+                                <div class="avatar-sm" style="background:var(--orange-soft);color:var(--orange)">{{ a.student_name[:1] }}</div>
+                                {% endif %}
+                                <strong>{{ a.student_name }}</strong>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-active">{{ a.class_name }}</span></td>
+                        <td>{% if a.gender == 'M' %}M{% elif a.gender == 'F' %}F{% else %}-{% endif %}</td>
+                        <td>{{ a.languages or '-' }}</td>
+                        <td>{{ a.admission_date or '-' }}</td>
+                        <td style="font-size:0.78rem">{{ a.attendance_days or '-' }}</td>
+                        <td>{{ a.father_name or '-' }}<br><span style="font-size:0.75rem;color:var(--muted)">{{ a.father_mobile or '' }}</span></td>
+                        <td>{% if a.mother_married_name %}{{ a.mother_married_name }}{% elif a.guardian_name %}{{ a.guardian_name }}{% else %}-{% endif %}</td>
+                        <td>{{ a.created_at[:10] }}</td>
+                        <td><span class="badge badge-{{ a.status }}">{{ a.status }}</span></td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="/admissions/edit/{{ a.id }}">Modifier</a>
+                                {% if a.status == 'pending' %}
+                                <button class="btn btn-xs btn-success" onclick="App.Modal.confirm({title:'Approuver', message:'Approuver cette demande ?', type:'info', confirmText:'Approuver', onConfirm:function(){App.Safe.postForm('/admissions/approve/{{ a.id }}');}})">Approuver</button>
+                                <button class="btn btn-xs btn-danger" onclick="App.Modal.confirm({title:'Rejeter', message:'Rejeter cette demande ?', type:'danger', confirmText:'Rejeter', onConfirm:function(){App.Safe.postForm('/admissions/reject/{{ a.id }}');}})">Rejeter</button>
+                                {% endif %}
+                                <button class="btn btn-xs btn-ghost-danger" onclick="App.Modal.confirm({title:'Supprimer', message:'Supprimer definitivement cette demande d\'inscription ?', type:'danger', confirmText:'Supprimer', onConfirm:function(){App.Safe.postForm('/admissions/delete/{{ a.id }}');}})">Supprimer</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="admissions-pagination">
+            <span class="pagination-info">1-{{ [admissions|length, 10]|min }} sur {{ admissions|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="user-plus" width="32" height="32"></i>
+            </div>
+            <h3>Aucune demande d'inscription</h3>
+            <p>Commencez par ajouter une nouvelle demande.</p>
+            <a class="btn btn-primary" href="/admissions/add">+ Nouvelle demande</a>
+        </div>
+        {% endif %}
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}
+{% if admissions %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('admissions-pagination'),
+    items: document.querySelectorAll('#admissions-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

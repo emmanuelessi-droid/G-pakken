@@ -6,9 +6,47 @@
     </div>
 </div>
 <nav class="nav-links">
+{% if user.role == 'parent' %}
+    <div class="nav-section-label">Mon espace</div>
+    <a class="nav-item {% if request.path == '/parents-space' %}active{% endif %}" href="/parents-space">
+        <i data-lucide="user" width="18" height="18"></i>Espace parents
+    </a>
+    <a class="nav-item {% if request.path == '/parents-space/messages' %}active{% endif %}" href="/parents-space/messages">
+        <i data-lucide="mail" width="18" height="18"></i>Messagerie
+        {% if unread_messages and unread_messages > 0 %}<span class="nav-badge" style="background:#16a34a">{{ unread_messages }}</span>{% endif %}
+    </a>
+    <a class="nav-item {% if request.path == '/parents-space/appointments' %}active{% endif %}" href="/parents-space/appointments">
+        <i data-lucide="calendar" width="18" height="18"></i>Rendez-vous
+        {% if unread_appointments and unread_appointments > 0 %}<span class="nav-badge" style="background:#e65100">{{ unread_appointments }}</span>{% endif %}
+    </a>
+    <a class="nav-item {% if request.path.startswith('/paiements') %}active{% endif %}" href="/paiements">
+        <i data-lucide="credit-card" width="18" height="18"></i>Paiements en ligne
+    </a>
+    <a class="nav-item" href="/logout">
+        <i data-lucide="log-out" width="18" height="18"></i>Deconnexion
+    </a>
+{% elif user.role == 'staff' %}
+    <div class="nav-section-label">Mon espace</div>
+    <a class="nav-item {% if request.path == '/staff-space' %}active{% endif %}" href="/staff-space">
+        <i data-lucide="briefcase" width="18" height="18"></i>Espace personnel
+    </a>
+    <a class="nav-item {% if request.path == '/staff-space/messages' %}active{% endif %}" href="/staff-space/messages">
+        <i data-lucide="mail" width="18" height="18"></i>Messagerie
+        {% if unread_messages and unread_messages > 0 %}<span class="nav-badge" style="background:#16a34a">{{ unread_messages }}</span>{% endif %}
+    </a>
+    <a class="nav-item" href="/logout">
+        <i data-lucide="log-out" width="18" height="18"></i>Deconnexion
+    </a>
+{% else %}
+    <div class="nav-section-label">Navigation</div>
     <a class="nav-item {% if request.path == '/dashboard' %}active{% endif %}" href="/dashboard">
         <i data-lucide="layout-dashboard" width="18" height="18"></i>Tableau de bord
     </a>
+    <a class="nav-item {% if request.path == '/staff-space' %}active{% endif %}" href="/staff-space">
+        <i data-lucide="briefcase" width="18" height="18"></i>Espace personnel
+    </a>
+
+    <div class="nav-section-label">Gestion</div>
     <a class="nav-item {% if request.path == '/admissions' %}active{% endif %}" href="/admissions">
         <i data-lucide="user-plus" width="18" height="18"></i>Inscriptions
     </a>
@@ -24,27 +62,51 @@
     </a>
     {% endif %}
 
-    {# Personnel dropdown #}
-    <div class="nav-group">
-        <a class="nav-item" href="/staff"><i data-lucide="briefcase" width="18" height="18"></i>Personnel<i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i></a>
+    <div class="nav-section-label">Ressources humaines</div>
+    <div class="nav-group {% if request.path.startswith('/staff') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="briefcase" width="18" height="18"></i>Personnel
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
         <div class="nav-submenu">
             <a class="nav-item {% if request.path == '/staff' %}active{% endif %}" href="/staff"><i data-lucide="users" width="15" height="15"></i>Liste du personnel</a>
             <a class="nav-item {% if request.path == '/staff/evaluations' %}active{% endif %}" href="/staff/evaluations"><i data-lucide="clipboard-check" width="15" height="15"></i>Evaluations</a>
             <a class="nav-item {% if request.path == '/staff/pointage' %}active{% endif %}" href="/staff/pointage"><i data-lucide="clock" width="15" height="15"></i>Feuille de pointage</a>
-            <a class="nav-item {% if request.path == '/staff/permissions' %}active{% endif %}" href="/staff/permissions"><i data-lucide="shield-check" width="15" height="15"></i>Permissions</a>
+            <a class="nav-item {% if request.path.startswith('/biometrie') %}active{% endif %}" href="/biometrie"><i data-lucide="fingerprint" width="15" height="15"></i>Pointage biométrique</a>
+            <a class="nav-item {% if request.path == '/staff/permissions' %}active{% endif %}" href="/staff/permissions"><i data-lucide="shield-check" width="15" height="15"></i>Gestion absences</a>
+            <a class="nav-item {% if request.path.startswith('/staff/bilan-hebdo') %}active{% endif %}" href="/staff/bilan-hebdo"><i data-lucide="clipboard-list" width="15" height="15"></i>Bilans hebdo</a>
         </div>
     </div>
 
+    <div class="nav-section-label">Services</div>
     <a class="nav-item {% if request.path == '/library' %}active{% endif %}" href="/library">
         <i data-lucide="library" width="18" height="18"></i>Bibliotheque
     </a>
+    <a class="nav-item {% if request.path == '/stock' %}active{% endif %}" href="/stock">
+        <i data-lucide="package" width="18" height="18"></i>Stock
+    </a>
+    <div class="nav-group {% if request.path.startswith('/vehicles') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="truck" width="18" height="18"></i>Vehicules
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
+        <div class="nav-submenu">
+            <a class="nav-item {% if request.path == '/vehicles' %}active{% endif %}" href="/vehicles"><i data-lucide="list" width="15" height="15"></i>Liste des vehicules</a>
+            <a class="nav-item {% if request.path == '/vehicles/dashboard' %}active{% endif %}" href="/vehicles/dashboard"><i data-lucide="bar-chart-3" width="15" height="15"></i>Depenses</a>
+        </div>
+    </div>
 
-    {# Comptabilite dropdown #}
-    <div class="nav-group">
-        <a class="nav-item" href="/accounting"><i data-lucide="landmark" width="18" height="18"></i>Comptabilite<i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i></a>
+    <div class="nav-group {% if request.path.startswith('/accounting') or request.path.startswith('/billing') or request.path.startswith('/payroll') or request.path.startswith('/paiements') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="landmark" width="18" height="18"></i>Comptabilite
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
         <div class="nav-submenu">
             <a class="nav-item {% if request.path == '/accounting' %}active{% endif %}" href="/accounting"><i data-lucide="bar-chart-3" width="15" height="15"></i>Tableau de bord</a>
             <a class="nav-item {% if request.path == '/billing' %}active{% endif %}" href="/billing"><i data-lucide="credit-card" width="15" height="15"></i>Facturation</a>
+            <a class="nav-item {% if request.path == '/paiements' %}active{% endif %}" href="/paiements"><i data-lucide="globe" width="15" height="15"></i>Paiements en ligne</a>
+            <a class="nav-item {% if request.path == '/paiements/transactions' %}active{% endif %}" href="/paiements/transactions"><i data-lucide="list" width="15" height="15"></i>Transactions</a>
+            <a class="nav-item {% if request.path == '/paiements/requetes' %}active{% endif %}" href="/paiements/requetes"><i data-lucide="inbox" width="15" height="15"></i>Demandes</a>
             <a class="nav-item {% if request.path == '/payroll' %}active{% endif %}" href="/payroll"><i data-lucide="wallet" width="15" height="15"></i>Paie</a>
         </div>
     </div>
@@ -55,13 +117,25 @@
     <a class="nav-item {% if request.path == '/communications' %}active{% endif %}" href="/communications">
         <i data-lucide="message-square" width="18" height="18"></i>Communications
     </a>
+    <a class="nav-item {% if request.path == '/messaging' or request.path.startswith('/messaging/staff') %}active{% endif %}" href="/messaging">
+        <i data-lucide="mail" width="18" height="18"></i>Messagerie
+        {% if unread_messages and unread_messages > 0 %}<span class="nav-badge" style="background:#16a34a">{{ unread_messages }}</span>{% endif %}
+        {% if unread_staff_messages and unread_staff_messages > 0 %}<span class="nav-badge" style="background:#7c3aed">{{ unread_staff_messages }}</span>{% endif %}
+    </a>
+    <a class="nav-item {% if request.path == '/appointments' %}active{% endif %}" href="/appointments">
+        <i data-lucide="calendar" width="18" height="18"></i>Rendez-vous
+        {% if unread_appointments and unread_appointments > 0 %}<span class="nav-badge" style="background:#e65100">{{ unread_appointments }}</span>{% endif %}
+    </a>
     <a class="nav-item {% if request.path == '/suggestions' %}active{% endif %}" href="/suggestions">
         <i data-lucide="lightbulb" width="18" height="18"></i>Suggestions
     </a>
 
-    {# Planning et activites dropdown #}
-    <div class="nav-group">
-        <a class="nav-item" href="/planning-activites"><i data-lucide="calendar" width="18" height="18"></i>Planning et activites<i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i></a>
+    <div class="nav-section-label">Planning</div>
+    <div class="nav-group {% if request.path.startswith('/planning') or request.path.startswith('/activities') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="calendar" width="18" height="18"></i>Planning & activites
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
         <div class="nav-submenu">
             <a class="nav-item {% if request.path == '/planning' %}active{% endif %}" href="/planning"><i data-lucide="calendar-days" width="15" height="15"></i>Planning</a>
             <a class="nav-item {% if request.path == '/activities' %}active{% endif %}" href="/activities"><i data-lucide="sparkles" width="15" height="15"></i>Activites</a>
@@ -72,29 +146,41 @@
         <i data-lucide="party-popper" width="18" height="18"></i>Pakken Event
     </a>
 
-    {# Pedagogie dropdown #}
-    <div class="nav-group">
-        <a class="nav-item" href="/pedagogie"><i data-lucide="book-open" width="18" height="18"></i>Pedagogie<i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i></a>
+    <div class="nav-section-label">Pedagogie</div>
+    <div class="nav-group {% if request.path.startswith('/pedagogie') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="book-open" width="18" height="18"></i>Pedagogie
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
         <div class="nav-submenu">
             <a class="nav-item {% if request.path == '/pedagogie/normale' %}active{% endif %}" href="/pedagogie/normale"><i data-lucide="book" width="15" height="15"></i>Enseignement normal</a>
             <a class="nav-item {% if request.path == '/pedagogie/specialisee' %}active{% endif %}" href="/pedagogie/specialisee"><i data-lucide="puzzle" width="15" height="15"></i>Enseignement specialise</a>
             <a class="nav-item {% if request.path == '/pedagogie/bilan' %}active{% endif %}" href="/pedagogie/bilan"><i data-lucide="bar-chart-3" width="15" height="15"></i>Bilan des competences</a>
+            <a class="nav-item {% if request.path == '/pedagogie/notes' %}active{% endif %}" href="/pedagogie/notes"><i data-lucide="clipboard-list" width="15" height="15"></i>Notes</a>
             <a class="nav-item {% if request.path == '/pedagogie/exercices' %}active{% endif %}" href="/pedagogie/exercices"><i data-lucide="file-text" width="15" height="15"></i>Espace exercices</a>
             <a class="nav-item {% if request.path == '/pedagogie/procedures' %}active{% endif %}" href="/pedagogie/procedures"><i data-lucide="list-checks" width="15" height="15"></i>Procedures</a>
             <a class="nav-item {% if request.path == '/pedagogie/cantine' %}active{% endif %}" href="/pedagogie/cantine"><i data-lucide="utensils" width="15" height="15"></i>Cantine</a>
             <a class="nav-item {% if request.path == '/pedagogie/tarifs' %}active{% endif %}" href="/pedagogie/tarifs"><i data-lucide="banknote" width="15" height="15"></i>Tarifs</a>
             <a class="nav-item {% if request.path == '/pedagogie/dossiers' %}active{% endif %}" href="/pedagogie/dossiers"><i data-lucide="folder-open" width="15" height="15"></i>Documents d'inscription</a>
             <a class="nav-item {% if request.path == '/pedagogie/medical' %}active{% endif %}" href="/pedagogie/medical"><i data-lucide="heart-pulse" width="15" height="15"></i>Dossiers medicaux</a>
+            <a class="nav-item {% if request.path == '/pedagogie/cahier' %}active{% endif %}" href="/pedagogie/cahier"><i data-lucide="book-open" width="15" height="15"></i>Cahier numerique</a>
         </div>
     </div>
 
+    <div class="nav-section-label">Systeme</div>
+    <a class="nav-item {% if request.path.startswith('/users') %}active{% endif %}" href="/users">
+        <i data-lucide="users" width="18" height="18"></i>Utilisateurs
+    </a>
+    <a class="nav-item {% if request.path == '/manuel' %}active{% endif %}" href="/manuel">
+        <i data-lucide="book-open" width="18" height="18"></i>Manuel
+    </a>
     <a class="nav-item {% if request.path == '/settings' %}active{% endif %}" href="/settings">
         <i data-lucide="settings" width="18" height="18"></i>Parametres
     </a>
-    <a class="nav-item {% if request.path == '/parents-space' %}active{% endif %}" href="/parents-space">
-        <i data-lucide="user" width="18" height="18"></i>Espace parents
+    <a class="nav-item" href="/logout">
+        <i data-lucide="log-out" width="18" height="18"></i>Deconnexion
     </a>
-    <a class="nav-item" href="/logout"><i data-lucide="log-out" width="18" height="18"></i>Deconnexion</a>
+{% endif %}
 </nav>
 <div class="sidebar-note">
     <p>Annee scolaire {{ settings.school_year }}</p>

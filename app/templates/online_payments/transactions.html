@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Transactions{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="list" width="16" height="16"></i> Historique des transactions</span>
+        <a class="btn btn-sm btn-primary" href="/paiements/effectuer">
+            <i data-lucide="plus" width="14" height="14"></i> Nouveau
+        </a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="search-input" placeholder="Rechercher..." value="{{ search }}" autocomplete="off">
+                </div>
+                <select id="status-filter" style="padding:0.5rem 0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.82rem;font-family:inherit;background:var(--paper);outline:none">
+                    <option value="">Tous les statuts</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>En attente</option>
+                    <option value="processing" {% if status_filter == 'processing' %}selected{% endif %}>En cours</option>
+                    <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Complete</option>
+                    <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Echoue</option>
+                    <option value="refunded" {% if status_filter == 'refunded' %}selected{% endif %}>Rembourse</option>
+                </select>
+                <select id="method-filter" style="padding:0.5rem 0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.82rem;font-family:inherit;background:var(--paper);outline:none">
+                    <option value="">Tous les moyens</option>
+                    <option value="wave" {% if method_filter == 'wave' %}selected{% endif %}>Wave</option>
+                    <option value="orange_money" {% if method_filter == 'orange_money' %}selected{% endif %}>Orange Money</option>
+                    <option value="mtn_money" {% if method_filter == 'mtn_money' %}selected{% endif %}>MTN Mobile Money</option>
+                    <option value="card" {% if method_filter == 'card' %}selected{% endif %}>Carte</option>
+                    <option value="especes" {% if method_filter == 'especes' %}selected{% endif %}>Especes</option>
+                </select>
+            </div>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#tx-table', 'transactions.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if transactions %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="tx-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Reference <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Parent <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Eleve <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Type <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Methode <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Statut <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th style="width:120px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td><code style="font-size:0.72rem">{{ t.reference }}</code></td>
+                        <td><strong>{{ t.parent_name }}</strong></td>
+                        <td>{{ t.student_name }}</td>
+                        <td><span class="badge badge-active">{{ t.payment_type }}</span></td>
+                        <td><strong>{{ "{:,.0f}".format(t.amount) }} FCFA</strong></td>
+                        <td>
+                            {% set method_icons = {'wave':'zap', 'orange_money':'smartphone', 'mtn_money':'smartphone', 'card':'credit-card', 'especes':'wallet'} %}
+                            {% set method_labels = {'wave':'Wave', 'orange_money':'Orange Money', 'mtn_money':'MTN Mobile Money', 'card':'Carte', 'especes':'Especes'} %}
+                            <span style="display:flex;align-items:center;gap:4px;font-size:0.82rem">
+                                <i data-lucide="{{ method_icons.get(t.payment_method, 'credit-card') }}" width="14" height="14"></i>
+                                {{ method_labels.get(t.payment_method, t.payment_method) }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if t.status == 'completed' %}
+                            <span class="badge badge-active">Complete</span>
+                            {% elif t.status == 'pending' %}
+                            <span class="badge" style="background:#FFF7ED;color:#F57C00">En attente</span>
+                            {% elif t.status == 'processing' %}
+                            <span class="badge" style="background:#EEF2FF;color:#4F46E5">En cours</span>
+                            {% elif t.status == 'failed' %}
+                            <span class="badge" style="background:#FEF2F2;color:#DC2626">Echoue</span>
+                            {% elif t.status == 'refunded' %}
+                            <span class="badge" style="background:#F3F4F6;color:#6B7280">Rembourse</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ t.created_at[:10] }}</td>
+                        <td>
+                            <div class="action-cell" style="gap:4px">
+                                <a class="btn btn-xs" href="/paiements/recu/{{ t.id }}">Recu</a>
+                                <form method="POST" action="/paiements/transactions/{{ t.id }}/supprimer" style="display:inline" onsubmit="return confirm('Supprimer cette transaction ? Cette action est irreversible.')">
+                                    <button class="btn btn-xs" style="color:#DC2626" type="submit"><i data-lucide="trash-2" width="12" height="12"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="tx-pagination">
+            <span class="pagination-info">1-{{ [transactions|length, 10]|min }} sur {{ transactions|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="receipt" width="32" height="32"></i>
+            </div>
+            <h3>Aucune transaction</h3>
+            <p>Commencez par effectuer un paiement.</p>
+            <a class="btn btn-primary" href="/paiements/effectuer">Effectuer un paiement</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if transactions %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('tx-pagination'),
+    items: document.querySelectorAll('#tx-table tbody tr'),
+    perPage: 10,
+});
+
+document.getElementById('search-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        var params = new URLSearchParams(window.location.search);
+        params.set('search', this.value);
+        window.location.search = params.toString();
+    }
+});
+document.getElementById('status-filter').addEventListener('change', function() {
+    var params = new URLSearchParams(window.location.search);
+    if (this.value) params.set('status', this.value);
+    else params.delete('status');
+    window.location.search = params.toString();
+});
+document.getElementById('method-filter').addEventListener('change', function() {
+    var params = new URLSearchParams(window.location.search);
+    if (this.value) params.set('method', this.value);
+    else params.delete('method');
+    window.location.search = params.toString();
+});
+</script>
+{% endif %}
+{% endblock %}

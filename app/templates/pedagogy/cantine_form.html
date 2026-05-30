@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="utensils" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="/pedagogie/cantine">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" name="menu_date" required value="{{ menu.menu_date if menu else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Type de repas *</label>
+                    <select name="menu_type" required>
+                        <option value="">-- Selectionner --</option>
+                        <option value="petit_dejeuner" {% if menu and menu.menu_type == 'petit_dejeuner' %}selected{% endif %}>Petit-dejeuner</option>
+                        <option value="dejeuner" {% if menu and menu.menu_type == 'dejeuner' %}selected{% endif %}>Dejeuner</option>
+                        <option value="gouter" {% if menu and menu.menu_type == 'gouter' %}selected{% endif %}>Gouter</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Entree</label>
+                <input type="text" name="entree" placeholder="Ex: Salade de fruits" value="{{ menu.entree if menu else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Plat principal *</label>
+                <input type="text" name="plat_principal" required placeholder="Ex: Riz sauce tomate" value="{{ menu.plat_principal if menu else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Accompagnement</label>
+                <input type="text" name="accompagnement" placeholder="Ex: Haricots verts" value="{{ menu.accompagnement if menu else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Dessert</label>
+                <input type="text" name="dessert" placeholder="Ex: Yaourt" value="{{ menu.dessert if menu else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <input type="text" name="notes" placeholder="Ex: Menu vegetarien" value="{{ menu.notes if menu else '' }}">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/pedagogie/cantine">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

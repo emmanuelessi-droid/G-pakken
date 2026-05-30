@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Historique des pointages{% endblock %}
+{% block page_title %}Historique des pointages{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <a class="btn" href="/biometrie">
+        <i data-lucide="arrow-left" width="16" height="16"></i> Tableau de bord
+    </a>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="filter" width="16" height="16"></i> Filtres</span>
+        <span style="font-size:0.85rem;color:#64748b">{{ logs|length }} entrée(s)</span>
+    </div>
+    <div class="surface-body">
+        <form method="GET" action="/biometrie/historique" class="form form-inline">
+            <div class="form-group">
+                <label>Employé</label>
+                <select name="staff_id">
+                    <option value="">Tous</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}" {% if filter_staff_id|string == s.id|string %}selected{% endif %}>{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Du</label>
+                <input type="date" name="date_from" value="{{ date_from }}">
+            </div>
+            <div class="form-group">
+                <label>Au</label>
+                <input type="date" name="date_to" value="{{ date_to }}">
+            </div>
+            <div class="form-group">
+                <label>Type</label>
+                <select name="event_type">
+                    <option value="">Tous</option>
+                    <option value="check_in" {% if filter_event_type == 'check_in' %}selected{% endif %}>Arrivée</option>
+                    <option value="check_out" {% if filter_event_type == 'check_out' %}selected{% endif %}>Départ</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">Filtrer</button>
+            <a href="/biometrie/historique" class="btn btn-outline">Réinitialiser</a>
+        </form>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="list" width="16" height="16"></i> Historique des pointages</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if grouped %}
+        {% for day, day_logs in grouped.items() %}
+        <div style="{% if not loop.first %}border-top:1px solid var(--line-subtle){% endif %}">
+            <div style="padding:0.75rem 1.25rem;background:#f8fafc;font-size:0.82rem;font-weight:600;color:#334155;display:flex;align-items:center;gap:8px">
+                <i data-lucide="calendar" width="14" height="14"></i>
+                {{ day }}
+                <span style="font-weight:400;color:#94a3b8;font-size:0.75rem">{{ day_logs|length }} événement(s)</span>
+            </div>
+            <div style="padding:0 1.25rem">
+                {% for r in day_logs %}
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--line-subtle)">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <span style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;background:{% if r.event_type == 'check_in' %}#EFF6FF;color:#2563EB{% else %}#FFF7ED;color:#F57C00{% endif %}">
+                            {{ r.staff_name[:1] }}
+                        </span>
+                        <div>
+                            <strong style="font-size:0.85rem">{{ r.staff_name }}</strong>
+                            <span style="display:block;font-size:0.7rem;color:var(--muted)">
+                                <span class="badge badge-{{ 'present' if r.event_type == 'check_in' else 'mission' }}" style="font-size:0.65rem;padding:1px 6px">
+                                    {{ 'Arrivée' if r.event_type == 'check_in' else 'Départ' }}
+                                </span>
+                                {% if r.position %} · {{ r.position }}{% endif %}
+                                {% if r.device_name %} · {{ r.device_name }}{% endif %}
+                                <span style="text-transform:capitalize"> · {{ r.mode }}</span>
+                            </span>
+                        </div>
+                    </div>
+                    <span style="font-size:0.78rem;color:#64748b;font-weight:500;font-variant-numeric:tabular-nums">{{ r.event_time[11:19] }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="search" width="32" height="32"></i></div>
+            <h3>Aucun résultat</h3>
+            <p>Essayez de modifier vos filtres.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

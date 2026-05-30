@@ -1,38 +1,167 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Permissions | {{ settings.school_name }}</title><link rel="stylesheet" href="/static/style.css"><script src="https://unpkg.com/lucide@latest"></script></head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="shield-check" width="16" height="16"></i> Permissions du personnel</span></div>
-                <div class="surface-body">
-                    <table class="table">
-                        <thead><tr><th>Membre</th><th>Type</th><th>Debut</th><th>Fin</th><th>Raison</th><th>Statut</th></tr></thead>
-                        <tbody>
-                            {% for p in permissions %}
-                            <tr>
-                                <td><strong>{{ p.staff_name }}</strong></td>
-                                <td>{{ p.permission_type }}</td>
-                                <td>{{ p.start_date }}</td>
-                                <td>{{ p.end_date or '-' }}</td>
-                                <td>{{ p.reason or '-' }}</td>
-                                <td><span class="badge badge-{{ p.status }}">{{ p.status }}</span></td>
-                            </tr>
-                            {% else %}
-                            <tr><td colspan="6" class="empty">Aucune permission</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+{% extends "base.html" %}
+{% block title %}Permissions{% endblock %}
+{% block page_title %}Permissions du personnel{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="shield-check" width="16" height="16"></i> Permissions du personnel</span>
+        <button class="btn btn-sm btn-primary" onclick="document.getElementById('permission-form-modal').classList.add('show')">+ Ajouter</button>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#permissions-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
             </div>
-        </section>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#permissions-table', 'permissions.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if permissions %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="permissions-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Membre <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Type <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Periode <span class="sort-icon">&#8597;</span></th>
+                        <th>Motif</th>
+                        <th class="sortable">Statut <span class="sort-icon">&#8597;</span></th>
+                        <th style="width:160px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in permissions %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                <div class="avatar-sm" style="background:#FEF2F2;color:#DC2626;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600">{{ p.staff_name[:1] }}</div>
+                                <strong style="font-size:0.85rem">{{ p.staff_name }}</strong>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-active" style="font-size:0.7rem;text-transform:capitalize">{{ p.permission_type }}</span></td>
+                        <td style="font-size:0.82rem;color:var(--ink-light);white-space:nowrap">{{ p.start_date }}{% if p.end_date %} → {{ p.end_date }}{% endif %}</td>
+                        <td style="font-size:0.82rem;color:var(--ink-light);max-width:180px;overflow:hidden;text-overflow:ellipsis">{{ p.reason or '-' }}</td>
+                        <td><span class="badge badge-{{ p.status }}" style="font-size:0.68rem">{{ p.status }}</span></td>
+                        <td>
+                            <div class="action-cell" style="gap:3px">
+                                {% if p.status == 'pending' %}
+                                <form method="POST" action="/staff/permissions/approve/{{ p.id }}" style="display:inline">
+                                    <button class="btn btn-xs" style="background:#e8f5e9;color:#2e7d32;border-color:#c8e6c9" type="submit">Approuver</button>
+                                </form>
+                                <form method="POST" action="/staff/permissions/reject/{{ p.id }}" style="display:inline">
+                                    <button class="btn btn-xs" style="background:#ffebee;color:#c62828;border-color:#ffcdd2" type="submit">Refuser</button>
+                                </form>
+                                {% endif %}
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer la permission de {{ p.staff_name }} ?" data-modal-type="danger" data-modal-action="/staff/permissions/delete/{{ p.id }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="permissions-pagination">
+            <span class="pagination-info">1-{{ [permissions|length, 10]|min }} sur {{ permissions|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="shield-check" width="32" height="32"></i>
+            </div>
+            <h3>Aucune permission</h3>
+            <p>Commencez par ajouter la premiere permission.</p>
+            <button class="btn btn-primary" onclick="document.getElementById('permission-form-modal').classList.add('show')">Ajouter une permission</button>
+        </div>
+        {% endif %}
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+
+<div class="modal-overlay" id="permission-form-modal" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h3><i data-lucide="shield-plus" width="16" height="16"></i> Nouvelle permission</h3>
+            <button class="modal-close" onclick="document.getElementById('permission-form-modal').classList.remove('show')">&times;</button>
+        </div>
+        <form method="POST" action="/staff/permissions" class="modal-body">
+            <div class="form-group">
+                <label>Membre du personnel</label>
+                <select name="staff_id" required>
+                    <option value="">Selectionner...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group floating-group">
+                <select name="permission_type" required>
+                    <option value="" selected disabled></option>
+                    <option value="conge">Conge</option>
+                    <option value="absence">Absence</option>
+                    <option value="mission">Mission</option>
+                    <option value="maladie">Maladie</option>
+                    <option value="personnel">Personnel</option>
+                    <option value="autre">Autre</option>
+                </select>
+                <label>Type de permission</label>
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                <div class="form-group floating-group">
+                    <input type="date" name="start_date" required>
+                    <label>Date debut</label>
+                </div>
+                <div class="form-group floating-group">
+                    <input type="date" name="end_date">
+                    <label>Date fin</label>
+                </div>
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                <div class="form-group floating-group">
+                    <input type="time" name="start_time">
+                    <label>Heure debut</label>
+                </div>
+                <div class="form-group floating-group">
+                    <input type="time" name="end_time">
+                    <label>Heure fin</label>
+                </div>
+            </div>
+            <div class="form-group floating-group">
+                <textarea name="reason" rows="3" placeholder=" "></textarea>
+                <label>Motif</label>
+            </div>
+            <div class="form-group floating-group">
+                <select name="status">
+                    <option value="pending">En attente</option>
+                    <option value="approved">Approuve</option>
+                    <option value="rejected">Rejete</option>
+                </select>
+                <label>Statut</label>
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <button class="btn" type="button" onclick="document.getElementById('permission-form-modal').classList.remove('show')">Annuler</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if permissions %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('permissions-pagination'),
+    items: document.querySelectorAll('#permissions-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

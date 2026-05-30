@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Profil eleve{% endblock %}
+{% block page_title %}Profil eleve{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:900px">
+    <div class="surface-head">
+        <span><i data-lucide="graduation-cap" width="16" height="16"></i> Profil eleve</span>
+        <div style="display:flex;gap:8px">
+            {% if user.role == 'parent' %}
+            <a class="btn btn-sm" href="/parents-space">Retour</a>
+            {% else %}
+            <a class="btn btn-sm" href="/students/edit/{{ student.id }}">Modifier</a>
+            <a class="btn btn-sm" href="/students">Retour</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:20px;align-items:center;padding-bottom:20px;border-bottom:1px solid var(--border);margin-bottom:20px">
+            {% if student.photo_url %}
+            <img src="{{ student.photo_url }}" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover">
+            {% else %}
+            <div style="width:80px;height:80px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700">{{ student.full_name[:2]|upper }}</div>
+            {% endif %}
+            <div>
+                <h2 style="margin:0;font-size:1.4rem">{{ student.full_name }}</h2>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap">
+                    <span class="badge badge-active">{{ student.class_name }}</span>
+                    {% if student.matricule %}<code style="font-size:0.8rem;color:var(--text-secondary)">{{ student.matricule }}</code>{% endif %}
+                    {% if student.birth_date %}<span style="font-size:0.85rem;color:var(--text-secondary)">Ne(e) le {{ student.birth_date }}</span>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:24px;display:grid;grid-template-columns:1fr 1fr;gap:20px">
+            <div>
+                <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Parent / Tuteur</h4>
+                <table style="width:100%;font-size:0.88rem">
+                    {% if student.parent_name %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Nom</td><td><strong>{{ student.parent_name }}</strong></td></tr>{% endif %}
+                    {% if student.parent_phone %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Telephone</td><td><strong>{{ student.parent_phone }}</strong></td></tr>{% endif %}
+                    {% if student.parent_email %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Email</td><td><strong>{{ student.parent_email }}</strong></td></tr>{% endif %}
+                    {% if student.parent_address %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Adresse</td><td><strong>{{ student.parent_address }}</strong></td></tr>{% endif %}
+                </table>
+            </div>
+            <div>
+                <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Dossier medical</h4>
+                {% if medical %}
+                <table style="width:100%;font-size:0.88rem">
+                    {% if medical.blood_type %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Groupe sanguin</td><td><strong>{{ medical.blood_type }}</strong></td></tr>{% endif %}
+                    {% if medical.weight_kg %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Poids</td><td><strong>{{ medical.weight_kg }} kg</strong></td></tr>{% endif %}
+                    {% if medical.height_cm %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Taille</td><td><strong>{{ medical.height_cm }} cm</strong></td></tr>{% endif %}
+                    {% if medical.allergies %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Allergies</td><td><strong>{{ medical.allergies }}</strong></td></tr>{% endif %}
+                    {% if medical.chronic_conditions %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Problemes de sante</td><td><strong>{{ medical.chronic_conditions }}</strong></td></tr>{% endif %}
+                    {% if medical.medications %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Medicaments</td><td><strong>{{ medical.medications }}</strong></td></tr>{% endif %}
+                    {% if medical.vaccinations %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Vaccinations</td><td><strong>{{ medical.vaccinations }}</strong></td></tr>{% endif %}
+                </table>
+                {% else %}
+                <p style="color:var(--text-secondary);font-size:0.85rem">Aucun dossier medical.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if medical and (medical.emergency_contact_name or medical.doctor_name) %}
+        <div class="grid-2" style="margin-bottom:24px;display:grid;grid-template-columns:1fr 1fr;gap:20px">
+            {% if medical.emergency_contact_name %}
+            <div>
+                <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Contact d'urgence</h4>
+                <table style="width:100%;font-size:0.88rem">
+                    <tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Nom</td><td><strong>{{ medical.emergency_contact_name }}</strong></td></tr>
+                    {% if medical.emergency_contact_phone %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Telephone</td><td><strong>{{ medical.emergency_contact_phone }}</strong></td></tr>{% endif %}
+                </table>
+            </div>
+            {% endif %}
+            {% if medical.doctor_name %}
+            <div>
+                <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Medecin traitant</h4>
+                <table style="width:100%;font-size:0.88rem">
+                    <tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Nom</td><td><strong>{{ medical.doctor_name }}</strong></td></tr>
+                    {% if medical.doctor_phone %}<tr><td style="padding:4px 12px 4px 0;color:var(--text-secondary);white-space:nowrap">Telephone</td><td><strong>{{ medical.doctor_phone }}</strong></td></tr>{% endif %}
+                </table>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Historique des paiements</h4>
+        {% if payments %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="payments-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th>Type</th>
+                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payments %}
+                    <tr>
+                        <td>{{ p.payment_date[:10] }}</td>
+                        <td><span class="badge badge-active">{{ p.payment_type }}</span></td>
+                        <td><strong>{{ p.amount }} FCFA</strong></td>
+                        <td>{{ p.description or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color:var(--text-secondary)">Aucun paiement enregistre pour cet eleve.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

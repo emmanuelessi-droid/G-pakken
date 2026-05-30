@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle evaluation{% endblock %}
+{% block page_title %}Fiche d'evaluation des competences du personnel{% endblock %}
+
+{% block content %}
+<form method="POST" id="evalForm">
+<div class="surface-card" style="max-width:960px;margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="clipboard-check" width="16" height="16"></i> Fiche d'evaluation des competences</span>
+        <a class="btn btn-sm" href="/staff/evaluations">Retour</a>
+    </div>
+    <div class="surface-body">
+        <div class="form-section-title">I. Informations generales</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Nom et Prenoms de l'enseignant(e) *</label>
+                <select name="staff_id" id="staff_id" required style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition);background:var(--white);color:var(--ink)">
+                    <option value="">-- Selectionner --</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}" data-position="{{ s.position }}">{{ s.full_name }} — {{ s.position }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Cycle</label>
+                <div style="display:flex;gap:1rem;padding-top:0.4rem">
+                    <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer">
+                        <input type="radio" name="cycle" value="Maternelle" onchange="toggleCycle()" checked> Maternelle
+                    </label>
+                    <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer">
+                        <input type="radio" name="cycle" value="Primaire" onchange="toggleCycle()"> Primaire
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Classe(s)</label>
+                <input type="text" name="classes" placeholder="Ex: CP1, CE1, CM1" style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition)">
+            </div>
+            <div class="form-group">
+                <label>Annee scolaire</label>
+                <input type="text" name="school_year" placeholder="Ex: 2025-2026" value="{{ settings.school_year if settings and settings.school_year else '2025-2026' }}" style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition)">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Evaluateur(trice)</label>
+                <input type="text" name="evaluator_name" value="{{ user.full_name }}" style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition)">
+            </div>
+            <div class="form-group">
+                <label>Fonction de l'evaluateur</label>
+                <input type="text" name="evaluator_function" placeholder="Ex: Directrice, Coordonnateur..." style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition)">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Date de l'evaluation *</label>
+                <input type="date" name="evaluation_date" required style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition)">
+            </div>
+            <div class="form-group"></div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="max-width:960px;margin-bottom:1.5rem">
+    <div class="surface-body">
+        <div class="form-section-title">II. Evaluation des competences</div>
+        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:1rem">1 = Insuffisant | 2 = A renforcer | 3 = Satisfaisant | 4 = Tres satisfaisant | 5 = Excellent</p>
+
+        {% set sections = {
+            'A': {'title': 'Competences pedagogiques et didactiques', 'criteria': [
+                ('maitrise_programmes', 'Maitrise des programmes officiels'),
+                ('preparation_lecons', 'Preparation et structuration des lecons'),
+                ('methodes_pedagogiques', 'Methodes pedagogiques adaptees a l\'age'),
+                ('differenciation', 'Differenciation pedagogique'),
+                ('evaluation_apprentissages', 'Evaluation des apprentissages'),
+            ]},
+            'B': {'title': 'Gestion de la classe et climat scolaire', 'criteria': [
+                ('organisation_discipline', 'Organisation et discipline de la classe'),
+                ('gestion_temps', 'Gestion du temps scolaire'),
+                ('climat_securisant', 'Climat securisant et bienveillant'),
+                ('prevention_conflits', 'Prevention et gestion des conflits'),
+                ('respect_regles', 'Respect des regles et valeurs educatives'),
+            ]},
+            'C': {'title': 'Competences relationnelles et ethiques', 'criteria': [
+                ('relation_eleves', 'Relation avec les eleves'),
+                ('communication_parents', 'Communication avec les parents'),
+                ('travail_equipe', 'Travail en equipe pedagogique'),
+                ('ethique_professionnelle', 'Respect de l\'ethique professionnelle'),
+                ('attitude_professionnelle', 'Attitude professionnelle generale'),
+            ]},
+        } %}
+
+        {% for sec_key, sec in sections.items() %}
+        <div class="form-section-title" style="font-size:0.9rem;margin-top:1.5rem">A. {{ sec.title }}</div>
+        <div class="table-wrap" style="margin-top:0.5rem">
+            <table class="table eval-criteria-table">
+                <thead>
+                    <tr>
+                        <th style="width:36%">Criteres evalues</th>
+                        <th style="width:auto;text-align:center">1</th>
+                        <th style="width:auto;text-align:center">2</th>
+                        <th style="width:auto;text-align:center">3</th>
+                        <th style="width:auto;text-align:center">4</th>
+                        <th style="width:auto;text-align:center">5</th>
+                        <th>Observations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for key, label in sec.criteria %}
+                    <tr>
+                        <td><strong style="font-size:0.85rem">{{ label }}</strong></td>
+                        {% for i in range(1,6) %}
+                        <td style="text-align:center">
+                            <label class="eval-radio-label">
+                                <input type="radio" name="criteria_{{ key }}" value="{{ i }}" class="criteria-radio" onchange="updateScore()" {% if i == 3 %}checked{% endif %}>
+                                <span class="eval-radio-dot"></span>
+                            </label>
+                        </td>
+                        {% endfor %}
+                        <td>
+                            <input type="text" name="obs_{{ key }}" placeholder="Optionnel" style="width:100%;padding:0.35rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none;background:transparent">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+
+        <div class="form-section-title" style="font-size:0.9rem;margin-top:1.5rem" id="sectionDTitle">D. Competences specifiques — Maternelle</div>
+        <div class="table-wrap" id="sectionDTable" style="margin-top:0.5rem">
+            <table class="table eval-criteria-table">
+                <thead>
+                    <tr>
+                        <th style="width:36%">Criteres evalues</th>
+                        <th style="width:auto;text-align:center">1</th>
+                        <th style="width:auto;text-align:center">2</th>
+                        <th style="width:auto;text-align:center">3</th>
+                        <th style="width:auto;text-align:center">4</th>
+                        <th style="width:auto;text-align:center">5</th>
+                        <th>Observations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set maternelle = [
+                        ('connaissance_developpement', 'Connaissance du developpement de l\'enfant'),
+                        ('stimulation_langage', 'Stimulation du langage et de la motricite'),
+                        ('organisation_ludique', 'Organisation des activites ludiques'),
+                        ('hygiene_securite', 'Hygiene, securite et bien-etre'),
+                    ] %}
+                    {% for key, label in maternelle %}
+                    <tr>
+                        <td><strong style="font-size:0.85rem">{{ label }}</strong></td>
+                        {% for i in range(1,6) %}
+                        <td style="text-align:center">
+                            <label class="eval-radio-label">
+                                <input type="radio" name="criteria_{{ key }}" value="{{ i }}" class="criteria-radio" onchange="updateScore()" {% if i == 3 %}checked{% endif %}>
+                                <span class="eval-radio-dot"></span>
+                            </label>
+                        </td>
+                        {% endfor %}
+                        <td>
+                            <input type="text" name="obs_{{ key }}" placeholder="Optionnel" style="width:100%;padding:0.35rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none;background:transparent">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="form-section-title" style="font-size:0.9rem;margin-top:1.5rem" id="sectionETitle">E. Competences specifiques — Primaire</div>
+        <div class="table-wrap" id="sectionETable" style="margin-top:0.5rem">
+            <table class="table eval-criteria-table">
+                <thead>
+                    <tr>
+                        <th style="width:36%">Criteres evalues</th>
+                        <th style="width:auto;text-align:center">1</th>
+                        <th style="width:auto;text-align:center">2</th>
+                        <th style="width:auto;text-align:center">3</th>
+                        <th style="width:auto;text-align:center">4</th>
+                        <th style="width:auto;text-align:center">5</th>
+                        <th>Observations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set primaire = [
+                        ('enseignement_lecture', 'Enseignement de la lecture/ecriture'),
+                        ('enseignement_mathematiques', 'Enseignement des mathematiques'),
+                        ('suivi_progres', 'Suivi des progres individuels'),
+                        ('preparation_evaluations', 'Preparation aux evaluations officielles'),
+                    ] %}
+                    {% for key, label in primaire %}
+                    <tr>
+                        <td><strong style="font-size:0.85rem">{{ label }}</strong></td>
+                        {% for i in range(1,6) %}
+                        <td style="text-align:center">
+                            <label class="eval-radio-label">
+                                <input type="radio" name="criteria_{{ key }}" value="{{ i }}" class="criteria-radio" onchange="updateScore()" {% if i == 3 %}checked{% endif %}>
+                                <span class="eval-radio-dot"></span>
+                            </label>
+                        </td>
+                        {% endfor %}
+                        <td>
+                            <input type="text" name="obs_{{ key }}" placeholder="Optionnel" style="width:100%;padding:0.35rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none;background:transparent">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="max-width:960px;margin-bottom:1.5rem">
+    <div class="surface-body">
+        <div class="score-summary" id="scoreSummary">
+            <div class="score-box">
+                <span class="score-label">Total</span>
+                <strong class="score-value" id="totalScore">0/0</strong>
+            </div>
+            <div class="score-box">
+                <span class="score-label">Moyenne</span>
+                <strong class="score-value" id="avgScore">0/5</strong>
+            </div>
+            <div class="score-box">
+                <span class="score-label">Niveau global</span>
+                <strong class="score-value" id="globalLevelLabel">—</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="max-width:960px;margin-bottom:1.5rem">
+    <div class="surface-body">
+        <div class="form-section-title">III. Appreciation globale</div>
+        <div style="margin-top:0.75rem">
+            <label style="font-weight:600;font-size:0.85rem;display:block;margin-bottom:0.4rem">Points forts de l'enseignant(e)</label>
+            <textarea name="strengths" rows="3" placeholder="Decrivez les points forts..." style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical;min-height:70px"></textarea>
+        </div>
+        <div style="margin-top:1rem">
+            <label style="font-weight:600;font-size:0.85rem;display:block;margin-bottom:0.4rem">Axes d'amelioration prioritaires</label>
+            <textarea name="improvements" rows="3" placeholder="Suggerez les axes de progres..." style="width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical;min-height:70px"></textarea>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="max-width:960px;margin-bottom:1.5rem">
+    <div class="surface-body">
+        <div class="form-section-title">IV. Plan de developpement professionnel</div>
+        <div class="table-wrap" style="margin-top:0.5rem">
+            <table class="table" id="devPlanTable">
+                <thead>
+                    <tr>
+                        <th style="width:30%">Axe d'amelioration</th>
+                        <th style="width:30%">Actions recommandees</th>
+                        <th style="width:20%">Responsable</th>
+                        <th style="width:20%">Echeance</th>
+                        <th style="width:40px"></th>
+                    </tr>
+                </thead>
+                <tbody id="devPlanBody">
+                    <tr class="dev-plan-row">
+                        <td><input type="text" name="dev_axe[]" placeholder="Axe..." style="width:100%;padding:0.4rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none"></td>
+                        <td><input type="text" name="dev_action[]" placeholder="Actions..." style="width:100%;padding:0.4rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none"></td>
+                        <td><input type="text" name="dev_responsable[]" placeholder="Responsable..." style="width:100%;padding:0.4rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none"></td>
+                        <td><input type="text" name="dev_echeance[]" placeholder="Echeance..." style="width:100%;padding:0.4rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none"></td>
+                        <td style="text-align:center"><button type="button" class="btn btn-xs btn-danger" onclick="this.closest('tr').remove()" style="padding:2px 6px;font-size:0.7rem">X</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="addDevPlanRow()" style="margin-top:0.5rem">+ Ajouter une ligne</button>
+    </div>
+</div>
+
+<div class="surface-card" style="max-width:960px;margin-bottom:1.5rem">
+    <div class="surface-body">
+        <div class="form-section-title">V. Avis final</div>
+
+        <div style="margin-top:0.75rem">
+            <label style="font-weight:600;font-size:0.85rem;display:block;margin-bottom:0.5rem">Niveau global de performance</label>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+                {% for val, color in [('Insuffisant','#ffebee;color:#c62828'),('Moyen','#fff3e0;color:#e65100'),('Bon','#e8f5e9;color:#2e7d32'),('Tres bon','#e3f2fd;color:#1565c0'),('Excellent','#f3e5f5;color:#7b1fa2')] %}
+                <label class="niveau-chip" style="display:flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;font-size:0.85rem;transition:var(--transition)" onclick="this.querySelector('input').checked=true;document.querySelectorAll('.niveau-chip').forEach(function(c){c.style.background='';c.style.borderColor='var(--line)'});this.style.background='{{ color.split(";")[0] }}';this.style.borderColor='{{ color.split(";")[1].split(":")[1] }}'">
+                    <input type="radio" name="niveau_global" value="{{ val }}" style="display:none">
+                    <span>{{ val }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="margin-top:1.25rem">
+            <label style="font-weight:600;font-size:0.85rem;display:block;margin-bottom:0.5rem">Recommandations</label>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+                {% set recs = [('confirmation', 'Confirmation dans le poste'), ('accompagnement', 'Accompagnement pedagogique'), ('formation', 'Formation ciblee')] %}
+                {% for val, label in recs %}
+                <label class="rec-chip" style="display:flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;font-size:0.85rem;transition:var(--transition)" onclick="var i=this.querySelector('input');i.checked=!i.checked;this.classList.toggle('active',i.checked)">
+                    <input type="checkbox" name="recommendations" value="{{ val }}" style="display:none">
+                    <span>{{ label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <div style="margin-top:0.75rem;display:flex;align-items:center;gap:0.5rem">
+                <label class="rec-chip" style="display:flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;font-size:0.85rem;transition:var(--transition)" onclick="var i=this.querySelector('input');i.checked=!i.checked;this.classList.toggle('active',i.checked);document.getElementById('autreRecInput').style.display=i.checked?'block':'none'">
+                    <input type="checkbox" name="recommendations" value="autre" style="display:none">
+                    <span>Autre</span>
+                </label>
+                <input type="text" name="recommandation_autre" id="autreRecInput" placeholder="Precisez..." style="display:none;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none;flex:1">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="max-width:960px;margin-bottom:1.5rem">
+    <div class="surface-body">
+        <div class="form-section-title">Signatures</div>
+        <div class="form-row" style="margin-top:0.75rem">
+            <div class="form-group">
+                <label style="font-weight:600;font-size:0.85rem;color:var(--ink-light)">Evaluateur(trice)</label>
+                <div style="margin-top:0.3rem"><strong style="font-size:0.9rem">{{ user.full_name }}</strong></div>
+                <input type="hidden" name="evaluator_signature" value="{{ user.full_name }}">
+                <div style="margin-top:0.5rem">
+                    <label style="font-size:0.8rem;color:var(--muted)">Date</label>
+                    <input type="date" name="evaluator_date" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none">
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="font-weight:600;font-size:0.85rem;color:var(--ink-light)">Enseignant(e)</label>
+                <div style="margin-top:0.3rem"><strong style="font-size:0.9rem" id="staffSignature">—</strong></div>
+                <input type="hidden" name="staff_signature" id="staffSignatureInput" value="">
+                <div style="margin-top:0.5rem">
+                    <label style="font-size:0.8rem;color:var(--muted)">Date</label>
+                    <input type="date" name="staff_date" style="width:100%;padding:0.5rem 0.7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.85rem;font-family:inherit;outline:none">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="display:flex;gap:0.85rem;justify-content:flex-end;max-width:960px;margin:0 auto 2rem">
+    <a class="btn" href="/staff/evaluations">Annuler</a>
+    <button class="btn btn-primary" type="submit">
+        <i data-lucide="save" width="16" height="16"></i>
+        Enregistrer l'evaluation
+    </button>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.surface-head { max-width:960px;margin:0 auto 1.5rem; }
+.eval-criteria-table th, .eval-criteria-table td { padding:0.5rem 0.4rem !important; font-size:0.82rem; vertical-align:middle; }
+.eval-radio-label { display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;cursor:pointer;position:relative; }
+.eval-radio-label input { position:absolute;opacity:0;width:0;height:0; }
+.eval-radio-dot { width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:inline-block;transition:all 0.15s; }
+.eval-radio-label input:checked + .eval-radio-dot { border-color:#E8600A;background:#E8600A;box-shadow:0 0 0 3px rgba(232,96,10,0.15); }
+.eval-radio-label input:checked + .eval-radio-dot::after { content:'';display:block;width:8px;height:8px;border-radius:50%;background:#fff;margin:4px auto; }
+.eval-radio-label:hover .eval-radio-dot { border-color:#E8600A; }
+.rec-chip.active, .niveau-chip.active { border-color:#E8600A !important; background:rgba(232,96,10,0.08) !important; }
+.score-summary { display:flex;gap:1.5rem;justify-content:center;padding:1rem 0; }
+.score-box { text-align:center;padding:0.75rem 1.5rem;background:var(--bg);border-radius:var(--radius-sm);min-width:120px; }
+.score-label { display:block;font-size:0.75rem;color:var(--muted);margin-bottom:0.25rem; }
+.score-value { display:block;font-size:1.2rem;color:var(--orange); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateScore() {
+    var radios = document.querySelectorAll('.criteria-radio:checked');
+    var total = 0, count = 0;
+    radios.forEach(function(r) { total += parseInt(r.value); count++; });
+    var avg = count > 0 ? (total / count) : 0;
+    document.getElementById('totalScore').textContent = total + '/' + count;
+    document.getElementById('avgScore').textContent = avg.toFixed(1) + '/5';
+    var label = '';
+    if (avg >= 4.5) label = 'Excellent';
+    else if (avg >= 3.5) label = 'Tres bon';
+    else if (avg >= 2.5) label = 'Bon';
+    else if (avg >= 1.5) label = 'Moyen';
+    else label = 'Insuffisant';
+    document.getElementById('globalLevelLabel').textContent = label;
+}
+
+function addDevPlanRow() {
+    var tbody = document.getElementById('devPlanBody');
+    var row = document.createElement('tr');
+    row.className = 'dev-plan-row';
+    row.innerHTML = `
+        <td><input type="text" name="dev_axe[]" placeholder="Axe..." style="width:100%;padding:0.4rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none"></td>
+        <td><input type="text" name="dev_action[]" placeholder="Actions..." style="width:100%;padding:0.4rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none"></td>
+        <td><input type="text" name="dev_responsable[]" placeholder="Responsable..." style="width:100%;padding:0.4rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none"></td>
+        <td><input type="text" name="dev_echeance[]" placeholder="Echeance..." style="width:100%;padding:0.4rem 0.5rem;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;font-family:inherit;outline:none"></td>
+        <td style="text-align:center"><button type="button" class="btn btn-xs btn-danger" onclick="this.closest('tr').remove()" style="padding:2px 6px;font-size:0.7rem">X</button></td>`;
+    tbody.appendChild(row);
+}
+
+function toggleCycle() {
+    var cycle = document.querySelector('input[name="cycle"]:checked');
+    var val = cycle ? cycle.value : 'Maternelle';
+    var d = document.getElementById('sectionDTable');
+    var e = document.getElementById('sectionETable');
+    var dt = document.getElementById('sectionDTitle');
+    var et = document.getElementById('sectionETitle');
+    if (val === 'Maternelle') {
+        d.style.display = ''; dt.style.display = '';
+        e.style.display = 'none'; et.style.display = 'none';
+    } else {
+        d.style.display = 'none'; dt.style.display = 'none';
+        e.style.display = ''; et.style.display = '';
+    }
+    updateScore();
+}
+
+document.getElementById('staff_id').addEventListener('change', function() {
+    var opt = this.options[this.selectedIndex];
+    document.getElementById('staffSignature').textContent = opt.selectedIndex > 0 ? opt.text.split(' — ')[0] : '—';
+    document.getElementById('staffSignatureInput').value = opt.selectedIndex > 0 ? opt.text.split(' — ')[0] : '';
+});
+
+toggleCycle();
+updateScore();
+</script>
+{% endblock %}

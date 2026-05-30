@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Cahier numerique{% endblock %}
+{% block page_title %}Cahier numerique{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="book-open" width="16" height="16"></i> Suivi des rapports</span>
+        <a class="btn btn-sm btn-primary" href="/pedagogie/cahier/add">+ Ajouter</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#cahier-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+                <div style="display:flex;gap:6px;margin-left:8px">
+                    <a class="btn btn-xs {% if not current_type %}btn-primary{% endif %}" href="/pedagogie/cahier">Tous</a>
+                    <a class="btn btn-xs {% if current_type == 'daily' %}btn-primary{% endif %}" href="/pedagogie/cahier?type=daily">Quotidien</a>
+                    <a class="btn btn-xs {% if current_type == 'weekly' %}btn-primary{% endif %}" href="/pedagogie/cahier?type=weekly">Hebdomadaire</a>
+                    <a class="btn btn-xs {% if current_type == 'monthly' %}btn-primary{% endif %}" href="/pedagogie/cahier?type=monthly">Mensuel</a>
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#cahier-table', 'cahier_numerique.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if items %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="cahier-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th>Type</th>
+                        <th class="sortable">Eleve <span class="sort-icon">&#8597;</span></th>
+                        <th>Details</th>
+                        <th>Media</th>
+                        <th style="width:120px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in items %}
+                    <tr>
+                        <td><strong>{% if r.report_type in ('weekly','monthly') %}{{ r.week_start or r.report_date }}{% if r.week_end %} → {{ r.week_end }}{% endif %}{% else %}{{ r.report_date }}{% endif %}</strong></td>
+                        <td>
+                            {% if r.report_type == 'monthly' %}
+                            <span class="badge" style="background:#e8eaf6;color:#283593">Mensuel</span>
+                            {% elif r.report_type == 'weekly' %}
+                            <span class="badge" style="background:#fff3e0;color:#e65100">Hebdo</span>
+                            {% else %}
+                            <span class="badge" style="background:#e0f2f1;color:#00695c">Quotidien</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                {% if r.student_photo %}
+                                <img src="{{ r.student_photo }}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">
+                                {% else %}
+                                <div class="avatar-sm" style="background:#FEF2F2;color:#DC2626;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:600">{{ r.student_name[:1] }}</div>
+                                {% endif %}
+                                <span style="font-size:0.85rem">{{ r.student_name }}</span>
+                            </div>
+                        </td>
+                        <td style="font-size:0.8rem;max-width:280px">
+                            {% if r.report_type in ('weekly','monthly') %}
+                                {% if r.teacher_name %}<span>Enseignant: <strong>{{ r.teacher_name }}</strong></span><br>{% endif %}
+                                {% if r.observations %}<span class="text-muted">{{ r.observations[:60] }}{% if r.observations|length > 60 %}...{% endif %}</span>{% endif %}
+                            {% else %}
+                                <span>
+                                    {% if r.presence %}<span class="badge" style="background:#e8f5e9;color:#2e7d32;font-size:0.6rem">Present</span>{% else %}<span class="badge" style="background:#ffebee;color:#c62828;font-size:0.6rem">Absent</span>{% endif %}
+                                    {% if r.humeur %} | Humeur: {{ r.humeur }}{% endif %}
+                                    {% if r.activites %} | {{ r.activites[:40] }}{% if r.activites|length > 40 %}...{% endif %}{% endif %}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r.photos %}
+                            {% set pfirst = r.photos.split('\n')[0] %}
+                            {% if pfirst.endswith(('.mp4','.avi','.mov','.mkv','.webm')) %}
+                            <video src="{{ pfirst }}" style="width:36px;height:36px;border-radius:4px;object-fit:cover;background:#000" muted></video>
+                            {% else %}
+                            <img src="{{ pfirst }}" alt="" style="width:36px;height:36px;border-radius:4px;object-fit:cover">
+                            {% endif %}
+                            {% if r.photos.split('\n')|length > 1 %}<span style="font-size:0.7rem;color:var(--text-secondary)">+{{ r.photos.split('\n')|length - 1 }}</span>{% endif %}
+                            {% else %}
+                            <span class="text-muted" style="font-size:0.75rem">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="/pedagogie/cahier/edit/{{ r.id }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer le rapport du {{ r.report_date }} pour {{ r.student_name }} ?" data-modal-type="danger" data-modal-action="/pedagogie/cahier/delete/{{ r.id }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination" id="cahier-pagination">
+            <span class="pagination-info">1-{{ [items|length, 10]|min }} sur {{ items|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="book-open" width="32" height="32"></i></div>
+            <h3>Aucun rapport</h3>
+            <p>Commencez par ajouter un rapport quotidien, hebdomadaire ou mensuel.</p>
+            <a class="btn btn-primary" href="/pedagogie/cahier/add">Ajouter un rapport</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if items %}
+<script>App.Pagination.init({container:document.getElementById('cahier-pagination'),items:document.querySelectorAll('#cahier-table tbody tr'),perPage:10});</script>
+{% endif %}
+{% endblock %}

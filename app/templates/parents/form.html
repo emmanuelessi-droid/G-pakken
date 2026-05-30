@@ -1,51 +1,81 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if parent %}Modifier{% else %}Ajouter{% endif %} un parent | {{ settings.school_name }}</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
-            <div class="surface-card" style="max-width:600px">
-                <div class="surface-head">
-                    <span><i data-lucide="users" width="16" height="16"></i> {% if parent %}Modifier{% else %}Ajouter{% endif %} un parent</span>
-                </div>
-                <div class="surface-body">
-                    <form method="POST" class="form">
-                        <div class="form-group">
-                            <label>Nom complet</label>
-                            <input type="text" name="full_name" value="{{ parent.full_name if parent else '' }}" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Telephone</label>
-                            <input type="text" name="phone" value="{{ parent.phone if parent else '' }}">
-                        </div>
-                        <div class="form-group">
-                            <label>Email</label>
-                            <input type="email" name="email" value="{{ parent.email if parent else '' }}">
-                        </div>
-                        <div class="form-group">
-                            <label>Adresse</label>
-                            <input type="text" name="address" value="{{ parent.address if parent else '' }}">
-                        </div>
-                        <div class="form-actions">
-                            <button class="btn btn-primary" type="submit">Enregistrer</button>
-                            <a class="btn" href="/parents">Annuler</a>
-                        </div>
-                    </form>
+{% extends "base.html" %}
+{% block title %}{% if parent %}Modifier{% else %}Ajouter{% endif %} un parent{% endblock %}
+{% block page_title %}{% if parent %}Modifier{% else %}Ajouter{% endif %} un parent{% endblock %}
+
+{% block content %}
+<div class="surface-card" style="max-width:640px">
+    <div class="surface-head">
+        <span><i data-lucide="users" width="16" height="16"></i> {% if parent %}Modifier{% else %}Ajouter{% endif %} un parent</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-section-title">Informations du parent</div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <input type="text" name="full_name" id="full_name" value="{{ parent.full_name if parent else '' }}" placeholder=" " required>
+                    <label for="full_name">Nom complet</label>
                 </div>
             </div>
-        </section>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="tel" name="phone" id="phone" value="{{ parent.phone if parent else '' }}" placeholder=" ">
+                        <label for="phone">Telephone</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="email" name="email" id="email" value="{{ parent.email if parent else '' }}" placeholder=" ">
+                        <label for="email">Email</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <input type="text" name="address" id="address" value="{{ parent.address if parent else '' }}" placeholder=" ">
+                    <label for="address">Adresse</label>
+                </div>
+            </div>
+            <div class="form-section-title">Compte de connexion</div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <input type="text" name="username" id="username" value="{{ linked_user.username if linked_user else '' }}" placeholder=" " required>
+                    <label for="username">Nom d'utilisateur</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="floating-group" style="position:relative">
+                    <input type="password" name="password" id="password" class="toggle-pw-input" placeholder=" " style="padding-right:2.5rem" {% if not parent or not linked_user %}required{% endif %}>
+                    <label for="password">{% if linked_user %}Nouveau mot de passe{% else %}Mot de passe{% endif %}</label>
+                    <button type="button" onclick="togglePasswordField(this)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:4px;color:var(--text-secondary);display:flex">
+                        <i data-lucide="eye" width="16" height="16"></i>
+                    </button>
+                </div>
+                {% if linked_user %}
+                <small style="margin-top:-8px;display:block;color:var(--text-secondary);font-size:0.8rem;">Laissez vide pour conserver le mot de passe actuel</small>
+                {% endif %}
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/parents">Annuler</a>
+            </div>
+        </form>
     </div>
 </div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}
+{% block scripts %}
+<script>
+function togglePasswordField(btn) {
+    var input = btn.parentNode.querySelector('.toggle-pw-input');
+    var icon = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+    } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+    }
+    lucide.createIcons();
+}
+</script>
+{% endblock %}

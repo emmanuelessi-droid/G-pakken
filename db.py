@@ -64,10 +64,12 @@ def init_db():
             username TEXT NOT NULL,
             full_name TEXT NOT NULL,
             password_hash TEXT NOT NULL,
-            role TEXT NOT NULL CHECK(role IN ('superadmin', 'admin', 'parent')),
+            role TEXT NOT NULL CHECK(role IN ('superadmin', 'admin', 'parent', 'staff')),
             linked_parent_id INTEGER,
+            linked_staff_id INTEGER,
             FOREIGN KEY(school_id) REFERENCES schools(id),
-            FOREIGN KEY(linked_parent_id) REFERENCES parents(id)
+            FOREIGN KEY(linked_parent_id) REFERENCES parents(id),
+            FOREIGN KEY(linked_staff_id) REFERENCES staff(id)
         );
 
         CREATE TABLE IF NOT EXISTS students (
@@ -76,7 +78,10 @@ def init_db():
             full_name TEXT NOT NULL,
             class_name TEXT NOT NULL,
             birth_date TEXT,
+            gender TEXT,
             parent_id INTEGER NOT NULL,
+            photo_url TEXT,
+            matricule TEXT,
             FOREIGN KEY(school_id) REFERENCES schools(id),
             FOREIGN KEY(parent_id) REFERENCES parents(id)
         );
@@ -89,6 +94,26 @@ def init_db():
             phone TEXT,
             email TEXT,
             photo_url TEXT,
+            last_name TEXT,
+            first_name TEXT,
+            birth_date TEXT,
+            address TEXT,
+            marital_status TEXT,
+            children_count INTEGER DEFAULT 0,
+            spouse_name TEXT,
+            social_security TEXT,
+            disability TEXT,
+            disability_details TEXT,
+            department TEXT,
+            qualification TEXT,
+            contract_type TEXT,
+            contract_details TEXT,
+            monthly_salary TEXT,
+            last_diploma TEXT,
+            emergency_name TEXT,
+            emergency_contact TEXT,
+            emergency_relationship TEXT,
+            matricule TEXT,
             FOREIGN KEY(school_id) REFERENCES schools(id)
         );
 
@@ -139,6 +164,7 @@ def init_db():
             end_date TEXT NOT NULL,
             price REAL NOT NULL DEFAULT 0,
             entries_remaining INTEGER,
+            photo_url TEXT,
             status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'expired', 'cancelled')),
             created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
             FOREIGN KEY(school_id) REFERENCES schools(id)
@@ -150,11 +176,66 @@ def init_db():
             student_name TEXT NOT NULL,
             class_name TEXT NOT NULL,
             birth_date TEXT,
-            parent_name TEXT NOT NULL,
-            parent_phone TEXT,
-            parent_email TEXT,
-            parent_address TEXT,
+            gender TEXT,
+            languages TEXT,
+            admission_date TEXT,
+            attendance_days TEXT,
+            father_name TEXT,
+            father_address TEXT,
+            father_email TEXT,
+            father_mobile TEXT,
+            father_phone TEXT,
+            father_job TEXT,
+            father_employer TEXT,
+            father_employer_phone TEXT,
+            father_spouse_name TEXT,
+            mother_married_name TEXT,
+            mother_firstname TEXT,
+            mother_maiden_name TEXT,
+            mother_address TEXT,
+            mother_mobile TEXT,
+            mother_phone TEXT,
+            mother_email TEXT,
+            mother_job TEXT,
+            mother_employer TEXT,
+            mother_employer_phone TEXT,
+            mother_spouse_name TEXT,
+            guardian_name TEXT,
+            guardian_address TEXT,
+            guardian_phone TEXT,
+            guardian_job TEXT,
+            guardian_mobile TEXT,
             previous_school TEXT,
+            lives_with TEXT,
+            authorized_persons TEXT,
+            emergency_contacts TEXT,
+            invoice_address TEXT,
+            medical_age TEXT,
+            medical_height TEXT,
+            medical_weight TEXT,
+            vaccines_obligatory TEXT,
+            vaccines_uptodate TEXT,
+            has_allergies TEXT,
+            allergies_details TEXT,
+            has_health_problems TEXT,
+            health_problems_details TEXT,
+            has_medications TEXT,
+            medications_details TEXT,
+            medications_side_effects TEXT,
+            has_medical_dispositions TEXT,
+            medical_dispositions_details TEXT,
+            eats_well TEXT,
+            preferred_foods TEXT,
+            other_health_issues TEXT,
+            doctor_name TEXT,
+            doctor_address TEXT,
+            doctor_phone TEXT,
+            consent_activities TEXT,
+            consent_photos TEXT,
+            consent_emergency TEXT,
+            consent_commitment TEXT,
+            signature_date TEXT,
+            signature TEXT,
             status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'approved', 'rejected')),
             documents TEXT,
             notes TEXT,
@@ -191,6 +272,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             school_id INTEGER NOT NULL DEFAULT 1,
             parent_name TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'suggestion' CHECK(category IN ('suggestion','reclamation','pas_content')),
             content TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'new',
             created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
@@ -205,6 +287,7 @@ def init_db():
             payment_type TEXT NOT NULL,
             amount INTEGER NOT NULL,
             description TEXT,
+            payment_method TEXT NOT NULL DEFAULT 'especes',
             payment_date TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
             FOREIGN KEY(school_id) REFERENCES schools(id)
         );
@@ -215,7 +298,9 @@ def init_db():
             title TEXT NOT NULL,
             author TEXT NOT NULL,
             isbn TEXT,
+            code TEXT,
             category TEXT,
+            book_group TEXT,
             total_copies INTEGER NOT NULL DEFAULT 1,
             available_copies INTEGER NOT NULL DEFAULT 1,
             image_url TEXT,
@@ -576,6 +661,248 @@ def init_db():
         pass
 
     try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS student_notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            student_id INTEGER NOT NULL,
+            student_name TEXT NOT NULL,
+            class_name TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            note REAL NOT NULL DEFAULT 0,
+            max_note REAL NOT NULL DEFAULT 20,
+            appreciation TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS daily_reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            student_id INTEGER NOT NULL,
+            student_name TEXT NOT NULL,
+            class_name TEXT NOT NULL,
+            report_type TEXT NOT NULL DEFAULT 'daily' CHECK(report_type IN ('daily','weekly','monthly')),
+            report_date TEXT NOT NULL,
+            heure_arrivee TEXT,
+            heure_depart TEXT,
+            presence INTEGER NOT NULL DEFAULT 1,
+            humeur TEXT,
+            activites TEXT,
+            comportement TEXT,
+            petit_dejeuner INTEGER,
+            dejeuner INTEGER,
+            gouter INTEGER,
+            quantite_mangee TEXT,
+            sieste INTEGER,
+            heure_sieste TEXT,
+            duree_sommeil TEXT,
+            temperature TEXT,
+            medicaments TEXT,
+            allergies TEXT,
+            incident TEXT,
+            blessure TEXT,
+            passage_toilettes TEXT,
+            changement_couche INTEGER,
+            communication_parents TEXT,
+            photos TEXT,
+            teacher_name TEXT,
+            week_start TEXT,
+            week_end TEXT,
+            weekly_data TEXT,
+            menu_week TEXT,
+            activities_week TEXT,
+            observations TEXT,
+            parent_message TEXT,
+            teacher_signature TEXT,
+            parent_signature TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            parent_id INTEGER NOT NULL,
+            student_name TEXT,
+            subject TEXT NOT NULL,
+            body TEXT NOT NULL,
+            sender_role TEXT NOT NULL CHECK(sender_role IN ('parent','admin')),
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(parent_id) REFERENCES parents(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS staff_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            staff_id INTEGER NOT NULL,
+            subject TEXT NOT NULL,
+            body TEXT NOT NULL,
+            sender_role TEXT NOT NULL CHECK(sender_role IN ('staff','admin')),
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(staff_id) REFERENCES staff(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS staff_weekly_bilans (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            staff_id INTEGER NOT NULL,
+            week_start TEXT NOT NULL,
+            week_end TEXT NOT NULL,
+            ponctualite TEXT,
+            absences TEXT,
+            tâches_realisees TEXT,
+            performances TEXT,
+            observations_direction TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(staff_id) REFERENCES staff(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            user_id INTEGER NOT NULL,
+            endpoint TEXT NOT NULL UNIQUE,
+            p256dh_key TEXT NOT NULL,
+            auth_key TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS appointments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            parent_id INTEGER NOT NULL,
+            student_name TEXT,
+            staff_id INTEGER,
+            appointment_date TEXT NOT NULL,
+            time_slot TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','confirmed','completed','cancelled')),
+            admin_notes TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(parent_id) REFERENCES parents(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS stock_products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            name TEXT NOT NULL,
+            description TEXT,
+            category TEXT,
+            quantity REAL NOT NULL DEFAULT 0,
+            alert_threshold REAL NOT NULL DEFAULT 5,
+            unit TEXT NOT NULL DEFAULT 'piece',
+            price REAL NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id)
+        )""")
+    except Exception:
+        pass
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS stock_movements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            product_id INTEGER NOT NULL,
+            movement_type TEXT NOT NULL CHECK(movement_type IN ('in', 'out')),
+            quantity REAL NOT NULL,
+            reference TEXT,
+            notes TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(product_id) REFERENCES stock_products(id)
+        )""")
+    except Exception:
+        pass
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS vehicles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            vehicle_number TEXT NOT NULL,
+            plate TEXT NOT NULL,
+            capacity INTEGER NOT NULL DEFAULT 1,
+            driver_name TEXT,
+            escort_name TEXT,
+            insurance_info TEXT,
+            status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'maintenance', 'out_of_service')),
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id)
+        )""")
+    except Exception:
+        pass
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS vehicle_fuel (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            vehicle_id INTEGER NOT NULL,
+            date TEXT NOT NULL,
+            liters REAL NOT NULL,
+            cost REAL NOT NULL,
+            notes TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(vehicle_id) REFERENCES vehicles(id)
+        )""")
+    except Exception:
+        pass
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS vehicle_maintenance (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            vehicle_id INTEGER NOT NULL,
+            maintenance_type TEXT NOT NULL CHECK(maintenance_type IN ('oil_change', 'repair', 'tires', 'insurance', 'other')),
+            date TEXT NOT NULL,
+            description TEXT,
+            cost REAL NOT NULL DEFAULT 0,
+            next_due TEXT,
+            notes TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(vehicle_id) REFERENCES vehicles(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
         cols = [r[1] for r in cur.execute("PRAGMA table_info(admission_dossiers)").fetchall()]
         if "student_name" in cols and "document_name" not in cols:
             cur.execute("DROP TABLE IF EXISTS admission_dossiers")
@@ -599,8 +926,18 @@ def init_db():
             cur.execute(f"ALTER TABLE staff_evaluations ADD COLUMN {col} TEXT")
         except Exception:
             pass
+    for col in ["cycle", "classes", "school_year", "evaluator_function", "niveau_global", "recommandation_autre", "evaluator_date", "staff_date", "observations_json", "plan_developpement"]:
+        try:
+            cur.execute(f"ALTER TABLE staff_evaluations ADD COLUMN {col} TEXT")
+        except Exception:
+            pass
 
-    for table in ["parents", "users", "students", "staff", "gallery", "space_bookings", "pool_subscriptions", "admissions", "planning", "activities", "payments", "books", "book_loans", "communications", "suggestions", "notifications", "payment_requests", "staff_pointage", "staff_permissions", "staff_evaluations", "payroll", "accounting_entries", "procedures", "cantine_menus", "school_tariffs", "admission_dossiers", "student_medical_dossiers", "medical_documents", "pedagogie_normal", "pedagogie_special", "bilans_competences", "exercices"]:
+    try:
+        cur.execute("ALTER TABLE stock_products ADD COLUMN price REAL NOT NULL DEFAULT 0")
+    except Exception:
+        pass
+
+    for table in ["parents", "users", "students", "staff", "gallery", "space_bookings", "pool_subscriptions", "admissions", "planning", "activities", "payments", "books", "book_loans", "communications", "suggestions", "notifications", "payment_requests", "staff_pointage", "staff_permissions", "staff_evaluations", "payroll", "accounting_entries", "procedures", "cantine_menus", "school_tariffs", "admission_dossiers", "student_medical_dossiers", "medical_documents", "pedagogie_normal", "pedagogie_special", "bilans_competences", "exercices", "student_notes",                     "daily_reports", "messages", "appointments", "push_subscriptions", "stock_products", "stock_movements", "vehicles", "vehicle_fuel", "vehicle_maintenance", "biometric_devices", "biometric_logs", "school_accreditations"]:
         try:
             cur.execute(f"ALTER TABLE {table} ADD COLUMN school_id INTEGER NOT NULL DEFAULT 1")
         except Exception:
@@ -619,12 +956,94 @@ def init_db():
         cur.execute("ALTER TABLE staff ADD COLUMN hire_date TEXT")
     except Exception:
         pass
+    for col in ['last_name','first_name','birth_date','address','marital_status','children_count','spouse_name','social_security','disability','disability_details','department','qualification','contract_type','contract_details','monthly_salary','last_diploma','emergency_name','emergency_contact','emergency_relationship','matricule']:
+        try:
+            cur.execute(f"ALTER TABLE staff ADD COLUMN {col} TEXT")
+        except Exception:
+            pass
+    try:
+        cur.execute("UPDATE staff SET children_count = CAST(children_count AS INTEGER) WHERE children_count IS NOT NULL")
+    except Exception:
+        pass
+    for col in ['performance_score']:
+        try:
+            cur.execute(f"ALTER TABLE staff_weekly_bilans ADD COLUMN {col} INTEGER")
+        except Exception:
+            pass
+    # Backfill staff matricule for existing records
+    schools = cur.execute("SELECT DISTINCT school_id FROM staff").fetchall()
+    for sch in schools:
+        sid = sch['school_id']
+        existing = cur.execute("SELECT matricule FROM staff WHERE school_id = ? AND matricule IS NOT NULL AND matricule != ''", (sid,)).fetchall()
+        max_seq = 0
+        for e in existing:
+            try:
+                n = int(e['matricule'].replace('MP', ''))
+                if n > max_seq:
+                    max_seq = n
+            except (ValueError, AttributeError):
+                pass
+        rows = cur.execute("SELECT id FROM staff WHERE school_id = ? AND (matricule IS NULL OR matricule = '') ORDER BY id", (sid,)).fetchall()
+        for idx, row in enumerate(rows, 1):
+            cur.execute("UPDATE staff SET matricule=? WHERE id=?", (f"MP{max_seq + idx}", row['id']))
     try:
         cur.execute("ALTER TABLE admissions ADD COLUMN photo_url TEXT")
     except Exception:
         pass
+    for col in ['gender','languages','admission_date','attendance_days','father_name','father_address','father_email','father_mobile','father_phone','father_job','father_employer','father_employer_phone','father_spouse_name','mother_married_name','mother_firstname','mother_maiden_name','mother_address','mother_mobile','mother_phone','mother_email','mother_job','mother_employer','mother_employer_phone','mother_spouse_name','guardian_name','guardian_address','guardian_phone','guardian_job','guardian_mobile','lives_with','authorized_persons','emergency_contacts','invoice_address','medical_age','medical_height','medical_weight','vaccines_obligatory','vaccines_uptodate','has_allergies','allergies_details','has_health_problems','health_problems_details','has_medications','medications_details','medications_side_effects','has_medical_dispositions','medical_dispositions_details','eats_well','preferred_foods','other_health_issues','doctor_name','doctor_address','doctor_phone','consent_activities','consent_photos','consent_emergency','consent_commitment','signature_date','signature']:
+        try:
+            cur.execute(f"ALTER TABLE admissions ADD COLUMN {col} TEXT")
+        except Exception:
+            pass
+    try:
+        cur.execute("ALTER TABLE students ADD COLUMN photo_url TEXT")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE students ADD COLUMN gender TEXT")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE students ADD COLUMN matricule TEXT")
+    except Exception:
+        pass
+    # Backfill matricule for existing students that don't have one
+    rows = cur.execute("SELECT id, school_id, class_name FROM students WHERE matricule IS NULL OR matricule = ''").fetchall()
+    for row in rows:
+        class_lower = row['class_name'].lower()
+        if 'creche' in class_lower or 'crèche' in class_lower or 'nursery' in class_lower:
+            prefix = 'D'
+        elif 'garderie' in class_lower or 'daycare' in class_lower:
+            continue
+        elif 'moyen' in class_lower or class_lower.startswith('ms'):
+            prefix = 'J'
+        elif 'grande' in class_lower or class_lower.startswith('gs'):
+            prefix = 'S'
+        else:
+            prefix = row['class_name'].upper()
+        year = '25'
+        pattern = f"MPK-{prefix}-{year}-%"
+        count = cur.execute(
+            "SELECT COUNT(*) FROM students WHERE school_id = ? AND matricule LIKE ?",
+            (row['school_id'], pattern),
+        ).fetchone()[0]
+        seq = count + 1
+        matricule = f"MPK-{prefix}-{year}-{seq:04d}"
+        cur.execute("UPDATE students SET matricule=? WHERE id=?", (matricule, row['id']))
     try:
         cur.execute("ALTER TABLE books ADD COLUMN image_url TEXT")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE books ADD COLUMN code TEXT")
+    except Exception:
+        pass
+    try:
+        cur.execute("UPDATE books SET code = 'LIV' || code WHERE code IS NOT NULL AND code != '' AND code NOT LIKE 'LIV%'")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE books ADD COLUMN book_group TEXT")
     except Exception:
         pass
     try:
@@ -636,11 +1055,37 @@ def init_db():
     except Exception:
         pass
     try:
+        cur.execute("ALTER TABLE appointments ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("ALTER TABLE bilans_competences ADD COLUMN comportement TEXT")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE bilans_competences ADD COLUMN evolution TEXT")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE bilans_competences ADD COLUMN niveaux_progression TEXT")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE bilans_competences ADD COLUMN student_id INTEGER")
+    except Exception:
+        pass
+
+    try:
         cur.execute("ALTER TABLE communications ADD COLUMN sent_email INTEGER NOT NULL DEFAULT 0")
     except Exception:
         pass
     try:
         cur.execute("ALTER TABLE communications ADD COLUMN sent_sms INTEGER NOT NULL DEFAULT 0")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE payments ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'especes'")
     except Exception:
         pass
     try:
@@ -651,6 +1096,29 @@ def init_db():
         cur.execute("ALTER TABLE payment_requests ADD COLUMN fedapay_status TEXT")
     except Exception:
         pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS online_transactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            parent_id INTEGER,
+            parent_name TEXT NOT NULL,
+            student_name TEXT NOT NULL,
+            payment_type TEXT NOT NULL,
+            amount INTEGER NOT NULL,
+            payment_method TEXT NOT NULL DEFAULT 'wave',
+            reference TEXT NOT NULL,
+            gateway_transaction_id TEXT,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'processing', 'completed', 'failed', 'refunded')),
+            paid_at TEXT,
+            notes TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(parent_id) REFERENCES parents(id)
+        )""")
+    except Exception:
+        pass
     try:
         cur.execute("ALTER TABLE book_loans ADD COLUMN request_status TEXT NOT NULL DEFAULT 'approved'")
     except Exception:
@@ -659,16 +1127,143 @@ def init_db():
         cur.execute("ALTER TABLE notifications ADD COLUMN type TEXT")
     except Exception:
         pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS biometric_devices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            name TEXT NOT NULL,
+            ip_address TEXT NOT NULL,
+            port INTEGER NOT NULL DEFAULT 80,
+            api_key TEXT,
+            device_model TEXT DEFAULT 'ZKTeco',
+            location TEXT,
+            status TEXT NOT NULL DEFAULT 'offline' CHECK(status IN ('online', 'offline', 'maintenance')),
+            last_ping TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS school_accreditations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            title TEXT NOT NULL,
+            doc_type TEXT NOT NULL CHECK(doc_type IN ('agrement', 'certificat', 'agrement_municipal', 'agrement_ministeriel', 'certificat_medical', 'certificat_securite', 'autre')),
+            issuing_authority TEXT,
+            reference_number TEXT,
+            issue_date TEXT,
+            expiry_date TEXT,
+            file_url TEXT,
+            description TEXT,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id)
+        )""")
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS biometric_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            school_id INTEGER NOT NULL DEFAULT 1,
+            staff_id INTEGER NOT NULL,
+            device_id INTEGER,
+            event_type TEXT NOT NULL CHECK(event_type IN ('check_in', 'check_out')),
+            mode TEXT NOT NULL DEFAULT 'fingerprint' CHECK(mode IN ('fingerprint', 'card', 'pin', 'face')),
+            event_time TEXT NOT NULL,
+            raw_data TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+            FOREIGN KEY(school_id) REFERENCES schools(id),
+            FOREIGN KEY(staff_id) REFERENCES staff(id),
+            FOREIGN KEY(device_id) REFERENCES biometric_devices(id)
+        )""")
+    except Exception:
+        pass
+    for col in ["driver_license", "driver_phone", "driver_id_card"]:
+        try:
+            cur.execute(f"ALTER TABLE vehicles ADD COLUMN {col} TEXT")
+        except Exception:
+            pass
+
     try:
         cols = [r[1] for r in cur.execute("PRAGMA table_info(users)").fetchall()]
         if "plain_password" in cols:
             cur.execute("ALTER TABLE users DROP COLUMN plain_password")
+        if "linked_staff_id" not in cols:
+            cur.execute("ALTER TABLE users ADD COLUMN linked_staff_id INTEGER REFERENCES staff(id)")
     except Exception:
         pass
 
+    # Recreate users table with updated CHECK constraint including 'staff'
+    try:
+        schema = cur.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+        if schema and "'staff'" not in schema[0]:
+            cur.executescript("""
+                CREATE TABLE users_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    school_id INTEGER NOT NULL DEFAULT 1,
+                    username TEXT NOT NULL,
+                    full_name TEXT NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    role TEXT NOT NULL CHECK(role IN ('superadmin', 'admin', 'parent', 'staff')),
+                    linked_parent_id INTEGER,
+                    linked_staff_id INTEGER,
+                    FOREIGN KEY(school_id) REFERENCES schools(id),
+                    FOREIGN KEY(linked_parent_id) REFERENCES parents(id),
+                    FOREIGN KEY(linked_staff_id) REFERENCES staff(id)
+                );
+            """)
+            old_cols = [r[1] for r in cur.execute("PRAGMA table_info(users)").fetchall()]
+            cols_str = ', '.join(old_cols)
+            cur.execute(f"INSERT INTO users_new ({cols_str}) SELECT {cols_str} FROM users")
+            cur.execute("DROP TABLE users")
+            cur.execute("ALTER TABLE users_new RENAME TO users")
+    except Exception:
+        pass
+
+    # Add category column to suggestions if missing
+    try:
+        cur.execute("ALTER TABLE suggestions ADD COLUMN category TEXT NOT NULL DEFAULT 'suggestion'")
+    except Exception:
+        pass
+
+    # Add reset_token and reset_expiry to users if missing
+    try:
+        cur.execute("ALTER TABLE users ADD COLUMN reset_token TEXT")
+    except Exception:
+        pass
+    try:
+        cur.execute("ALTER TABLE users ADD COLUMN reset_expiry TEXT")
+    except Exception:
+        pass
+
+    # Add report_type to daily_reports if missing
+    try:
+        cur.execute("ALTER TABLE daily_reports ADD COLUMN report_type TEXT NOT NULL DEFAULT 'daily'")
+    except Exception:
+        pass
+    # Add weekly/monthly report columns to daily_reports if missing
+    for col in ('teacher_name','week_start','week_end','weekly_data','menu_week','activities_week','observations','parent_message','teacher_signature','parent_signature'):
+        try:
+            cur.execute(f"ALTER TABLE daily_reports ADD COLUMN {col} TEXT")
+        except Exception:
+            pass
+
     conn.commit()
 
-    # Seed data
+    # Seed data (runs only once — first app start)
+    seeded = cur.execute("SELECT value FROM settings WHERE key = 'db_seeded' AND school_id = 1").fetchone()
+    if seeded:
+        conn.commit()
+        conn.close()
+        return
+
     if cur.execute("SELECT COUNT(*) FROM schools").fetchone()[0] == 0:
         cur.execute("INSERT INTO schools(name, code) VALUES (?, ?)", ("Maison Pakken", "MPK"))
         cur.execute("INSERT INTO schools(name, code) VALUES (?, ?)", ("Les Papillons", "PAP"))
@@ -709,12 +1304,12 @@ def init_db():
 
     if cur.execute("SELECT COUNT(*) FROM students").fetchone()[0] == 0:
         cur.executemany(
-            "INSERT INTO students(full_name, class_name, birth_date, parent_id) VALUES (?, ?, ?, ?)",
+            "INSERT INTO students(full_name, class_name, birth_date, parent_id, matricule) VALUES (?, ?, ?, ?, ?)",
             [
-                ("Noah Kouassi", "CP1", "2018-01-12", 1),
-                ("Lina Kouassi", "Moyenne Section", "2019-05-03", 1),
-                ("David Koffi", "CE1", "2017-09-22", 2),
-                ("Sarah Yao", "CM1", "2015-11-18", 3),
+                ("Noah Kouassi", "CP1", "2018-01-12", 1, "MPK-PS-2018-0001"),
+                ("Lina Kouassi", "Moyenne Section", "2019-05-03", 1, "MPK-PS-2019-0001"),
+                ("David Koffi", "CE1", "2017-09-22", 2, "MPK-PS-2017-0001"),
+                ("Sarah Yao", "CM1", "2015-11-18", 3, "MPK-PS-2015-0001"),
             ],
         )
 
@@ -784,5 +1379,6 @@ def init_db():
             ],
         )
 
+    cur.execute("INSERT OR IGNORE INTO settings(school_id, key, value) VALUES (1, 'db_seeded', '1')")
     conn.commit()
     conn.close()

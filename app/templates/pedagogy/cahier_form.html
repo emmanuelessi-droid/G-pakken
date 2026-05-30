@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+{% block title %}{% if report %}Modifier{% else %}Ajouter{% endif %} un rapport{% endblock %}
+{% block page_title %}{% if report %}Modifier{% else %}Ajouter{% endif %} un rapport{% endblock %}
+{% block content %}
+{% set is_weekly = report and report.report_type in ('weekly','monthly') %}
+{% if not report %}{% set is_weekly = False %}{% endif %}
+<div class="surface-card" style="max-width:900px">
+    <div class="surface-head">
+        <span><i data-lucide="book-open" width="16" height="16"></i> {% if report %}Modifier{% else %}Nouveau{% endif %} rapport</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" id="cahierForm" enctype="multipart/form-data">
+            {# --- Type selector --- #}
+            <div class="form-section-title">Type de rapport</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="report_type" id="reportType" required onchange="toggleReportType()">
+                            <option value="daily" {% if not report or report.report_type == 'daily' %}selected{% endif %}>Quotidien</option>
+                            <option value="weekly" {% if report and report.report_type == 'weekly' %}selected{% endif %}>Hebdomadaire</option>
+                            <option value="monthly" {% if report and report.report_type == 'monthly' %}selected{% endif %}>Mensuel</option>
+                        </select>
+                        <label>Type</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="student_id" required>
+                            <option value="" {% if not report %}selected{% endif %} disabled></option>
+                            {% for s in students %}
+                            <option value="{{ s.id }}" {% if report and report.student_id == s.id %}selected{% endif %}>{{ s.full_name }} ({{ s.class_name }})</option>
+                            {% endfor %}
+                        </select>
+                        <label>Eleve</label>
+                    </div>
+                </div>
+            </div>
+
+            {# =========== DAILY REPORT =========== #}
+            <div id="dailyFields" {% if is_weekly %}style="display:none"{% endif %}>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="date" name="report_date" value="{{ report.report_date if report else '' }}" required>
+                            <label>Date</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Presence & horaires</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="presence" value="1" {% if not report or report.presence %}checked{% endif %}>
+                            <span>Present</span>
+                        </label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="time" name="heure_arrivee" value="{{ report.heure_arrivee if report else '' }}">
+                        <label>Heure d'arrivee</label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="time" name="heure_depart" value="{{ report.heure_depart if report else '' }}">
+                        <label>Heure de depart</label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Humeur & comportement</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <select name="humeur">
+                                <option value="" {% if not report or not report.humeur %}selected{% endif %}></option>
+                                <option value="joyeux" {% if report and report.humeur == 'joyeux' %}selected{% endif %}>Joyeux</option>
+                                <option value="calme" {% if report and report.humeur == 'calme' %}selected{% endif %}>Calme</option>
+                                <option value="triste" {% if report and report.humeur == 'triste' %}selected{% endif %}>Triste</option>
+                                <option value="irritable" {% if report and report.humeur == 'irritable' %}selected{% endif %}>Irritable</option>
+                                <option value="fatigue" {% if report and report.humeur == 'fatigue' %}selected{% endif %}>Fatigue</option>
+                                <option value="malade" {% if report and report.humeur == 'malade' %}selected{% endif %}>Malade</option>
+                            </select>
+                            <label>Humeur</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <select name="comportement">
+                                <option value="" {% if not report or not report.comportement %}selected{% endif %}></option>
+                                <option value="exemplaire" {% if report and report.comportement == 'exemplaire' %}selected{% endif %}>Exemplaire</option>
+                                <option value="correct" {% if report and report.comportement == 'correct' %}selected{% endif %}>Correct</option>
+                                <option value="agite" {% if report and report.comportement == 'agite' %}selected{% endif %}>Agite</option>
+                                <option value="difficile" {% if report and report.comportement == 'difficile' %}selected{% endif %}>Difficile</option>
+                            </select>
+                            <label>Comportement</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <textarea name="activites" rows="2" placeholder=" ">{{ report.activites if report else '' }}</textarea>
+                        <label>Activites realisees</label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Alimentation</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="petit_dejeuner" value="1" {% if report and report.petit_dejeuner %}checked{% endif %}>
+                            <span>Petit dejeuner</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="dejeuner" value="1" {% if report and report.dejeuner %}checked{% endif %}>
+                            <span>Dejeuner</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="gouter" value="1" {% if report and report.gouter %}checked{% endif %}>
+                            <span>Gouter</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="quantite_mangee" value="{{ report.quantite_mangee if report else '' }}" placeholder=" ">
+                        <label>Quantite mangee (ex: 80%)</label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Sieste</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="sieste" value="1" {% if report and report.sieste %}checked{% endif %}>
+                            <span>Sieste</span>
+                        </label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="time" name="heure_sieste" value="{{ report.heure_sieste if report else '' }}">
+                        <label>Heure de sieste</label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="text" name="duree_sommeil" value="{{ report.duree_sommeil if report else '' }}" placeholder=" ">
+                        <label>Duree du sommeil</label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Sante</div>
+                <div class="form-row">
+                    <div class="form-group floating-group">
+                        <input type="text" name="temperature" value="{{ report.temperature if report else '' }}" placeholder=" ">
+                        <label>Temperature</label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="text" name="medicaments" value="{{ report.medicaments if report else '' }}" placeholder=" ">
+                        <label>Medicaments</label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="text" name="allergies" value="{{ report.allergies if report else '' }}" placeholder=" ">
+                        <label>Allergies</label>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group floating-group">
+                        <input type="text" name="incident" value="{{ report.incident if report else '' }}" placeholder=" ">
+                        <label>Incident</label>
+                    </div>
+                    <div class="form-group floating-group">
+                        <input type="text" name="blessure" value="{{ report.blessure if report else '' }}" placeholder=" ">
+                        <label>Blessure</label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Hygiene</div>
+                <div class="form-row">
+                    <div class="form-group floating-group">
+                        <input type="text" name="passage_toilettes" value="{{ report.passage_toilettes if report else '' }}" placeholder=" ">
+                        <label>Passage aux toilettes</label>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="changement_couche" value="1" {% if report and report.changement_couche %}checked{% endif %}>
+                            <span>Changement de couche</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Communication aux parents</div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <textarea name="communication_parents" rows="3" placeholder=" ">{{ report.communication_parents if report else '' }}</textarea>
+                        <label>Prevoir tenue de sport, reunion demain, vaccin a mettre a jour...</label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Photos & videos</div>
+                {% if report and report.photos %}
+                {% set existing_photos = report.photos.split('\n') %}
+                <div style="margin-bottom:12px">
+                    <label style="font-size:0.82rem;color:var(--text-secondary);display:block;margin-bottom:6px">Fichiers actuels:</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px">
+                        {% for p in existing_photos %}
+                        {% if p %}
+                        <div style="position:relative;width:80px;height:80px;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border)">
+                            {% if p.endswith(('.mp4','.avi','.mov','.mkv','.webm')) %}
+                            <video src="{{ p }}" style="width:100%;height:100%;object-fit:cover"></video>
+                            {% else %}
+                            <img src="{{ p }}" alt="" style="width:100%;height:100%;object-fit:cover">
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="keep_photos" value="{{ report.photos }}">
+                </div>
+                {% endif %}
+                <div class="form-group">
+                    <label>Ajouter des fichiers</label>
+                    <div class="file-drop">
+                        <div class="file-drop-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        </div>
+                        <div class="file-drop-text">Cliquez ou glissez des photos/videos</div>
+                        <div class="file-drop-hint">JPG, PNG, GIF, WEBP, MP4, AVI, MOV</div>
+                        <input type="file" name="photos" accept="image/*,video/*" multiple style="display:none">
+                    </div>
+                    <div class="file-preview-list"></div>
+                </div>
+            </div>
+
+            {# =========== WEEKLY / MONTHLY REPORT =========== #}
+            <div id="weeklyFields" {% if not is_weekly %}style="display:none"{% endif %}>
+                <div class="form-section-title">Informations de l'enfant</div>
+                <div class="form-row">
+                    <div class="form-group" style="flex:2">
+                        <div class="floating-group">
+                            <input type="text" id="studentNameDisplay" readonly style="background:var(--bg)" value="{% if report %}{{ report.student_name }}{% endif %}" placeholder=" ">
+                            <label>Nom et prenoms</label>
+                        </div>
+                    </div>
+                    <div class="form-group" style="flex:1">
+                        <div class="floating-group">
+                            <input type="text" id="studentClassDisplay" readonly style="background:var(--bg)" value="{% if report %}{{ report.class_name }}{% endif %}" placeholder=" ">
+                            <label>Classe / Section</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="teacher_name" value="{{ report.teacher_name if report else '' }}" placeholder=" ">
+                            <label>Maitresse / Educatrice</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="date" name="week_start" value="{{ report.week_start if report else '' }}">
+                            <label>Semaine du</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="date" name="week_end" value="{{ report.week_end if report else '' }}">
+                            <label>Semaine au</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section-title">1. Suivi Hebdomadaire</div>
+                {% set days = ['lundi','mardi','mercredi','jeudi','vendredi'] %}
+                {% set days_label = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi'] %}
+                <div style="overflow-x:auto;margin-bottom:20px">
+                    <table style="width:100%;border-collapse:collapse;font-size:0.82rem;min-width:600px">
+                        <thead>
+                            <tr style="background:var(--bg);border-bottom:2px solid var(--border)">
+                                <th style="padding:8px 10px;text-align:left;min-width:120px">Appreciation</th>
+                                <th style="padding:8px 10px;text-align:left;min-width:90px">Observation</th>
+                                {% for dl in days_label %}
+                                <th style="padding:8px 10px;text-align:center;width:70px">{{ dl }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set repas_opts = [('tout','Tout mange'),('presque_tout','Presque tout'),('un_peu','Un peu')] %}
+                            {% set sieste_opts = [('profonde','Profonde'),('un_peu','Un peu'),('pas_du_tout','Pas du tout')] %}
+                            {% set humeur_opts = [('joyeux','Joyeux(se)'),('calme','Calme'),('concentre','Concentre(e)'),('fatigue','Fatigue(e)')] %}
+                            {% for section, label, opts in [('repas','Repas',repas_opts),('sieste','Sieste',sieste_opts),('humeur','Humeur',humeur_opts)] %}
+                            {% for o_val, o_label in opts %}
+                            <tr style="border-bottom:1px solid var(--border)">
+                                <td style="padding:6px 10px;font-weight:500">{% if loop.first %}{{ label }}{% endif %}</td>
+                                <td style="padding:6px 10px">{{ o_label }}</td>
+                                {% for d in days %}
+                                <td style="padding:6px 10px;text-align:center">
+                                    <input type="radio" name="w_{{ section }}_{{ d }}" value="{{ o_val }}" style="width:16px;height:16px;cursor:pointer"
+                                    {% if weekly_data and weekly_data[section] and weekly_data[section][d] == o_val %}checked{% endif %}>
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="form-section-title">2. Menu de la Semaine</div>
+                <div style="overflow-x:auto;margin-bottom:20px">
+                    <table style="width:100%;border-collapse:collapse;font-size:0.82rem;min-width:400px">
+                        <thead>
+                            <tr style="background:var(--bg);border-bottom:2px solid var(--border)">
+                                <th style="padding:8px 10px;text-align:left">Jour</th>
+                                <th style="padding:8px 10px;text-align:left">Dejeuner</th>
+                                <th style="padding:8px 10px;text-align:left">Gouter</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in days %}
+                            <tr style="border-bottom:1px solid var(--border)">
+                                <td style="padding:6px 10px;font-weight:500;text-transform:capitalize">{{ d }}</td>
+                                <td style="padding:4px 10px">
+                                    <input type="text" name="menu_dejeuner_{{ d }}" value="{{ menu_week[d]['dejeuner'] if menu_week and menu_week[d] else '' }}" style="width:100%;border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-size:0.82rem">
+                                </td>
+                                <td style="padding:4px 10px">
+                                    <input type="text" name="menu_gouter_{{ d }}" value="{{ menu_week[d]['gouter'] if menu_week and menu_week[d] else '' }}" style="width:100%;border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-size:0.82rem">
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="form-section-title">3. Activites de la Semaine</div>
+                {% set activities = [('comptines','Comptines'),('coloriage','Coloriage'),('jeux_educatifs','Jeux educatifs'),('lecture','Lecture'),('motricite','Motricite'),('atelier_creatif','Atelier creatif')] %}
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:20px">
+                    {% for a_key, a_label in activities %}
+                    <label class="checkbox-label" style="padding:8px 10px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border)">
+                        <input type="checkbox" name="act_{{ a_key }}" value="1" {% if activities_week and activities_week.get(a_key) %}checked{% endif %}>
+                        <span>{{ a_label }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div class="form-section-title">4. Observations de la Semaine</div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <textarea name="observations" rows="4" placeholder=" ">{{ report.observations if report else '' }}</textarea>
+                        <label>Observations generales sur le comportement, l'evolution, etc.</label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">5. Message des Parents</div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <textarea name="parent_message" rows="3" placeholder=" ">{{ report.parent_message if report else '' }}</textarea>
+                        <label>Message destine a la maitresse / educatrice</label>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Signatures</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="teacher_signature" value="{{ report.teacher_signature if report else '' }}" placeholder=" ">
+                            <label>Signature maitresse / educatrice</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="floating-group">
+                            <input type="text" name="parent_signature" value="{{ report.parent_signature if report else '' }}" placeholder=" ">
+                            <label>Signature responsable</label>
+                        </div>
+                    </div>
+                </div>
+
+                {# Hidden report_date – use week_start as placeholder #}
+                <input type="hidden" name="report_date" value="{{ report.report_date if report else '' }}" id="weeklyReportDate">
+
+                <div class="form-section-title">Photos & videos</div>
+                {% if report and report.photos %}
+                {% set existing_photos = report.photos.split('\n') %}
+                <div style="margin-bottom:12px">
+                    <label style="font-size:0.82rem;color:var(--text-secondary);display:block;margin-bottom:6px">Fichiers actuels:</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px">
+                        {% for p in existing_photos %}
+                        {% if p %}
+                        <div style="position:relative;width:80px;height:80px;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border)">
+                            {% if p.endswith(('.mp4','.avi','.mov','.mkv','.webm')) %}
+                            <video src="{{ p }}" style="width:100%;height:100%;object-fit:cover"></video>
+                            {% else %}
+                            <img src="{{ p }}" alt="" style="width:100%;height:100%;object-fit:cover">
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    <input type="hidden" name="keep_photos" value="{{ report.photos }}">
+                </div>
+                {% endif %}
+                <div class="form-group">
+                    <label>Ajouter des fichiers</label>
+                    <div class="file-drop">
+                        <div class="file-drop-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        </div>
+                        <div class="file-drop-text">Cliquez ou glissez des photos/videos</div>
+                        <div class="file-drop-hint">JPG, PNG, GIF, WEBP, MP4, AVI, MOV</div>
+                        <input type="file" name="photos" accept="image/*,video/*" multiple style="display:none">
+                    </div>
+                    <div class="file-preview-list"></div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/pedagogie/cahier">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+var studentSelect = document.querySelector('[name="student_id"]');
+var studentNameDisplay = document.getElementById('studentNameDisplay');
+var studentClassDisplay = document.getElementById('studentClassDisplay');
+
+function updateStudentInfo(){
+    var opt = studentSelect.options[studentSelect.selectedIndex];
+    if (opt && opt.value) {
+        var text = opt.textContent || opt.innerText;
+        // format: "Full Name (Class)"
+        var m = text.match(/^(.+?)\s*\((.+?)\)\s*$/);
+        if (m) {
+            studentNameDisplay.value = m[1].trim();
+            studentClassDisplay.value = m[2].trim();
+        } else {
+            studentNameDisplay.value = text;
+            studentClassDisplay.value = '';
+        }
+    } else {
+        studentNameDisplay.value = '';
+        studentClassDisplay.value = '';
+    }
+}
+if (studentSelect) studentSelect.addEventListener('change', updateStudentInfo);
+
+function syncReportDate(){
+    var t = document.getElementById('reportType').value;
+    if (t !== 'daily') {
+        var ws = document.querySelector('[name="week_start"]');
+        var rd = document.querySelector('[name="report_date"]');
+        if (ws && ws.value) rd.value = ws.value;
+    }
+}
+
+document.addEventListener('change', function(e){
+    if (e.target && e.target.name === 'week_start') syncReportDate();
+});
+
+function toggleReportType(){
+    var t = document.getElementById('reportType').value;
+    document.getElementById('dailyFields').style.display = (t === 'daily') ? '' : 'none';
+    document.getElementById('weeklyFields').style.display = (t !== 'daily') ? '' : 'none';
+    updateStudentInfo();
+    if (t !== 'daily') syncReportDate();
+}
+{% if not report %}
+document.addEventListener('DOMContentLoaded', function(){
+    var t = document.getElementById('reportType');
+    if (t.value !== 'daily') toggleReportType();
+});
+{% endif %}
+</script>
+{% endblock %}

@@ -1,19 +1,7 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nouveau paiement | {{ settings.school_name }}</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body>
-<div class="app-shell">
-    <aside class="sidebar">{% include 'components/sidebar.html' %}</aside>
-    <div class="main-shell">
-        <header class="topbar">{% include 'components/topbar.html' %}</header>
-        <section class="content">
-            {% include 'components/flash.html' %}
+{% extends "base.html" %}
+{% block title %}Nouveau paiement{% endblock %}
+{% block page_title %}Nouveau paiement{% endblock %}
+{% block content %}
             <div class="surface-card" style="max-width:600px">
                 <div class="surface-head">
                     <span><i data-lucide="credit-card" width="16" height="16"></i> Nouveau paiement</span>
@@ -37,17 +25,25 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Type de paiement</label>
-                            <select name="payment_type">
-                                <option value="Scolarite">Scolarite</option>
-                                <option value="Inscription">Inscription</option>
-                                <option value="Cantine">Cantine</option>
-                                <option value="Transport">Transport</option>
-                                <option value="Activite">Activite</option>
-                                <option value="Bibliotheque">Bibliotheque</option>
-                                <option value="Autre">Autre</option>
-                            </select>
+                            <label>Type(s) de paiement</label>
+                            <div class="checkbox-group">
+                                <label class="checkbox-chip"><input type="checkbox" name="payment_type" value="Scolarite" onchange="toggleAutre()"> Scolarite</label>
+                                <label class="checkbox-chip"><input type="checkbox" name="payment_type" value="Cantine" onchange="toggleAutre()"> Cantine</label>
+                                <label class="checkbox-chip"><input type="checkbox" name="payment_type" value="Piscine" onchange="toggleAutre()"> Piscine</label>
+                                <label class="checkbox-chip"><input type="checkbox" name="payment_type" value="Transport" onchange="toggleAutre()"> Transport</label>
+                                <label class="checkbox-chip"><input type="checkbox" name="payment_type" value="Inscription" onchange="toggleAutre()"> Inscription</label>
+                                <label class="checkbox-chip" style="border-color:var(--orange);color:var(--orange)"><input type="checkbox" name="payment_type" value="__autre__" id="autre-checkbox" onchange="toggleAutre()"> Autre</label>
+                            </div>
+                            <input type="text" name="payment_type_autre" id="payment-type-autre" placeholder="Precisez le type..." style="display:none;margin-top:0.5rem;width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition)">
                         </div>
+                        <script>
+                        function toggleAutre() {
+                            var cb = document.getElementById('autre-checkbox');
+                            var input = document.getElementById('payment-type-autre');
+                            input.style.display = cb.checked ? 'block' : 'none';
+                            if (cb.checked) input.focus();
+                        }
+                        </script>
                         <div class="form-group">
                             <label>Montant (FCFA)</label>
                             <input type="number" name="amount" required>
@@ -63,9 +59,34 @@
                     </form>
                 </div>
             </div>
-        </section>
-    </div>
-</div>
-<script>lucide.createIcons();</script>
-</body>
-</html>
+<style>
+.checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.checkbox-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-light);
+    transition: var(--transition);
+    user-select: none;
+}
+.checkbox-chip:hover { border-color: var(--orange); color: var(--orange); }
+.checkbox-chip:has(input:checked) {
+    border-color: var(--orange);
+    background: var(--orange-soft);
+    color: var(--orange);
+    font-weight: 600;
+}
+.checkbox-chip input { display: none; }
+</style>
+{% endblock %}

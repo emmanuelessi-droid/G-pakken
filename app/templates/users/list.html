@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Utilisateurs{% endblock %}
+{% block page_title %}Utilisateurs{% endblock %}
+
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="users" width="16" height="16"></i> Comptes utilisateurs</span>
+        <a class="btn btn-sm btn-primary" href="/users/add">+ Nouveau compte</a>
+    </div>
+    <div class="surface-body">
+        {% if users %}
+        <div class="table-wrap">
+            <table class="table" id="users-table">
+                <thead>
+                    <tr>
+                        <th>Identifiant</th>
+                        <th>Nom complet</th>
+                        <th>Rôle</th>
+                        <th>Lie a</th>
+                        <th style="width:140px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td><code>{{ u.username }}</code></td>
+                        <td><strong>{{ u.full_name }}</strong></td>
+                        <td>
+                            {% if u.role == 'superadmin' %}
+                            <span class="badge" style="background:#fff3e0;color:#e65100">Superadmin</span>
+                            {% elif u.role == 'admin' %}
+                            <span class="badge badge-active">Admin</span>
+                            {% elif u.role == 'parent' %}
+                            <span class="badge" style="background:#e3f2fd;color:#1565c0">Parent</span>
+                            {% elif u.role == 'staff' %}
+                            <span class="badge" style="background:#f3e5f5;color:#7b1fa2">Personnel</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.parent_name %}
+                            <span style="font-size:0.85rem">{{ u.parent_name }}</span>
+                            {% elif u.staff_name %}
+                            <span style="font-size:0.85rem">{{ u.staff_name }}</span>
+                            {% else %}
+                            <span class="badge badge-inactive">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="/users/edit/{{ u.id }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer le compte" data-modal-message="Supprimer le compte {{ u.username }} ({{ u.full_name }}) ?" data-modal-type="danger" data-modal-action="/users/delete/{{ u.id }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="users" width="32" height="32"></i></div>
+            <h3>Aucun utilisateur</h3>
+            <p>Créez le premier compte utilisateur.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

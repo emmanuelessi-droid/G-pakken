@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Effectuer un paiement{% endblock %}
+{% block page_title %}Effectuer un paiement{% endblock %}
+{% block content %}
+<div class="grid-2">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="credit-card" width="16" height="16"></i> Nouveau paiement en ligne</span>
+        </div>
+        <div class="surface-body">
+            <form method="POST" class="form" id="paymentForm">
+                {% if user.role == 'parent' %}
+                <input type="hidden" name="parent_name" value="{{ user.full_name }}">
+                {% else %}
+                <div class="form-group">
+                    <label>Parent</label>
+                    <select name="parent_name" required>
+                        <option value="">Selectionnez un parent</option>
+                        {% for p in parents %}
+                        <option value="{{ p.full_name }}">{{ p.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label>Eleve</label>
+                    <select name="student_name" required>
+                        <option value="">Selectionnez un eleve</option>
+                        {% for s in students %}
+                        <option value="{{ s.full_name }}">{{ s.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Type de paiement</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-chip"><input type="radio" name="payment_type" value="Scolarite" checked onchange="toggleAutreOnline()"> Scolarite</label>
+                        <label class="checkbox-chip"><input type="radio" name="payment_type" value="Cantine" onchange="toggleAutreOnline()"> Cantine</label>
+                        <label class="checkbox-chip"><input type="radio" name="payment_type" value="Transport" onchange="toggleAutreOnline()"> Transport</label>
+                        <label class="checkbox-chip"><input type="radio" name="payment_type" value="Inscription" onchange="toggleAutreOnline()"> Inscription</label>
+                        <label class="checkbox-chip"><input type="radio" name="payment_type" value="Piscine" onchange="toggleAutreOnline()"> Piscine</label>
+                        <label class="checkbox-chip" style="border-color:var(--orange);color:var(--orange)"><input type="radio" name="payment_type" value="__autre__" id="autre-radio-online" onchange="toggleAutreOnline()"> Autre</label>
+                    </div>
+                    <input type="text" name="payment_type" id="payment-type-autre-input" placeholder="Precisez le type..." style="display:none;margin-top:0.5rem;width:100%;padding:0.7rem 0.9rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;transition:var(--transition)">
+                </div>
+
+                <div class="form-group">
+                    <label>Montant (FCFA)</label>
+                    <input type="number" name="amount" min="1" required placeholder="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Moyen de paiement</label>
+                    <select name="payment_method" required>
+                        <option value="wave">Wave</option>
+                        <option value="orange_money">Orange Money</option>
+                        <option value="mtn_money">MTN Mobile Money</option>
+                        <option value="card">Carte bancaire</option>
+                        <option value="especes">Especes</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Notes (optionnel)</label>
+                    <textarea name="notes" rows="2" placeholder="Informations complementaires..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn btn-primary" type="submit">
+                        <i data-lucide="send" width="16" height="16"></i> Initier le paiement
+                    </button>
+                    <a class="btn" href="/paiements">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div>
+        <div class="surface-card" style="margin-bottom:16px">
+            <div class="surface-head">
+                <span><i data-lucide="info" width="16" height="16"></i> Instructions</span>
+            </div>
+            <div class="surface-body" style="font-size:0.88rem;line-height:1.7">
+                <p><strong>Paiement en ligne securise</strong></p>
+                <ul style="padding-left:1.2rem;margin:0.5rem 0;color:var(--ink-light)">
+                    <li>Selectionnez l'eleve concerne</li>
+                    <li>Choisissez le type de paiement</li>
+                    <li>Entrez le montant en FCFA</li>
+                    <li>Selectionnez votre moyen de paiement</li>
+                    <li>Apres validation, une demande sera creee</li>
+                    <li>L'administration approuvera le paiement</li>
+                </ul>
+                <p style="margin-top:0.8rem;padding:0.75rem;background:#F0FDF4;border-radius:8px;font-size:0.82rem;color:#166534">
+                    <i data-lucide="shield" width="14" height="14" style="vertical-align:middle"></i>
+                    Transactions securisees via des passerelles agrees.
+                </p>
+            </div>
+        </div>
+
+        {% if tarifs %}
+        <div class="surface-card">
+            <div class="surface-head">
+                <span><i data-lucide="banknote" width="16" height="16"></i> Tarifs disponibles</span>
+            </div>
+            <div class="surface-body" style="padding:0">
+                <div style="padding:0.75rem 1.25rem">
+                    {% for t in tarifs %}
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--line-subtle);font-size:0.85rem">
+                        <span>{{ t.label }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function toggleAutreOnline() {
+    var autre = document.getElementById('autre-radio-online');
+    var input = document.getElementById('payment-type-autre-input');
+    var radios = document.querySelectorAll('input[name="payment_type"]');
+    if (autre.checked) {
+        input.style.display = 'block';
+        input.name = 'payment_type';
+        input.required = true;
+        input.focus();
+        radios.forEach(function(r) { if (r !== autre) r.name = ''; });
+    } else {
+        input.style.display = 'none';
+        input.name = '';
+        input.required = false;
+        radios.forEach(function(r) { r.name = 'payment_type'; });
+    }
+}
+</script>
+{% endblock %}

@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from app.auth import login_required, get_user_initials
 from app.db import get_db, fetch_settings
+from helpers import notify_deletion
 
 suggestions_bp = Blueprint('suggestions', __name__)
 
@@ -18,3 +19,15 @@ def index():
         initials=get_user_initials(user['full_name']),
         suggestions=[dict(s) for s in items],
     )
+
+@suggestions_bp.route('/suggestions/delete/<int:id>', methods=['POST'])
+@login_required
+def delete_suggestion(id):
+    user = session['user']
+    school_id = user['school_id']
+    conn = get_db()
+    conn.execute("DELETE FROM suggestions WHERE id = ? AND school_id = ?", (id, school_id))
+    notify_deletion(conn, session['user'], "une suggestion", url_for('suggestions.index'), session['user']['school_id'])
+    conn.commit()
+    flash('Suggestion supprimee.', 'success')
+    return redirect(url_for('suggestions.index'))

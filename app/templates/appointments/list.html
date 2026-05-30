@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Rendez-vous{% endblock %}
+{% block page_title %}Rendez-vous{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="calendar" width="16" height="16"></i> Demandes de rendez-vous</span>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#appointments-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+                <div style="display:flex;gap:6px">
+                    <a class="btn btn-xs {% if not current_status %}btn-primary{% endif %}" href="/appointments">Tous</a>
+                    <a class="btn btn-xs {% if current_status == 'pending' %}btn-primary{% endif %}" href="/appointments?status=pending">En attente</a>
+                    <a class="btn btn-xs {% if current_status == 'confirmed' %}btn-primary{% endif %}" href="/appointments?status=confirmed">Confirmes</a>
+                    <a class="btn btn-xs {% if current_status == 'completed' %}btn-primary{% endif %}" href="/appointments?status=completed">Termines</a>
+                    <a class="btn btn-xs {% if current_status == 'cancelled' %}btn-primary{% endif %}" href="/appointments?status=cancelled">Annules</a>
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#appointments-table', 'rendezvous.csv')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        {% if appointments %}
+        <div class="table-wrap">
+            <table class="table sortable-table" id="appointments-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Horaire <span class="sort-icon">&#8597;</span></th>
+                        <th>Parent</th>
+                        <th>Enfant</th>
+                        <th>Motif</th>
+                        <th>Statut</th>
+                        <th style="width:200px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in appointments %}
+                    <tr>
+                        <td><strong>{{ a.appointment_date }}</strong></td>
+                        <td>{{ a.time_slot }}</td>
+                        <td>
+                            <strong>{{ a.parent_name }}</strong>
+                            {% if a.parent_phone %}<br><span style="font-size:0.78rem;color:var(--text-secondary)">{{ a.parent_phone }}</span>{% endif %}
+                        </td>
+                        <td>{{ a.student_name or '-' }}</td>
+                        <td style="max-width:200px;font-size:0.82rem">{{ a.reason[:80] }}{% if a.reason|length > 80 %}...{% endif %}</td>
+                        <td>
+                            {% if a.status == 'pending' %}
+                            <span class="badge" style="background:#fff3e0;color:#e65100">En attente</span>
+                            {% elif a.status == 'confirmed' %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32">Confirme</span>
+                            {% elif a.status == 'completed' %}
+                            <span class="badge" style="background:#e3f2fd;color:#1565c0">Termine</span>
+                            {% elif a.status == 'cancelled' %}
+                            <span class="badge" style="background:#ffebee;color:#c62828">Annule</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if a.status == 'pending' %}
+                            <div style="display:flex;gap:4px;flex-wrap:wrap">
+                                <form method="POST" action="/appointments/{{ a.id }}/status" style="display:inline">
+                                    <input type="hidden" name="status" value="confirmed">
+                                    <button class="btn btn-xs" style="background:#e8f5e9;color:#2e7d32">Confirmer</button>
+                                </form>
+                                <form method="POST" action="/appointments/{{ a.id }}/status" style="display:inline">
+                                    <input type="hidden" name="status" value="cancelled">
+                                    <button class="btn btn-xs btn-danger">Annuler</button>
+                                </form>
+                            </div>
+                            {% elif a.status == 'confirmed' %}
+                            <form method="POST" action="/appointments/{{ a.id }}/status" style="display:inline">
+                                <input type="hidden" name="status" value="completed">
+                                <button class="btn btn-xs" style="background:#e3f2fd;color:#1565c0">Marquer termine</button>
+                            </form>
+                            {% endif %}
+                            {% if a.admin_notes %}
+                            <div style="margin-top:4px;font-size:0.75rem;color:var(--text-secondary);max-width:180px">Notes: {{ a.admin_notes[:60] }}</div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination" id="appointments-pagination">
+            <span class="pagination-info">1-{{ [appointments|length, 10]|min }} sur {{ appointments|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="calendar" width="32" height="32"></i></div>
+            <h3>Aucun rendez-vous</h3>
+            <p>Aucune demande de rendez-vous pour le moment.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if appointments %}
+<script>App.Pagination.init({container:document.getElementById('appointments-pagination'),items:document.querySelectorAll('#appointments-table tbody tr'),perPage:10});</script>
+{% endif %}
+{% endblock %}

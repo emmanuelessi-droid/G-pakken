@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from app.auth import login_required, get_user_initials
 from app.db import get_db, fetch_settings
+from helpers import notify_deletion
 
 payments_bp = Blueprint('payments', __name__)
 
@@ -34,7 +35,9 @@ def add_payment():
     if request.method == 'POST':
         parent_name = request.form.get('parent_name', '').strip()
         student_name = request.form.get('student_name', '').strip()
-        payment_type = request.form.get('payment_type', '').strip()
+        types = request.form.getlist('payment_type')
+        autre = request.form.get('payment_type_autre', '').strip()
+        payment_type = ', '.join(autre if t == '__autre__' else t for t in types)
         amount = request.form.get('amount', '0')
         description = request.form.get('description', '').strip()
         conn.execute(
@@ -53,4 +56,36 @@ def add_payment():
         page_title='Nouveau paiement',
         students=[dict(s) for s in students],
         parents=[dict(p) for p in parents],
+    )
+
+@payments_bp.route('/billing/delete/<int:id>', methods=['POST'])
+@login_required
+def delete_payment(id):
+    user = session['user']
+    school_id = user['school_id']
+    conn = get_db()
+    conn.execute("DELETE FROM payments WHERE id = ? AND school_id = ?", (id, school_id))
+    notify_deletion(conn, session['user'], "un paiement", url_for('payments.billing'), session['user']['school_id'])
+    conn.commit()
+    flash('Paiement supprime.', 'success')
+    return redirect(url_for('payments.billing'))
+
+@payments_bp.route('/billing/receipt/<int:id>')
+@login_required
+def receipt(id):
+    user = session['user']
+    school_id = user['school_id']
+    settings = fetch_settings(school_id)
+    conn = get_db()
+    payment = conn.execute("SELECT * FROM payments WHERE id = ? AND school_id = ?", (id, school_id)).fetchone()
+    if not payment:
+        flash('Paiement introuvable.', 'error')
+        return redirect(url_for('payments.billing'))
+    from datetime import datetime
+    return render_template('payments/receipt.html',
+        page_title='Reçu',
+        user=user, settings=settings,
+        initials=get_user_initials(user['full_name']),
+        payment=dict(payment),
+        now=datetime.now().strftime('%d/%m/%Y %H:%M'),
     )

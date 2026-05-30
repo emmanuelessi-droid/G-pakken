@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Rapport de pointage{% endblock %}
+{% block page_title %}Rapport de pointage{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <a class="btn" href="/biometrie">
+        <i data-lucide="arrow-left" width="16" height="16"></i> Tableau de bord
+    </a>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="calendar" width="16" height="16"></i> Période</span>
+    </div>
+    <div class="surface-body">
+        <form method="GET" action="/biometrie/rapport" class="form form-inline">
+            <div class="form-group">
+                <label>Mois</label>
+                <input type="month" name="month" value="{{ month }}">
+            </div>
+            <button class="btn btn-primary" type="submit">Générer</button>
+        </form>
+    </div>
+</div>
+
+<div class="stats-grid-4" style="margin-bottom:20px">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#F0FDF4;color:#16A34A;">
+            <i data-lucide="check-circle" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ total_present }}</strong>
+            <span>Présences</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#FEF2F2;color:#DC2626;">
+            <i data-lucide="x-circle" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ total_absent }}</strong>
+            <span>Absences</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#FEF3C7;color:#D97706;">
+            <i data-lucide="alert-triangle" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ total_late }}</strong>
+            <span>Retards</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#EEF2FF;color:#4F46E5;">
+            <i data-lucide="trending-up" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{% if grand_total > 0 %}{{ "%.1f"|format(total_present / grand_total * 100) }}%{% else %}—{% endif %}</strong>
+            <span>Taux de présence</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top:0">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Pointages par jour ({{ month }})</span>
+        </div>
+        <div class="surface-body">
+            <canvas id="chartMonthly" height="200"></canvas>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="pie-chart" width="16" height="16"></i> Répartition</span>
+        </div>
+        <div class="surface-body">
+            <canvas id="chartRepart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head">
+        <span><i data-lucide="users" width="16" height="16"></i> Détail par employé</span>
+        <span style="font-size:0.85rem;color:#64748b">{{ month }}</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if staff_data %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Employé</th>
+                        <th>Poste</th>
+                        <th>Présences</th>
+                        <th>Absences</th>
+                        <th>Retards</th>
+                        <th>Missions</th>
+                        <th>Taux</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in staff_data %}
+                    {% set total = s.present_count + s.absent_count + s.late_count + s.mission_count %}
+                    {% set pct = (s.present_count / total * 100) if total > 0 else 0 %}
+                    <tr>
+                        <td><strong>{{ s.full_name }}</strong></td>
+                        <td>{{ s.position or '—' }}</td>
+                        <td><span style="color:#16A34A;font-weight:600">{{ s.present_count }}</span></td>
+                        <td><span style="color:#DC2626">{{ s.absent_count }}</span></td>
+                        <td><span style="color:#D97706">{{ s.late_count }}</span></td>
+                        <td>{{ s.mission_count }}</td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:8px">
+                                <div style="flex:1;max-width:100px;height:6px;background:#f1f5f9;border-radius:3px;overflow:hidden">
+                                    <div style="height:100%;width:{{ pct }}%;background:{% if pct >= 80 %}#16A34A{% elif pct >= 60 %}#D97706{% else %}#DC2626{% endif %};border-radius:3px;transition:width 0.6s ease"></div>
+                                </div>
+                                <span class="badge badge-{{ 'present' if pct >= 80 else 'late' if pct >= 60 else 'absent' }}" style="font-size:0.7rem;min-width:36px;text-align:center">
+                                    {{ "%.0f"|format(pct) }}%
+                                </span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="bar-chart-3" width="32" height="32"></i></div>
+            <h3>Aucune donnée</h3>
+            <p>Aucun pointage pour ce mois.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if monthly_daily %}
+var monthlyData = {{ monthly_daily | tojson }};
+var hasMonthly = monthlyData.some(function(d){ return d.count > 0; });
+if (hasMonthly) {
+new Chart(document.getElementById('chartMonthly'), {
+    type: 'bar',
+    data: {
+        labels: monthlyData.map(function(d){ return d.day.slice(8); }),
+        datasets: [{
+            label: 'Pointages',
+            data: monthlyData.map(function(d){ return d.count; }),
+            backgroundColor: 'rgba(79, 70, 229, 0.6)',
+            borderColor: '#4F46E5',
+            borderWidth: 1,
+            borderRadius: 3,
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false }, ticks: { stepSize: 1, font: { size: 9 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 8 }, maxTicksLimit: 31 } }
+        }
+    }
+});
+}
+{% endif %}
+
+new Chart(document.getElementById('chartRepart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Présences', 'Absences', 'Retards', 'Missions'],
+        datasets: [{
+            data: [{{ total_present }}, {{ total_absent }}, {{ total_late }}, {{ total_mission }}],
+            backgroundColor: ['#16A34A', '#DC2626', '#D97706', '#4F46E5'],
+            borderWidth: 0,
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: true,
+        cutout: '70%',
+        plugins: {
+            legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, font: { size: 10 } } }
+        }
+    }
+});
+</script>
+{% endblock %}

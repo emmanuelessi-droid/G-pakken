@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Terminaux biométriques{% endblock %}
+{% block page_title %}Terminaux biométriques{% endblock %}
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="document.getElementById('addForm').style.display=document.getElementById('addForm').style.display==='none'?'block':'none'">
+        <i data-lucide="plus" width="16" height="16"></i> Nouveau terminal
+    </button>
+    <a class="btn" href="/biometrie">
+        <i data-lucide="arrow-left" width="16" height="16"></i> Retour au tableau de bord
+    </a>
+</div>
+
+<div id="addForm" class="surface-card" style="margin-bottom:1.5rem;display:none">
+    <div class="surface-head">
+        <span><i data-lucide="plus" width="16" height="16"></i> Ajouter un terminal</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" action="/biometrie/terminal/ajouter" class="form" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem">
+            <div class="form-group" style="margin:0">
+                <label>Nom *</label>
+                <input type="text" name="name" required placeholder="Portique entrée">
+            </div>
+            <div class="form-group" style="margin:0">
+                <label>Adresse IP *</label>
+                <input type="text" name="ip_address" required placeholder="192.168.1.100">
+            </div>
+            <div class="form-group" style="margin:0">
+                <label>Port</label>
+                <input type="number" name="port" value="80" style="max-width:100px">
+            </div>
+            <div class="form-group" style="margin:0">
+                <label>Clé API</label>
+                <input type="text" name="api_key" placeholder="Optionnelle">
+            </div>
+            <div class="form-group" style="margin:0">
+                <label>Modèle</label>
+                <input type="text" name="device_model" value="ZKTeco">
+            </div>
+            <div class="form-group" style="margin:0">
+                <label>Emplacement</label>
+                <input type="text" name="location" placeholder="Hall, Portail...">
+            </div>
+            <div style="grid-column:1/-1;display:flex;gap:8px;margin-top:4px">
+                <button class="btn btn-primary" type="submit">Ajouter</button>
+                <button class="btn btn-outline" type="button" onclick="document.getElementById('addForm').style.display='none'">Annuler</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if devices %}
+{% for d in devices %}
+<div class="surface-card" style="margin-bottom:1rem" id="device-{{ d.id }}">
+    <div class="surface-body">
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+            <div style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:{% if d.status == 'online' %}#F0FDF4{% elif d.status == 'offline' %}#FEF2F2{% else %}#F3F4F6{% endif %};color:{% if d.status == 'online' %}#16A34A{% elif d.status == 'offline' %}#DC2626{% else %}#6B7280{% endif %}">
+                <i data-lucide="monitor" width="22" height="22"></i>
+            </div>
+            <div style="flex:1;min-width:180px">
+                <div style="display:flex;align-items:center;gap:8px">
+                    <strong>{{ d.name }}</strong>
+                    <span class="badge badge-{{ 'present' if d.status == 'online' else 'absent' }}" style="font-size:0.7rem">
+                        <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:{% if d.status == 'online' %}#16A34A{% else %}#DC2626{% endif %};margin-right:4px;{% if d.status == 'online' %}animation:pulse 2s infinite{% endif %}"></span>
+                        {{ 'En ligne' if d.status == 'online' else 'Hors ligne' }}
+                    </span>
+                </div>
+                <div style="font-size:0.82rem;color:#64748b;margin-top:4px">
+                    {{ d.ip_address }}:{{ d.port }}
+                    {% if d.location %} · {{ d.location }}{% endif %}
+                    {% if d.device_model %} · {{ d.device_model }}{% endif %}
+                </div>
+                {% if d.last_ping %}
+                <div style="font-size:0.72rem;color:#94a3b8;margin-top:2px">
+                    Dernier test : {{ d.last_ping }}
+                </div>
+                {% endif %}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <a href="/biometrie/terminal/{{ d.id }}/ping" class="btn btn-outline btn-sm" title="Tester la connexion">
+                    <i data-lucide="activity" width="14" height="14"></i> Tester
+                </a>
+                <button class="btn btn-outline btn-sm" onclick="openEdit({{ d.id }}, {{ d.name|tojson }}, {{ d.ip_address|tojson }}, {{ d.port }}, {{ d.api_key|tojson if d.api_key else ''|tojson }}, {{ d.device_model|tojson }}, {{ d.location|tojson if d.location else ''|tojson }})">
+                    <i data-lucide="pencil" width="14" height="14"></i>
+                </button>
+                <form method="POST" action="/biometrie/terminal/{{ d.id }}/supprimer"
+                      onsubmit="return App.Safe.confirm(this)"
+                      data-confirm="Supprimer le terminal « {{ d.name }} » ? Tous les logs associés seront également effacés." style="display:inline">
+                    <button class="btn btn-danger btn-sm" type="submit">
+                        <i data-lucide="trash-2" width="14" height="14"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="surface-card">
+    <div class="surface-body">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="monitor" width="40" height="40"></i></div>
+            <h3>Aucun terminal configuré</h3>
+            <p>Ajoutez un terminal biométrique pour commencer.</p>
+            <button class="btn btn-primary" onclick="document.getElementById('addForm').style.display='block'">Ajouter un terminal</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head">
+        <span><i data-lucide="info" width="16" height="16"></i> Configuration du webhook</span>
+    </div>
+    <div class="surface-body">
+        <p style="margin-bottom:8px">Configurez votre terminal biométrique pour envoyer les pointages à cette URL :</p>
+        <div style="background:#f1f5f9;padding:10px 14px;border-radius:8px;font-family:monospace;font-size:0.85rem;word-break:break-all">{{ request.host_url }}biometrie/webhook</div>
+        <p style="margin-top:8px;font-size:0.85rem;color:#64748b">Méthode : <strong>POST</strong> · Format : <strong>JSON</strong> · Authentification : en-tête <code>X-API-Key</code></p>
+    </div>
+</div>
+
+<div class="modal-overlay" id="editModalOverlay">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h3>Modifier le terminal</h3>
+            <button class="modal-close" onclick="closeEdit()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form method="POST" id="editForm" class="form" style="display:flex;flex-direction:column;gap:1rem">
+                <div class="form-group" style="margin:0">
+                    <label>Nom</label>
+                    <input type="text" name="name" id="edit_name" required>
+                </div>
+                <div class="form-group" style="margin:0">
+                    <label>Adresse IP</label>
+                    <input type="text" name="ip_address" id="edit_ip" required>
+                </div>
+                <div class="form-group" style="margin:0">
+                    <label>Port</label>
+                    <input type="number" name="port" id="edit_port" style="max-width:100px">
+                </div>
+                <div class="form-group" style="margin:0">
+                    <label>Clé API</label>
+                    <input type="text" name="api_key" id="edit_api_key" placeholder="Laisser vide si inchangé">
+                </div>
+                <div class="form-group" style="margin:0">
+                    <label>Modèle</label>
+                    <input type="text" name="device_model" id="edit_model">
+                </div>
+                <div class="form-group" style="margin:0">
+                    <label>Emplacement</label>
+                    <input type="text" name="location" id="edit_location">
+                </div>
+                <div style="display:flex;gap:8px;margin-top:4px">
+                    <button class="btn btn-primary" type="submit">Enregistrer</button>
+                    <button class="btn btn-outline" type="button" onclick="closeEdit()">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEdit(id, name, ip, port, apiKey, model, location) {
+    document.getElementById('edit_name').value = name || '';
+    document.getElementById('edit_ip').value = ip || '';
+    document.getElementById('edit_port').value = port || 80;
+    document.getElementById('edit_api_key').value = apiKey || '';
+    document.getElementById('edit_model').value = model || 'ZKTeco';
+    document.getElementById('edit_location').value = location || '';
+    document.getElementById('editForm').action = '/biometrie/terminal/' + id + '/modifier';
+    document.getElementById('editModalOverlay').classList.add('show');
+}
+function closeEdit() { document.getElementById('editModalOverlay').classList.remove('show'); }
+</script>
+{% endblock %}
