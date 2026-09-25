@@ -38,8 +38,24 @@ $env:APP_PORT="8000"
 
 ## Comptes de demonstration
 
+Les identifiants ci-dessous n'existent qu'en developpement local. Au premier
+demarrage, si `APP_ENV` n'est pas `production`, l'application cree :
+
 - Admin: `admin` / `admin123`
+- Superadmin: `superadmin` / `super123`
 - Parent: `parent1` / `parent123`
+
+### En production, ces identifiants ne sont jamais utilises
+
+Quand `APP_ENV=production`, deux protections s'appliquent :
+
+- si `ADMIN_PASSWORD`, `SUPERADMIN_PASSWORD` et `PARENT_PASSWORD` sont
+  definis, ce sont ces valeurs qui sont utilisees ;
+- sinon l'application genere des mots de passe aleatoires uniques et les
+  affiche dans les logs du serveur au premier demarrage. Il faut les relever
+  immediatement, car ils ne sont pas recuperables.
+
+Ne reutilisez jamais les identifiants de demonstration en production.
 
 ## Fonctions disponibles
 
