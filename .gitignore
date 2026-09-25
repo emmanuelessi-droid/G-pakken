@@ -24,6 +24,10 @@ server_log.txt
 data/*.db-*
 data/*.db.*
 
+# Cles de notifications push : regenerees automatiquement par push.py
+# si absentes. Ne jamais versionner la cle privee.
+data/*.pem
+
 # IDE / Editeur
 .vscode/
 .idea/
