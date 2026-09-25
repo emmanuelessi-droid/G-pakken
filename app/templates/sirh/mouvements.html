@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Mouvements de carriere{% endblock %}
+{% block page_title %}Mouvements de carriere{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<a href="{{ url_for('sirh.add_mouvement') }}" class="btn btn-primary" style="margin-bottom:1rem"><i data-lucide="plus" width="16" height="16"></i> Nouveau mouvement</a>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="git-branch" width="16" height="16"></i> Historique des mouvements</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table" id="movesTable">
+            <thead><tr><th>Employe</th><th>Type</th><th>Poste avant</th><th>Poste apres</th><th>Date</th><th>Motif</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for m in moves %}
+                <tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:0.5rem">
+                            {% if m.photo_url %}
+                            <img src="{{ m.photo_url }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">
+                            {% else %}
+                            <div style="width:32px;height:32px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600">{{ m.full_name[:2]|upper }}</div>
+                            {% endif %}
+                            <strong>{{ m.full_name }}</strong>
+                        </div>
+                    </td>
+                    <td>
+                        {% if m.type == 'promotion' %}<span class="badge badge-success">Promotion</span>
+                        {% elif m.type == 'mutation' %}<span class="badge badge-info">Mutation</span>
+                        {% elif m.type == 'affectation' %}<span class="badge badge-warning">Affectation</span>
+                        {% elif m.type == 'titularisation' %}<span class="badge badge-primary">Titularisation</span>
+                        {% elif m.type == 'retraite' %}<span class="badge badge-secondary">Retraite</span>
+                        {% else %}<span class="badge badge-secondary">{{ m.type }}</span>{% endif %}
+                    </td>
+                    <td>{{ m.poste_avant or '-' }}</td>
+                    <td><strong>{{ m.poste_apres or '-' }}</strong></td>
+                    <td>{{ m.date_mouvement }}</td>
+                    <td style="font-size:0.82rem">{{ m.motif or '-' }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('sirh.delete_mouvement', id=m.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce mouvement ?')">
+                            <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}<tr><td colspan="7" class="text-center text-muted">Aucun mouvement</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#movesTable').DataTable({language:datatable_lang,pageLength:25,order:[[4,'desc']]});});</script>
+{% endblock %}

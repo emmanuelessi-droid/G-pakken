@@ -1,0 +1,56 @@
+<div class="sirh-subnav-wrapper">
+  <nav class="sirh-subnav">
+    <a href="{{ url_for('vehicles.index') }}" class="subnav-item {% if request.path == '/vehicles' %}active{% endif %}">
+      <span class="subnav-icon">📊</span>
+      <span class="subnav-label">Tableau de bord</span>
+    </a>
+    <a href="{{ url_for('vehicles.fleet') }}" class="subnav-item {% if '/vehicles/fleet' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🚌</span>
+      <span class="subnav-label">Parc</span>
+    </a>
+    <a href="{{ url_for('vehicles.drivers') }}" class="subnav-item {% if '/vehicles/drivers' in request.path %}active{% endif %}">
+      <span class="subnav-icon">👤</span>
+      <span class="subnav-label">Chauffeurs</span>
+    </a>
+    <a href="{{ url_for('vehicles.assignments') }}" class="subnav-item {% if '/vehicles/assignments' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🔗</span>
+      <span class="subnav-label">Affectations</span>
+    </a>
+    <a href="{{ url_for('vehicles.transport') }}" class="subnav-item {% if '/vehicles/transport' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🏫</span>
+      <span class="subnav-label">Transport</span>
+    </a>
+    <a href="{{ url_for('vehicles.trips') }}" class="subnav-item {% if '/vehicles/transport/trips' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📖</span>
+      <span class="subnav-label">Carnet de bord</span>
+    </a>
+    <a href="{{ url_for('vehicles.fuel') }}" class="subnav-item {% if '/vehicles/fuel' in request.path and '/edit' not in request.path %}active{% endif %}">
+      <span class="subnav-icon">⛽</span>
+      <span class="subnav-label">Carburant</span>
+    </a>
+    <a href="{{ url_for('vehicles.maintenance') }}" class="subnav-item {% if '/vehicles/maintenance' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🔧</span>
+      <span class="subnav-label">Entretien</span>
+    </a>
+    <a href="{{ url_for('vehicles.documents') }}" class="subnav-item {% if '/vehicles/documents' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📄</span>
+      <span class="subnav-label">Assurance</span>
+    </a>
+    <a href="{{ url_for('vehicles.inspections') }}" class="subnav-item {% if '/vehicles/inspections' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🛠️</span>
+      <span class="subnav-label">Contrôles</span>
+    </a>
+    <a href="{{ url_for('vehicles.incidents') }}" class="subnav-item {% if '/vehicles/incidents' in request.path %}active{% endif %}">
+      <span class="subnav-icon">⚠️</span>
+      <span class="subnav-label">Incidents</span>
+    </a>
+    <a href="{{ url_for('vehicles.gps') }}" class="subnav-item {% if '/vehicles/gps' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📍</span>
+      <span class="subnav-label">GPS</span>
+    </a>
+    <a href="{{ url_for('vehicles.reports') }}" class="subnav-item {% if '/vehicles/reports' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📈</span>
+      <span class="subnav-label">Rapports</span>
+    </a>
+  </nav>
+</div>

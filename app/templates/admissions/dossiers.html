@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Documents d'inscription{% endblock %}
+{% block page_title %}Documents d'inscription{% endblock %}
+{% block content %}
+<div class="subnav-horizontal">
+    <a class="subnav-item {% if request.path == '/admissions' %}active{% endif %}" href="/admissions">
+        <i data-lucide="user-plus" width="15" height="15"></i>Inscriptions
+    </a>
+    <a class="subnav-item {% if '/admissions/documents' in request.path %}active{% endif %}" href="{{ url_for('admissions.dossiers') }}">
+        <i data-lucide="folder-open" width="15" height="15"></i>Documents d'inscription
+    </a>
+</div>
+
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="folder-open" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Documents au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle-2" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.obligatoires }}</strong><span>Obligatoires</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="file-text" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.optionnels }}</strong><span>Optionnels</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="layers" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.categories }}</strong><span>Categories</span></div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="folder-open" width="16" height="16"></i> Liste des documents</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('admissions.add_dossier') }}">
+            <i data-lucide="plus" width="15" height="15"></i> Ajouter
+        </a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar" style="flex-wrap:wrap">
+            <div class="table-toolbar-left" style="gap:0.5rem;flex-wrap:wrap">
+                <select class="form-select form-select-sm" name="category" onchange="window.location='{{ url_for('admissions.dossiers') }}?category='+this.value">
+                    <option value="">Toutes les categories</option>
+                    {% for c in categories %}
+                    <option value="{{ c }}" {% if category_filter == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+                <select class="form-select form-select-sm" name="required" onchange="window.location='{{ url_for('admissions.dossiers') }}?required='+this.value">
+                    <option value="">Obligatoire / Optionnel</option>
+                    <option value="1" {% if required_filter == '1' %}selected{% endif %}>Obligatoire</option>
+                    <option value="0" {% if required_filter == '0' %}selected{% endif %}>Optionnel</option>
+                </select>
+                {% if category_filter or required_filter %}
+                <a class="btn btn-xs btn-ghost" href="{{ url_for('admissions.dossiers') }}">Reinitialiser</a>
+                {% endif %}
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#dossiers-table' %}{% set export_name = 'documents_inscription' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if items %}
+        <div class="table-wrap">
+            <table class="table" id="dossiers-table">
+                <thead>
+                    <tr>
+                        <th>Document</th>
+                        <th>Categorie</th>
+                        <th>Ordre</th>
+                        <th>Obligatoire</th>
+                        <th style="width:160px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in items %}
+                    <tr>
+                        <td>
+                            <strong>{{ d.document_name }}</strong>
+                            {% if d.description %}<br><span style="font-size:0.8rem;color:var(--text-secondary)">{{ d.description }}</span>{% endif %}
+                        </td>
+                        <td><span class="badge badge-active">{{ d.category }}</span></td>
+                        <td style="color:var(--muted)">{{ d.order_index }}</td>
+                        <td>{% if d.is_required %}<span class="badge" style="background:#e8f5e9;color:#2e7d32">Obligatoire</span>{% else %}<span class="badge" style="background:#f5f5f5;color:#757575">Optionnel</span>{% endif %}</td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="{{ url_for('admissions.edit_dossier', id=d.id) }}">Modifier</a>
+                                <button class="btn btn-xs btn-ghost-danger" onclick="App.Modal.confirm({title:'Supprimer', message:'Supprimer definitivement ce document d\'inscription ?', type:'danger', confirmText:'Supprimer', onConfirm:function(){App.Safe.postForm('{{ url_for('admissions.delete_dossier', id=d.id) }}');}})">Supprimer</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="folder-open" width="32" height="32"></i>
+            </div>
+            <h3>Aucun document d'inscription</h3>
+            <p>Ajoutez les documents attendus pour chaque nouvelle inscription.</p>
+            <a class="btn btn-primary" href="{{ url_for('admissions.add_dossier') }}">+ Ajouter un document</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if items %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    $('#dossiers-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        pageLength: 25,
+        order: [[0, 'asc']],
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

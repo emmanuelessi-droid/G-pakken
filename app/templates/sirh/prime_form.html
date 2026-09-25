@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:600px">
+    <div class="surface-head"><span><i data-lucide="award" width="16" height="16"></i> {{ page_title }}</span></div>
+    <div class="surface-body">
+        <form method="POST">
+            {% if not item %}
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Type de prime *</label>
+                    <select name="type" class="form-control" required>
+                        <option value="">Choisir...</option>
+                        {% for code, label in bonus_labels.items() %}
+                        <option value="{{ code }}" {% if item and item.type == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Montant (FCFA) *</label>
+                    <input type="number" name="montant" class="form-control" step="0.01" min="1" value="{{ item.montant|int if item and item.montant else '' }}" placeholder="Ex: 50000" required>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Mois *</label>
+                    <input type="month" name="mois" class="form-control" value="{{ item.mois if item else default_mois }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Motif</label>
+                    <input type="text" name="motif" class="form-control" value="{{ item.motif if item and item.motif else '' }}" placeholder="Ex: Excellente performance">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('sirh.primes') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

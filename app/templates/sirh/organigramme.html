@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Organigramme{% endblock %}
+{% block page_title %}Organigramme{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="hierarchy" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Unites</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="user-check" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.responsables }}</strong><span>Responsables designes</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="layers" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.niveaux }}</strong><span>Niveaux hierarchiques</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="boxes" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.racines }}</strong><span>Directions racines</span></div>
+    </div>
+</div>
+
+{% if nodes %}
+<!-- Visual org chart -->
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="git-branch" width="16" height="16"></i> Structure organisationnelle</span>
+        <a href="{{ url_for('sirh.add_unite') }}" class="btn btn-sm btn-primary"><i data-lucide="plus" width="14" height="14"></i> Ajouter une unite</a>
+    </div>
+    <div class="surface-body">
+        {% macro org_node(n) -%}
+        <div class="org-box" style="--org-color:{{ n.color or '#0EA5E9' }}">
+            <div class="org-box-head">
+                <strong>{{ n.title }}</strong>
+                <div class="org-box-actions">
+                    <a href="{{ url_for('sirh.add_unite') }}?parent={{ n.id }}" class="org-action" title="Ajouter une sous-unite"><i data-lucide="plus" width="13" height="13"></i></a>
+                    <a href="{{ url_for('sirh.edit_unite', id=n.id) }}" class="org-action" title="Modifier"><i data-lucide="pencil" width="13" height="13"></i></a>
+                    <form method="POST" action="{{ url_for('sirh.delete_unite', id=n.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette unite et toutes ses sous-unites ?')">
+                        <button type="submit" class="org-action org-action-danger" title="Supprimer"><i data-lucide="trash-2" width="13" height="13"></i></button>
+                    </form>
+                </div>
+            </div>
+            {% if n.staff_id and n.staff_name %}
+            <div class="org-box-manager">
+                {% if n.staff_photo %}
+                <img src="{{ n.staff_photo }}" alt="" class="org-avatar">
+                {% else %}
+                <div class="org-avatar org-avatar-fallback">{{ n.staff_name[:2]|upper }}</div>
+                {% endif %}
+                <div>
+                    <strong>{{ n.staff_name }}</strong>
+                    <small>{{ n.staff_position or 'Responsable' }}</small>
+                </div>
+            </div>
+            {% else %}
+            <div class="org-box-empty">Responsable non designe</div>
+            {% endif %}
+            {% if n.children %}
+            <div class="org-children">
+                {% for c in n.children %}{{ org_node(c) }}{% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {%- endmacro %}
+        <div class="org-root">
+            {% for n in tree %}{{ org_node(n) }}{% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Management table -->
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="settings-2" width="16" height="16"></i> Gestion des unites</span>
+        <a href="{{ url_for('sirh.add_unite') }}" class="btn btn-sm btn-primary"><i data-lucide="plus" width="14" height="14"></i> Ajouter une unite</a>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Unite</th><th>Unite parente</th><th>Responsable</th><th>Ordre</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for n in nodes %}
+                    <tr>
+                        <td>
+                            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{{ n.color or '#0EA5E9' }};margin-right:0.4rem"></span>
+                            <strong>{{ n.title }}</strong>
+                        </td>
+                        <td style="color:var(--text-secondary)">{{ n.parent_title or '-' }}</td>
+                        <td>
+                            {% if n.staff_name %}
+                            <span class="badge badge-success">{{ n.staff_name }}{% if n.staff_position %} - {{ n.staff_position }}{% endif %}</span>
+                            {% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
+                        <td>{{ n.sort_order }}</td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap">
+                                <a href="{{ url_for('sirh.edit_unite', id=n.id) }}" class="btn btn-xs">Modifier</a>
+                                <form method="POST" action="{{ url_for('sirh.move_unite', id=n.id, direction='up') }}" style="display:inline">
+                                    <button type="submit" class="btn btn-xs" title="Monter"><i data-lucide="arrow-up" width="12" height="12"></i></button>
+                                </form>
+                                <form method="POST" action="{{ url_for('sirh.move_unite', id=n.id, direction='down') }}" style="display:inline">
+                                    <button type="submit" class="btn btn-xs" title="Descendre"><i data-lucide="arrow-down" width="12" height="12"></i></button>
+                                </form>
+                                <form method="POST" action="{{ url_for('sirh.delete_unite', id=n.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette unite et toutes ses sous-unites ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Empty state -->
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="hierarchy" width="16" height="16"></i> Organigramme</span></div>
+    <div class="surface-body">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="hierarchy" width="32" height="32"></i></div>
+            <h3>Aucune unite</h3>
+            <p>Construisez l organigramme de votre etablissement en ajoutant une premiere unite (ex : Direction, Pedagogie, Administration...).</p>
+            <a href="{{ url_for('sirh.add_unite') }}" class="btn btn-primary">Ajouter une unite</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+.org-root { display:flex; flex-direction:column; gap:1.25rem; }
+.org-box {
+    border:1px solid var(--line,#e2e8f0);
+    border-left:4px solid var(--org-color,#0EA5E9);
+    border-radius:12px;
+    background:#fff;
+    padding:0.9rem 1rem;
+}
+.org-box-head { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; }
+.org-box-head strong { font-size:0.95rem; }
+.org-box-actions { display:flex; gap:0.25rem; align-items:center; }
+.org-action {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:24px; height:24px; border-radius:6px;
+    color:#64748b; background:#f1f5f9; border:1px solid #e2e8f0;
+    cursor:pointer; text-decoration:none; font-size:0.8rem;
+}
+.org-action:hover { background:#e2e8f0; color:#1e293b; }
+.org-action-danger:hover { background:#fee2e2; color:#dc2626; border-color:#fecaca; }
+.org-box-manager {
+    display:flex; align-items:center; gap:0.6rem;
+    margin-top:0.6rem; padding:0.5rem 0.6rem;
+    background:#f8fafc; border-radius:8px;
+}
+.org-box-manager strong { font-size:0.85rem; display:block; }
+.org-box-manager small { color:var(--text-secondary,#64748b); font-size:0.75rem; }
+.org-avatar { width:32px; height:32px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+.org-avatar-fallback {
+    display:flex; align-items:center; justify-content:center;
+    background:#6366f1; color:#fff; font-size:0.75rem; font-weight:600;
+}
+.org-box-empty {
+    margin-top:0.6rem; padding:0.4rem 0.6rem; border-radius:8px;
+    background:#f8fafc; color:var(--text-secondary,#94a3b8);
+    font-size:0.78rem; font-style:italic;
+}
+.org-children {
+    margin-top:0.9rem; padding-left:1rem;
+    border-left:2px dashed #e2e8f0;
+    display:flex; flex-direction:column; gap:0.9rem;
+}
+@media (max-width:768px){ .org-children { padding-left:0.5rem; } }
+</style>
+{% endblock %}

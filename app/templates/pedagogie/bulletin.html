@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Bulletin - {{ student.full_name }}{% endblock %}
+{% block page_title %}Bulletin de {{ student.full_name }}{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:1rem;gap:.5rem">
+    <button class="btn btn-ghost btn-sm" onclick="window.print()"><i data-lucide="printer" width="16" height="16"></i> Imprimer</button>
+    <a href="{{ url_for('pedagogie.bulletins') }}" class="btn btn-ghost btn-sm">Retour</a>
+</div>
+
+<div class="grid-3" style="margin-bottom:1.5rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="user" width="16" height="16"></i> Identite</span></div>
+        <div class="surface-body">
+            <div style="display:flex;align-items:center;gap:.8rem">
+                {% if student.photo_url %}
+                <img src="{{ student.photo_url }}" style="width:56px;height:56px;border-radius:50%;object-fit:cover" alt="">
+                {% else %}
+                <div style="width:56px;height:56px;border-radius:50%;background:#e8600a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">{{ student.full_name[:2]|upper }}</div>
+                {% endif %}
+                <div>
+                    <strong style="font-size:1.05rem">{{ student.full_name }}</strong>
+                    <div style="font-size:.8rem;color:#64748b">{{ student.class_name }} · {{ student.gender or '' }}</div>
+                    <div style="font-size:.75rem;color:#94a3b8">{{ student.matricule or '' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="brain" width="16" height="16"></i> IDE global</span></div>
+        <div class="surface-body" style="text-align:center">
+            {% if ide.global is not none %}
+            <div class="ide-ring" style="--p:{{ ide.global }}">
+                <div><strong>{{ ide.global }}%</strong><span style="font-size:.7rem;color:#64748b">{{ ide.label }}</span></div>
+            </div>
+            {% else %}
+            <p class="text-muted" style="padding:1.2rem 0">Non evalue</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="list" width="16" height="16"></i> Domaines (IDE)</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <tbody>
+                    {% for domain, skills in ide_domains %}
+                    <tr>
+                        <td style="font-size:.8rem">{{ domain }}</td>
+                        <td style="width:45%">
+                            <div style="background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden">
+                                <div style="height:100%;width:{{ ide.domains.get(domain, 0) }}%;background:#e8600a"></div>
+                            </div>
+                        </td>
+                        <td style="width:50px;font-size:.8rem;font-weight:700">{{ ide.domains.get(domain, '-') if ide.domains.get(domain) is not none else '-' }}{% if ide.domains.get(domain) is not none %}%{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.5rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Profil par domaine</span></div>
+        <div class="surface-body"><canvas id="radarChart" height="220"></canvas></div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="award" width="16" height="16"></i> Competences detaillees</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <tbody>
+                    {% for domain, skills in ide_domains %}
+                    {% for sk in skills %}
+                    {% set level = ide.details.get(domain, {}).get(sk) %}
+                    <tr>
+                        <td style="font-size:.8rem">{{ sk }} <span class="badge badge-secondary" style="font-size:.6rem">{{ domain }}</span></td>
+                        <td style="width:130px">
+                            {% if level is not none %}
+                            {% set lbl = 'Acquis' if level >= 75 else ('En cours' if level >= 50 else 'A renforcer') %}
+                            <span class="badge {{ 'badge-success' if level >= 75 else ('badge-warning' if level >= 50 else 'badge-danger') }}">{{ lbl }}</span>
+                            {% else %}
+                            <span class="badge badge-secondary">Non evalue</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.5rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="clipboard-list" width="16" height="16"></i> Resultats scolaires</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Matiere</th><th>Note</th><th>Sur</th></tr></thead>
+                <tbody>
+                    {% for n in notes %}
+                    <tr><td>{{ n.subject }}</td><td><strong>{{ n.note }}</strong></td><td>{{ n.max_note }}</td></tr>
+                    {% else %}
+                    <tr><td colspan="3" class="text-muted">Aucune note</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Commentaire & conseils</span></div>
+        <div class="surface-body">
+            <form method="POST" action="{{ url_for('pedagogie.generer_bulletin', student_id=student.id) }}">
+                <div class="form-group">
+                    <label>Trimestre</label>
+                    <select name="trimestre" class="form-control">
+                        {% for t in trimestres %}
+                        <option value="{{ t }}" {% if bulletin and bulletin.trimestre == t %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Commentaire de l'enseignant</label>
+                    <textarea name="commentaire" class="form-control" rows="3">{{ bulletin.commentaire if bulletin and bulletin.commentaire else '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Conseils aux parents</label>
+                    <textarea name="conseils" class="form-control" rows="2">{{ bulletin.conseils if bulletin and bulletin.conseils else '' }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="save" width="16" height="16"></i> Generer / Enregistrer le bulletin</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="user" width="16" height="16"></i> Suivi individuel</span></div>
+        <div class="surface-body" style="padding:0">
+            {% for s in suivi %}
+            <div style="padding:.8rem 1rem;border-bottom:1px solid #e2e8f0">
+                <div style="font-size:.75rem;color:#94a3b8">{{ s.suivi_date }}</div>
+                {% if s.forces %}<div style="font-size:.83rem;color:#16a34a">✓ {{ s.forces }}</div>{% endif %}
+                {% if s.evolution %}<div style="font-size:.83rem;color:#2563eb">→ {{ s.evolution }}</div>{% endif %}
+            </div>
+            {% else %}
+            <div class="surface-body text-muted">Aucun suivi</div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="image" width="16" height="16"></i> Portfolio</span></div>
+        <div class="surface-body" style="padding:0">
+            {% for p in portfolio %}
+            <div style="padding:.8rem 1rem;border-bottom:1px solid #e2e8f0;display:flex;gap:.6rem;align-items:center">
+                {% if p.file_url and p.file_url|lower|endswith(('.jpg','.jpeg','.png','.gif','.webp')) %}
+                <img src="{{ p.file_url }}" style="width:44px;height:44px;object-fit:cover;border-radius:8px" alt="">
+                {% endif %}
+                <div>
+                    <strong style="font-size:.85rem">{{ p.title or p.item_type }}</strong>
+                    <div style="font-size:.72rem;color:#94a3b8">{{ portfolio_labels.get(p.item_type, p.item_type) }}</div>
+                </div>
+            </div>
+            {% else %}
+            <div class="surface-body text-muted">Aucun element</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+    var labels = {{ ide_domains|map(attribute=0)|list|tojson }};
+    var vals = labels.map(function(d){return {{ ide.domains|tojson }}[d] || 0;});
+    new Chart(document.getElementById('radarChart'),{type:'radar',data:{labels:labels,datasets:[{label:'IDE',data:vals,backgroundColor:'rgba(232,96,10,0.2)',borderColor:'#e8600a',pointBackgroundColor:'#e8600a'}]},options:{scales:{r:{min:0,max:100,ticks:{stepSize:20}}}}});
+});
+</script>
+{% endblock %}

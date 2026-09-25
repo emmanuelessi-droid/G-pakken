@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Affectations{% endblock %}
+{% block page_title %}Affectations véhicule - chauffeur{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="bus" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ vehicles|length }}</strong><span>Véhicules</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="link" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ vehicles|selectattr('driver_id')|list|length }}</strong><span>Véhicules avec chauffeur</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="user-x" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ unassigned|length }}</strong><span>Chauffeurs sans véhicule</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="route" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ circuits|length }}</strong><span>Circuits</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="link" width="16" height="16"></i> Affectations véhicule <-> chauffeur</span></div>
+    <div class="surface-body">
+        {% if vehicles %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Véhicule</th><th>Plaque</th><th>Chauffeur actuel</th><th>Affecter un chauffeur</th><th>État</th></tr></thead>
+                <tbody>
+                {% for v in vehicles %}
+                <tr>
+                    <td><strong>{{ v.vehicle_number }}</strong></td>
+                    <td><code>{{ v.plate }}</code></td>
+                    <td>
+                        {% if v.driver_id %}
+                        <a href="{{ url_for('vehicles.driver_detail', id=v.driver_id) }}" style="text-decoration:none;color:inherit;font-weight:600">{{ v.driver_name_d }}</a>
+                        <br><small style="color:var(--muted)">{{ v.driver_phone_d or '' }}</small>
+                        {% else %}<span class="badge badge-warning">Non affecté</span>{% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('vehicles.assign_driver') }}" style="display:flex;gap:6px">
+                            <select name="driver_id" style="max-width:180px">
+                                <option value="">-- Chauffeur --</option>
+                                {% for d in drivers %}
+                                <option value="{{ d.id }}" {% if v.driver_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="hidden" name="vehicle_id" value="{{ v.id }}">
+                            <button class="btn btn-xs btn-primary" type="submit">Assigner</button>
+                        </form>
+                    </td>
+                    <td>{% if v.status == 'active' %}<span class="badge badge-available">En service</span>{% elif v.status == 'maintenance' %}<span class="badge badge-late">Entretien</span>{% else %}<span class="badge badge-unavailable">Hors service</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="bus" width="32" height="32"></i></div>
+            <h3>Aucun véhicule</h3>
+            <a class="btn btn-primary" href="{{ url_for('vehicles.add_vehicle') }}">Ajouter un véhicule</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if circuits %}
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="route" width="16" height="16"></i> Circuits et leurs véhicules</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Circuit</th><th>Véhicule</th><th>Horaires</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for c in circuits %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.circuit_detail', id=c.id) }}" style="text-decoration:none;color:inherit;font-weight:600">{{ c.name }}</a></td>
+                    <td>{{ c.vehicle_number or '<span class="badge badge-warning">Aucun véhicule</span>'|safe }}</td>
+                    <td>{{ c.start_time or '-' }} -> {{ c.end_time or '-' }}</td>
+                    <td>{% if c.active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-unavailable">Inactif</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

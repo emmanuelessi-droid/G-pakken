@@ -1,0 +1,138 @@
+<div class="sirh-subnav-wrapper">
+  <nav class="sirh-subnav">
+    <a href="{{ url_for('sirh.index') }}" class="subnav-item {% if request.path == '/sirh' %}active{% endif %}">
+      <span class="subnav-icon">📊</span>
+      <span class="subnav-label">Tableau de bord</span>
+    </a>
+    <a href="{{ url_for('sirh.personnel') }}" class="subnav-item {% if '/sirh/personnel' in request.path %}active{% endif %}">
+      <span class="subnav-icon">👥</span>
+      <span class="subnav-label">Personnel</span>
+    </a>
+    <a href="{{ url_for('sirh.organigramme') }}" class="subnav-item {% if '/sirh/organigramme' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🏛️</span>
+      <span class="subnav-label">Organigramme</span>
+    </a>
+    <a href="{{ url_for('sirh.contrats') }}" class="subnav-item {% if '/sirh/contrats' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📄</span>
+      <span class="subnav-label">Contrats</span>
+    </a>
+    <a href="{{ url_for('sirh.carrieres') }}" class="subnav-item {% if '/sirh/carrieres' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📈</span>
+      <span class="subnav-label">Carrieres</span>
+    </a>
+    <a href="{{ url_for('sirh.discipline') }}" class="subnav-item {% if '/sirh/discipline' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🛡️</span>
+      <span class="subnav-label">Discipline</span>
+    </a>
+    <a href="{{ url_for('sirh.primes') }}" class="subnav-item {% if '/sirh/primes' in request.path %}active{% endif %}">
+      <span class="subnav-icon">💸</span>
+      <span class="subnav-label">Primes</span>
+    </a>
+    <a href="{{ url_for('sirh.paie') }}" class="subnav-item {% if '/sirh/paie' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🧾</span>
+      <span class="subnav-label">Paie</span>
+    </a>
+    <a href="{{ url_for('sirh.objectifs') }}" class="subnav-item {% if '/sirh/objectifs' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🎯</span>
+      <span class="subnav-label">Objectifs</span>
+    </a>
+    <a href="{{ url_for('sirh.presences') }}" class="subnav-item {% if '/sirh/presences' in request.path %}active{% endif %}">
+      <span class="subnav-icon">✅</span>
+      <span class="subnav-label">Présences</span>
+    </a>
+    <a href="{{ url_for('sirh.horaires') }}" class="subnav-item {% if '/sirh/horaires' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🕐</span>
+      <span class="subnav-label">Horaires</span>
+    </a>
+    <a href="{{ url_for('sirh.permanences') }}" class="subnav-item {% if '/sirh/permanences' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🔄</span>
+      <span class="subnav-label">Permanences</span>
+    </a>
+    <a href="{{ url_for('sirh.conges') }}" class="subnav-item {% if '/sirh/conges' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🏖️</span>
+      <span class="subnav-label">Congés</span>
+    </a>
+    <a href="{{ url_for('sirh.evaluations') }}" class="subnav-item {% if '/sirh/evaluations' in request.path %}active{% endif %}">
+      <span class="subnav-icon">⭐</span>
+      <span class="subnav-label">Évaluations</span>
+    </a>
+    <a href="{{ url_for('sirh.recrutement') }}" class="subnav-item {% if '/sirh/recrutement' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🎯</span>
+      <span class="subnav-label">Recrutement</span>
+    </a>
+    <a href="{{ url_for('sirh.entretiens') }}" class="subnav-item {% if '/sirh/entretiens' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🗓️</span>
+      <span class="subnav-label">Entretiens</span>
+    </a>
+    <a href="{{ url_for('sirh.integration') }}" class="subnav-item {% if '/sirh/integration' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🤝</span>
+      <span class="subnav-label">Intégration</span>
+    </a>
+    <a href="{{ url_for('sirh.formations') }}" class="subnav-item {% if '/sirh/formations' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📚</span>
+      <span class="subnav-label">Formations</span>
+    </a>
+    <a href="{{ url_for('sirh.documents') }}" class="subnav-item {% if '/sirh/documents' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📄</span>
+      <span class="subnav-label">Documents</span>
+    </a>
+    <a href="{{ url_for('sirh.communication') }}" class="subnav-item {% if '/sirh/communication' in request.path %}active{% endif %}">
+      <span class="subnav-icon">💬</span>
+      <span class="subnav-label">Communication</span>
+    </a>
+    <a href="{{ url_for('sirh.sante') }}" class="subnav-item {% if '/sirh/sante' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🏥</span>
+      <span class="subnav-label">Santé</span>
+    </a>
+    <a href="{{ url_for('sirh.rapports') }}" class="subnav-item {% if '/sirh/rapports' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📈</span>
+      <span class="subnav-label">Rapports</span>
+    </a>
+    <a href="{{ url_for('sirh.parametres') }}" class="subnav-item {% if '/sirh/parametres' in request.path %}active{% endif %}">
+      <span class="subnav-icon">⚙️</span>
+      <span class="subnav-label">Paramètres</span>
+    </a>
+  </nav>
+</div>
+
+<style>
+.sirh-subnav-wrapper {
+  overflow-x: auto;
+  margin-bottom: 1.5rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.sirh-subnav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  min-width: max-content;
+}
+.subnav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #475569;
+  text-decoration: none;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.subnav-item:hover {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+.subnav-item.active {
+  background: #6366f1;
+  color: #fff;
+}
+.subnav-icon { font-size: 1rem; }
+@media (max-width: 768px) {
+  .sirh-subnav { flex-wrap: wrap; }
+  .subnav-item { font-size: 0.75rem; padding: 0.4rem 0.6rem; }
+}
+</style>

@@ -1,96 +1,178 @@
 {% extends "base.html" %}
-{% block title %}Fiche vehicule{% endblock %}
-{% block page_title %}{{ vehicle.vehicle_number }} — {{ vehicle.plate }}{% endblock %}
+{% block title %}Fiche véhicule {{ vehicle.vehicle_number }}{% endblock %}
+{% block page_title %}Fiche véhicule {{ vehicle.vehicle_number }}{% endblock %}
 {% block content %}
-<div class="surface-card" style="margin-bottom:1.5rem">
-    <div class="surface-head">
-        <span><i data-lucide="truck" width="16" height="16"></i> Informations generales</span>
-        <a class="btn btn-sm" href="/vehicles">Retour</a>
-    </div>
+{% include 'vehicles/subnav.html' %}
+
+<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+    <a class="btn" href="{{ url_for('vehicles.fleet') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Parc</a>
+    <a class="btn" href="{{ url_for('vehicles.edit_vehicle', id=vehicle.id) }}"><i data-lucide="pencil" width="16" height="16"></i> Modifier</a>
+    <a class="btn" href="{{ url_for('vehicles.add_fuel', vehicle_id=vehicle.id) }}"><i data-lucide="fuel" width="16" height="16"></i> Carburant</a>
+    <a class="btn" href="{{ url_for('vehicles.add_maintenance', vehicle_id=vehicle.id) }}"><i data-lucide="wrench" width="16" height="16"></i> Entretien</a>
+    <a class="btn" href="{{ url_for('vehicles.add_trip') }}"><i data-lucide="book-open" width="16" height="16"></i> Trajet</a>
+</div>
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="fuel" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ '{:,}'.format(fuel_total.cost|round|int).replace(',', ' ') }} FCFA</strong><span>Carburant ({{ fuel_total.liters|round(1) }} L)</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="wrench" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ '{:,}'.format(maint_total.cost|round|int).replace(',', ' ') }} FCFA</strong><span>Entretien ({{ maint_total.count }} interventions)</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="gauge" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ vehicle.mileage|round|int }} km</strong><span>Kilométrage actuel</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="users" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ vehicle.capacity }}</strong><span>Places</span></div></div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1rem">
     <div class="surface-body">
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem">
-            <div><strong>N° Vehicule</strong><br>{{ vehicle.vehicle_number }}</div>
-            <div><strong>Plaque</strong><br>{{ vehicle.plate }}</div>
-            <div><strong>Capacite</strong><br>{{ vehicle.capacity }} personnes</div>
-            <div><strong>Chauffeur</strong><br>{{ vehicle.driver_name or '-' }}
-                {% if vehicle.driver_license %}<br><span style="font-size:0.8rem;color:var(--muted)">Permis: {{ vehicle.driver_license }}</span>{% endif %}
-                {% if vehicle.driver_phone %}<br><span style="font-size:0.8rem;color:var(--muted)">Tel: {{ vehicle.driver_phone }}</span>{% endif %}
-                {% if vehicle.driver_id_card %}<br><span style="font-size:0.8rem;color:var(--muted)">CNI: {{ vehicle.driver_id_card }}</span>{% endif %}
+        <div style="display:grid;grid-template-columns:220px 1fr;gap:1.25rem">
+            <div>
+                {% if vehicle.photo_url %}
+                <img src="{{ vehicle.photo_url }}" alt="" style="width:100%;height:160px;object-fit:cover;border-radius:12px">
+                {% else %}
+                <div style="width:100%;height:160px;border-radius:12px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#94a3b8"><i data-lucide="bus" width="48" height="48"></i></div>
+                {% endif %}
+                <div style="margin-top:0.75rem;text-align:center">
+                    {% if vehicle.status == 'active' %}<span class="badge badge-available">En service</span>
+                    {% elif vehicle.status == 'maintenance' %}<span class="badge badge-late">En entretien</span>
+                    {% else %}<span class="badge badge-unavailable">Hors service</span>{% endif %}
+                </div>
             </div>
-            <div><strong>Accompagnatrice</strong><br>{{ vehicle.escort_name or '-' }}</div>
-            <div><strong>Assurance</strong><br>{{ vehicle.insurance_info or '-' }}</div>
-            <div><strong>Etat</strong><br>
-                {% if vehicle.status == 'active' %}<span class="badge badge-available">Actif</span>
-                {% elif vehicle.status == 'maintenance' %}<span class="badge badge-late">Entretien</span>
-                {% else %}<span class="badge badge-unavailable">Hors service</span>{% endif %}
+            <div>
+                <h3 style="margin:0 0 0.25rem">{{ vehicle.vehicle_number }} <span style="color:var(--muted);font-size:0.9rem">- <code>{{ vehicle.plate }}</code></span></h3>
+                <div style="color:var(--muted);font-size:0.88rem;margin-bottom:0.75rem">
+                    {{ vehicle_type_labels.get(vehicle.vehicle_type, vehicle.vehicle_type) }}{% if vehicle.make %} · {{ vehicle.make }}{% if vehicle.model %} {{ vehicle.model }}{% endif %}{% endif %}{% if vehicle.year %} · {{ vehicle.year }}{% endif %} · État: {{ condition_labels.get(vehicle.condition, vehicle.condition) }}
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.5rem;font-size:0.88rem">
+                    <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Mise en circulation</span><strong>{{ vehicle.registration_date or '-' }}</strong></div>
+                    <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Assurance</span>{% if vehicle.insurance_expiry %}<strong>{{ vehicle.insurance_expiry }}</strong>{% else %}<span style="color:var(--muted)">-</span>{% endif %}</div>
+                    <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Visite technique</span>{% if vehicle.inspection_expiry %}<strong>{{ vehicle.inspection_expiry }}</strong>{% else %}<span style="color:var(--muted)">-</span>{% endif %}</div>
+                    <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Accompagnatrice</span><strong>{{ vehicle.escort_name or '-' }}</strong></div>
+                </div>
+                {% if driver %}
+                <div style="margin-top:0.75rem;background:linear-gradient(135deg,#eff6ff,#e0f2fe);border-radius:10px;padding:0.7rem 0.9rem;display:flex;align-items:center;gap:0.7rem;font-size:0.88rem">
+                    {% if driver.photo_url %}<img src="{{ driver.photo_url }}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">{% else %}<div style="width:36px;height:36px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700">{{ driver.name[:2]|upper }}</div>{% endif %}
+                    <div>
+                        <a href="{{ url_for('vehicles.driver_detail', id=driver.id) }}" style="font-weight:600;color:inherit;text-decoration:none">{{ driver.name }}</a>
+                        <div style="color:var(--muted);font-size:0.78rem">{{ driver.phone or '' }}{% if driver.license_number %} · Permis: {{ driver.license_number }}{% endif %}</div>
+                    </div>
+                </div>
+                {% endif %}
             </div>
-        </div>
-        <div style="margin-top:1rem;display:flex;gap:6px">
-            <a class="btn btn-sm" href="/vehicles/{{ vehicle.id }}/fuel">+ Carburant</a>
-            <a class="btn btn-sm" href="/vehicles/{{ vehicle.id }}/maintenance">+ Entretien</a>
-            <a class="btn btn-sm" href="/vehicles/edit/{{ vehicle.id }}">Modifier</a>
         </div>
     </div>
 </div>
 
-<div class="surface-card" style="margin-bottom:1.5rem">
-    <div class="surface-head">
-        <span><i data-lucide="fuel" width="16" height="16"></i> Carburant</span>
-    </div>
-    <div class="surface-body">
-        {% if fuel %}
-        <div class="table-wrap">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Documents</span><a class="btn btn-xs" href="{{ url_for('vehicles.add_document') }}">+ Ajouter</a></div>
+        <div class="surface-body">
+            {% if docs %}
             <table class="table">
-                <thead><tr><th>Date</th><th>Litres</th><th>Cout</th><th>Notes</th></tr></thead>
+                <thead><tr><th>Type</th><th>Échéance</th><th></th></tr></thead>
                 <tbody>
-                    {% for f in fuel %}
-                    <tr>
-                        <td>{{ f.date }}</td>
-                        <td><strong>{{ f.liters }} L</strong></td>
-                        <td>{{ f.cost }} FCFA</td>
-                        <td>{{ f.notes or '-' }}</td>
-                    </tr>
-                    {% endfor %}
+                {% for d in docs %}
+                <tr>
+                    <td>{{ doc_type_labels.get(d.doc_type, d.doc_type) }}{% if d.title %}<br><small style="color:var(--muted)">{{ d.title }}</small>{% endif %}</td>
+                    <td>{% if d.expires_at %}<span class="badge badge-warning">{{ d.expires_at }}</span>{% else %}<span style="color:var(--muted)">-</span>{% endif %}</td>
+                    <td>{% if d.file_path %}<a class="btn btn-xs" href="{{ url_for('vehicles.download_document', id=d.id) }}">Telecharger</a>{% endif %}</td>
+                </tr>
+                {% endfor %}
                 </tbody>
             </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun document.</p>{% endif %}
         </div>
-        {% else %}
-        <p class="text-muted">Aucun carburant enregistre.</p>
-        {% endif %}
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="clipboard-check" width="16" height="16"></i> Contrôles techniques</span><a class="btn btn-xs" href="{{ url_for('vehicles.add_inspection') }}">+ Ajouter</a></div>
+        <div class="surface-body">
+            {% if inspections %}
+            <table class="table">
+                <thead><tr><th>Date</th><th>Résultat</th><th>Prochain</th></tr></thead>
+                <tbody>
+                {% for i in inspections %}
+                <tr>
+                    <td>{{ i.date }}</td>
+                    <td>{% if i.result == 'ok' %}<span class="badge badge-available">Favorable</span>{% elif i.result == 'fail' %}<span class="badge badge-unavailable">Défavorable</span>{% else %}<span class="badge badge-warning">En attente</span>{% endif %}</td>
+                    <td>{% if i.next_due %}{{ i.next_due }}{% else %}-{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun contrôle.</p>{% endif %}
+        </div>
     </div>
 </div>
 
-<div class="surface-card">
-    <div class="surface-head">
-        <span><i data-lucide="wrench" width="16" height="16"></i> Entretien</span>
-    </div>
-    <div class="surface-body">
-        {% if maintenance %}
-        <div class="table-wrap">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="fuel" width="16" height="16"></i> Carburant</span><a class="btn btn-xs" href="{{ url_for('vehicles.fuel', vehicle_id=vehicle.id) }}">Tout voir</a></div>
+        <div class="surface-body">
+            {% if fuel %}
             <table class="table">
-                <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Cout</th><th>Prochaine echeance</th></tr></thead>
+                <thead><tr><th>Date</th><th>Litres</th><th>Coût</th></tr></thead>
                 <tbody>
-                    {% for m in maintenance %}
-                    <tr>
-                        <td>{{ m.date }}</td>
-                        <td>
-                            {% if m.maintenance_type == 'oil_change' %}<span class="badge">Vidange</span>
-                            {% elif m.maintenance_type == 'repair' %}<span class="badge badge-late">Reparation</span>
-                            {% elif m.maintenance_type == 'tires' %}<span class="badge">Pneus</span>
-                            {% elif m.maintenance_type == 'insurance' %}<span class="badge badge-active">Assurance</span>
-                            {% else %}<span class="badge">Autre</span>{% endif %}
-                        </td>
-                        <td>{{ m.description or '-' }}</td>
-                        <td>{{ m.cost }} FCFA</td>
-                        <td>{{ m.next_due or '-' }}</td>
-                    </tr>
-                    {% endfor %}
+                {% for f in fuel[:8] %}
+                <tr><td>{{ f.date }}</td><td>{{ f.liters }} L</td><td>{{ '{:,}'.format(f.cost|round|int).replace(',', ' ') }} FCFA</td></tr>
+                {% endfor %}
                 </tbody>
             </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun relevé.</p>{% endif %}
         </div>
-        {% else %}
-        <p class="text-muted">Aucun entretien enregistre.</p>
-        {% endif %}
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="wrench" width="16" height="16"></i> Entretien</span><a class="btn btn-xs" href="{{ url_for('vehicles.maintenance', vehicle_id=vehicle.id) }}">Tout voir</a></div>
+        <div class="surface-body">
+            {% if maintenance %}
+            <table class="table">
+                <thead><tr><th>Date</th><th>Type</th><th>Coût</th></tr></thead>
+                <tbody>
+                {% for m in maintenance[:8] %}
+                <tr><td>{{ m.date }}</td><td>{{ maintenance_type_labels.get(m.maintenance_type, m.maintenance_type) }}</td><td>{{ '{:,}'.format(m.cost|round|int).replace(',', ' ') }} FCFA</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun entretien.</p>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="book-open" width="16" height="16"></i> Trajets recents</span><a class="btn btn-xs" href="{{ url_for('vehicles.trips') }}">Carnet de bord</a></div>
+        <div class="surface-body">
+            {% if trips %}
+            <table class="table">
+                <thead><tr><th>Date</th><th>Chauffeur</th><th>Km</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for t in trips[:8] %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.trip_detail', id=t.id) }}">{{ t.trip_date }}</a></td>
+                    <td>{{ t.driver_name or '-' }}</td>
+                    <td>{{ t.km_driven }} km</td>
+                    <td>{% if t.status == 'completed' %}<span class="badge badge-available">Terminé</span>{% elif t.status == 'scheduled' %}<span class="badge badge-active">Planifié</span>{% elif t.status == 'ongoing' %}<span class="badge badge-warning">En cours</span>{% else %}<span class="badge badge-unavailable">Annulé</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun trajet.</p>{% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="alert-triangle" width="16" height="16"></i> Incidents</span><a class="btn btn-xs" href="{{ url_for('vehicles.add_incident') }}">Déclarer</a></div>
+        <div class="surface-body">
+            {% if incidents %}
+            <table class="table">
+                <thead><tr><th>Date</th><th>Type</th><th>Statut</th><th>Coût</th></tr></thead>
+                <tbody>
+                {% for i in incidents[:8] %}
+                <tr>
+                    <td>{{ i.date }}</td>
+                    <td>{{ incident_type_labels.get(i.incident_type, i.incident_type) }}</td>
+                    <td>{% if i.status == 'open' %}<span class="badge badge-unavailable">Ouvert</span>{% elif i.status == 'in_progress' %}<span class="badge badge-warning">En cours</span>{% else %}<span class="badge badge-available">Résolu</span>{% endif %}</td>
+                    <td>{% if i.cost %}{{ '{:,}'.format(i.cost|round|int).replace(',', ' ') }} FCFA{% else %}-{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun incident.</p>{% endif %}
+        </div>
     </div>
 </div>
 {% endblock %}

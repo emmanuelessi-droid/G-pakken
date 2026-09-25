@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Carrieres{% endblock %}
+{% block page_title %}Gestion des Carrieres{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="target" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.en_cours }}</strong><span>Plans en cours</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.atteint }}</strong><span>Plans atteints</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="trending-up" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.promotions }}</strong><span>Promotions</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="git-branch" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.moves_total }}</strong><span>Mouvements total</span></div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.5rem">
+    <!-- Career plans -->
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="target" width="16" height="16"></i> Plans de carriere</span>
+            <a href="{{ url_for('sirh.add_plan') }}" class="btn btn-sm btn-primary"><i data-lucide="plus" width="14" height="14"></i> Nouveau plan</a>
+        </div>
+        <div class="surface-body" style="padding:0">
+            <div style="padding:0.5rem 1rem;border-bottom:1px solid #e2e8f0">
+                <a href="{{ url_for('sirh.carrieres') }}" class="btn btn-xs {% if not statut_filter %}btn-primary{% else %}btn-ghost{% endif %}">Tous</a>
+                <a href="{{ url_for('sirh.carrieres', statut='en_cours') }}" class="btn btn-xs {% if statut_filter == 'en_cours' %}btn-primary{% else %}btn-ghost{% endif %}">En cours</a>
+                <a href="{{ url_for('sirh.carrieres', statut='atteint') }}" class="btn btn-xs {% if statut_filter == 'atteint' %}btn-primary{% else %}btn-ghost{% endif %}">Atteints</a>
+                <a href="{{ url_for('sirh.carrieres', statut='abandonne') }}" class="btn btn-xs {% if statut_filter == 'abandonne' %}btn-primary{% else %}btn-ghost{% endif %}">Abandonnes</a>
+            </div>
+            <table class="table">
+                <thead><tr><th>Employe</th><th>Poste actuel</th><th>Poste souhaite</th><th>Echeance</th><th>Statut</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for p in plans %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                {% if p.photo_url %}
+                                <img src="{{ p.photo_url }}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover">
+                                {% else %}
+                                <div style="width:30px;height:30px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600">{{ p.full_name[:2]|upper }}</div>
+                                {% endif %}
+                                <strong>{{ p.full_name }}</strong>
+                            </div>
+                        </td>
+                        <td style="font-size:0.82rem">{{ p.poste_actuel or '-' }}</td>
+                        <td><strong>{{ p.poste_souhaite }}</strong></td>
+                        <td>{{ p.echeance or '-' }}</td>
+                        <td>
+                            {% if p.statut == 'en_cours' %}<span class="badge badge-info">En cours</span>
+                            {% elif p.statut == 'atteint' %}<span class="badge badge-success">Atteint</span>
+                            {% elif p.statut == 'abandonne' %}<span class="badge badge-danger">Abandonne</span>
+                            {% else %}<span class="badge badge-secondary">{{ p.statut }}</span>{% endif %}
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap">
+                                <a href="{{ url_for('sirh.edit_plan', id=p.id) }}" class="btn btn-xs">Modifier</a>
+                                {% if p.statut == 'en_cours' %}
+                                <form method="POST" action="{{ url_for('sirh.plan_status', id=p.id) }}" style="display:inline">
+                                    <input type="hidden" name="statut" value="atteint">
+                                    <button type="submit" class="btn btn-xs btn-success" title="Marquer comme atteint">Atteint</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('sirh.plan_status', id=p.id) }}" style="display:inline">
+                                    <input type="hidden" name="statut" value="abandonne">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Marquer comme abandonne">Abandonner</button>
+                                </form>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('sirh.delete_plan', id=p.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce plan ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="6" class="text-center text-muted">Aucun plan de carriere</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent moves -->
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="git-branch" width="16" height="16"></i> Mouvements recents</span>
+            <a href="{{ url_for('sirh.add_mouvement') }}" class="btn btn-sm btn-primary"><i data-lucide="plus" width="14" height="14"></i> Nouveau mouvement</a>
+        </div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Employe</th><th>Type</th><th>Poste avant → apres</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for m in recent_moves %}
+                    <tr>
+                        <td><strong>{{ m.full_name }}</strong></td>
+                        <td>
+                            {% if m.type == 'promotion' %}<span class="badge badge-success">Promotion</span>
+                            {% elif m.type == 'mutation' %}<span class="badge badge-info">Mutation</span>
+                            {% elif m.type == 'affectation' %}<span class="badge badge-warning">Affectation</span>
+                            {% elif m.type == 'titularisation' %}<span class="badge badge-primary">Titularisation</span>
+                            {% elif m.type == 'retraite' %}<span class="badge badge-secondary">Retraite</span>
+                            {% else %}<span class="badge badge-secondary">{{ m.type }}</span>{% endif %}
+                        </td>
+                        <td style="font-size:0.8rem">{{ m.poste_avant or '-' }} <span style="color:#6366f1">→</span> {{ m.poste_apres or '-' }}</td>
+                        <td>{{ m.date_mouvement }}</td>
+                    </tr>
+                    {% else %}<tr><td colspan="4" class="text-center text-muted">Aucun mouvement</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div style="text-align:center;margin-top:1rem">
+    <a href="{{ url_for('sirh.carrieres_mouvements') }}" class="btn btn-ghost">Voir tous les mouvements</a>
+</div>
+{% endblock %}

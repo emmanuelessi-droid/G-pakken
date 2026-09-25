@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Annonces generales{% endblock %}
+{% block page_title %}Annonces generales{% endblock %}
+{% block content %}
+{% include 'messaging/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="megaphone" width="16" height="16"></i> Publier une annonce</span></div>
+    <div class="surface-body">
+        <form method="POST" action="{{ url_for('messaging.add_announcement') }}" enctype="multipart/form-data" class="form">
+            <div class="form-group">
+                <label>Titre</label>
+                <input type="text" name="title" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label>Contenu</label>
+                <textarea name="content" rows="4" class="form-input" style="resize:vertical" required></textarea>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                <div class="form-group">
+                    <label>Destinataires</label>
+                    <select name="target_type" class="form-input" id="ann-target-type" onchange="toggleAnnTarget()">
+                        <option value="parent">Parents</option>
+                        <option value="staff">Personnel</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Cible</label>
+                    <select name="target" class="form-input" id="ann-target" onchange="toggleAnnCible()">
+                        <option value="all">Tous</option>
+                        <option value="class">Une classe</option>
+                        <option value="group">Un departement</option>
+                        <option value="specific">Un destinataire precis</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" id="ann-class-group" style="display:none">
+                <label>Classe</label>
+                <select name="class_name" class="form-input">
+                    <option value="">-- Selectionner --</option>
+                    {% for c in classes %}
+                    <option value="{{ c.class_name }}">{{ c.class_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" id="ann-dept-group" style="display:none">
+                <label>Departement</label>
+                <select name="department" class="form-input">
+                    <option value="">-- Selectionner --</option>
+                    {% for d in departments %}
+                    <option value="{{ d.department }}">{{ d.department }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" id="ann-parent-group" style="display:none">
+                <label>Parent</label>
+                <select name="parent_id" class="form-input">
+                    <option value="">-- Selectionner --</option>
+                    {% for p in parents %}
+                    <option value="{{ p.id }}">{{ p.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" id="ann-staff-group" style="display:none">
+                <label>Employe</label>
+                <select name="staff_id" class="form-input">
+                    <option value="">-- Selectionner --</option>
+                    {% for s in staff_members %}
+                    <option value="{{ s.id }}">{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Piece jointe (optionnel)</label>
+                <input type="file" name="fichier" class="form-input">
+            </div>
+            <div class="form-group">
+                <label>Notifications</label>
+                <div style="display:flex;gap:1rem;flex-wrap:wrap;font-size:0.85rem">
+                    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="send_email"> Email</label>
+                    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="send_push"> Push</label>
+                    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="send_sms" {% if not sms_configured %}disabled title="SMS non configure"{% endif %}> SMS {% if not sms_configured %}<span style="color:var(--muted);font-size:0.7rem">(non configure)</span>{% endif %}</label>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Publier l'annonce</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="list" width="16" height="16"></i> Annonces publiees</span></div>
+    <div class="surface-body" style="padding:0">
+        {% if communications %}
+        <div style="display:flex;flex-direction:column">
+            {% for c in communications %}
+            <div style="display:flex;gap:12px;padding:16px;{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+                <div style="flex:1;min-width:0">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                        <strong style="font-size:0.9rem">{{ c.title }}</strong>
+                        {% if c.target_type == 'staff' %}<span class="badge badge-secondary">Personnel</span>{% else %}<span class="badge badge-info">Parents</span>{% endif %}
+                        {% if c.target == 'all' %}<span class="badge">Tous</span>
+                        {% elif c.target == 'class' %}<span class="badge badge-warning">Classe: {{ c.class_name }}</span>
+                        {% elif c.target == 'group' %}<span class="badge badge-warning">Dept: {{ c.department }}</span>
+                        {% elif c.target == 'specific' %}<span class="badge badge-primary">Cible specifique</span>{% endif %}
+                        {% if c.sent_email %}<span class="badge badge-success">Email</span>{% endif %}
+                        {% if c.sent_sms %}<span class="badge badge-success">SMS</span>{% endif %}
+                    </div>
+                    <div style="font-size:0.84rem;color:var(--text-secondary);margin-top:4px">{{ c.content }}</div>
+                    {% if comm_attachments.get(c.id) %}
+                    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+                        {% for a in comm_attachments.get(c.id) %}
+                        <a href="{{ url_for('messaging.download_attachment', att_id=a.id) }}" class="btn btn-xs"><i data-lucide="paperclip" width="12" height="12"></i> {{ a.original_name }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    <div style="font-size:0.72rem;color:var(--muted);margin-top:6px">Par {{ c.author }} &middot; {{ c.created_at[:16] }}</div>
+                </div>
+                <form method="POST" action="{{ url_for('messaging.delete_announcement', comm_id=c.id) }}">
+                    <button class="btn btn-xs btn-danger" type="submit" data-confirm="Supprimer cette annonce ?">Supprimer</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="megaphone" width="32" height="32"></i></div><h3>Aucune annonce</h3><p>Publiez la premiere annonce ci-dessus.</p></div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleAnnTarget() {
+    var t = document.getElementById('ann-target-type').value;
+    var cible = document.getElementById('ann-target');
+    var parentG = document.getElementById('ann-parent-group');
+    var staffG = document.getElementById('ann-staff-group');
+    var classG = document.getElementById('ann-class-group');
+    var deptG = document.getElementById('ann-dept-group');
+    classG.style.display = 'none';
+    deptG.style.display = 'none';
+    parentG.style.display = 'none';
+    staffG.style.display = 'none';
+    if (t === 'parent') {
+        cible.querySelector('option[value="group"]').style.display = 'none';
+        cible.querySelector('option[value="class"]').style.display = '';
+    } else {
+        cible.querySelector('option[value="group"]').style.display = '';
+        cible.querySelector('option[value="class"]').style.display = 'none';
+    }
+    toggleAnnCible();
+}
+function toggleAnnCible() {
+    var t = document.getElementById('ann-target-type').value;
+    var target = document.getElementById('ann-target').value;
+    document.getElementById('ann-parent-group').style.display = (t === 'parent' && target === 'specific') ? '' : 'none';
+    document.getElementById('ann-staff-group').style.display = (t === 'staff' && target === 'specific') ? '' : 'none';
+    document.getElementById('ann-class-group').style.display = (t === 'parent' && target === 'class') ? '' : 'none';
+    document.getElementById('ann-dept-group').style.display = (t === 'staff' && target === 'group') ? '' : 'none';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Messages envoyes{% endblock %}
+{% block page_title %}Messages envoyes{% endblock %}
+{% block content %}
+{% include 'messaging/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="send" width="16" height="16"></i> Envoyes aux parents</span></div>
+    <div class="surface-body">
+        {% if parent_sent %}
+        <table class="table datatable" id="sent-parent-table">
+            <thead><tr><th>Date</th><th>Parent</th><th>Sujet</th><th>Message</th></tr></thead>
+            <tbody>
+            {% for m in parent_sent %}
+            <tr>
+                <td>{{ m.created_at[:16] }}</td>
+                <td><a href="{{ url_for('messaging.parent_conversation', parent_id=m.parent_id) }}" style="text-decoration:none">{{ m.recipient }}</a></td>
+                <td>{{ m.subject }}</td>
+                <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.body }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="send" width="32" height="32"></i></div><h3>Aucun message envoye</h3><p>Vos messages aux parents apparaitront ici.</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="send" width="16" height="16"></i> Envoyes au personnel</span></div>
+    <div class="surface-body">
+        {% if staff_sent %}
+        <table class="table datatable" id="sent-staff-table">
+            <thead><tr><th>Date</th><th>Employe</th><th>Sujet</th><th>Message</th></tr></thead>
+            <tbody>
+            {% for m in staff_sent %}
+            <tr>
+                <td>{{ m.created_at[:16] }}</td>
+                <td><a href="{{ url_for('messaging.staff_conversation', staff_id=m.staff_id) }}" style="text-decoration:none">{{ m.recipient }}</a></td>
+                <td>{{ m.subject }}</td>
+                <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.body }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="users" width="32" height="32"></i></div><h3>Aucun message envoye</h3><p>Vos messages au personnel apparaitront ici.</p></div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

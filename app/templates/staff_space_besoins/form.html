@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Nouvelle fiche de besoin' if not fiche else 'Modifier ' + fiche.numero }}{% endblock %}
+{% block page_title %}Fiche de recueil des besoins{% endblock %}
+{% block content %}
+{% include 'staff_space_besoins/subnav.html' %}
+
+<div class="hero-dashboard">
+    <div>
+        <h1><i data-lucide="clipboard-list" width="26" height="26"></i>
+            {% if fiche %} Modifier la fiche {{ fiche.numero }}{% else %} Nouvelle fiche de besoin{% endif %}</h1>
+        <p>Recueillez les besoins du service (&#40;materiel, consommable, justificatif&#41;. Les quantites en stock sont affichees automatiquement si l'article existe.</p>
+    </div>
+</div>
+
+{% if fiche and fiche.statut == 'retournee' %}
+<div class="alert alert-warning" style="margin-bottom:1rem">
+    <strong>Fiche retournee :</strong> la direction vous demande des ajustements. Modifiez puis resoumettez.
+    {% if fiche.responsable_observation %}<div style="margin-top:0.4rem;font-size:0.85rem">Observation : {{ fiche.responsable_observation }}</div>{% endif %}
+</div>
+{% endif %}
+
+<form method="POST"
+      action="{{ url_for('staff_space.besoins_new') if not fiche else url_for('staff_space.besoins_edit', id=fiche.id) }}"
+      onsubmit="return collectItems()">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Informations de la demande</span></div>
+    <div class="surface-body">
+        <div class="form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem">
+            <div class="form-group" style="margin:0">
+                <label>Service demandeur *</label>
+                <select name="service" class="form-control" required>
+                    <option value="">— Selectionner —</option>
+                    {% for s in services %}
+                    <option value="{{ s }}" {% if (fiche and fiche.service == s) or (not fiche and default_service == s) %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0">
+                <label>Periode concernee *</label>
+                <select name="periode" class="form-control" required>
+                    <option value="">— Selectionner —</option>
+                    {% for p in periodes %}
+                    <option value="{{ p }}" {% if fiche and fiche.periode == p %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0">
+                <label>Priorite</label>
+                <select name="priorite" class="form-control">
+                    {% for p in priorites %}
+                    <option value="{{ p }}" {% if (fiche and fiche.priorite == p) or (not fiche and p == 'Normal') %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0">
+                <label>Date de la demande</label>
+                <input type="date" name="date_demande" class="form-control" value="{{ fiche.date_demande if fiche else '' }}">
+            </div>
+        </div>
+        <div class="form-group" style="margin-top:1rem">
+            <label>Motif / contexte du besoin</label>
+            <textarea name="motif" class="form-control" rows="2" placeholder="Exemple : renouvellement du materiel de motricite pour la moyenne section...">{{ fiche.motif if fiche else '' }}</textarea>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="shopping-cart" width="16" height="16"></i> Articles demandes (max 20)</span>
+        <button type="button" class="btn btn-sm" onclick="addRow()"><i data-lucide="plus" width="13" height="13"></i> Ajouter une ligne</button>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" id="itemsTable">
+                <thead><tr>
+                    <th style="width:34px">#</th>
+                    <th>Designation *</th>
+                    <th style="width:110px">Unite</th>
+                    <th style="width:110px">Stock dispo</th>
+                    <th style="width:110px">Qte demandee</th>
+                    <th style="width:44px"></th>
+                </tr></thead>
+                <tbody>
+                    {% for it in items %}
+                    <tr>
+                        <td class="row-num">{{ loop.index }}</td>
+                        <td><input type="text" name="items_designation" class="form-control" value="{{ it.designation }}" placeholder="Ex. rame de papier A4"></td>
+                        <td><select name="items_unite" class="form-control">
+                            {% for u in unites %}<option value="{{ u }}" {% if it.unite == u %}selected{% endif %}>{{ u }}</option>{% endfor %}
+                        </select></td>
+                        <td><input type="text" class="form-control stock-cell" value="{{ it.stock_dispo if it.stock_dispo is not none and it.stock_dispo != '' }}" readonly></td>
+                        <td><input type="number" name="items_qte" class="form-control qte-cell" min="0" value="{{ it.qte_demandee }}" oninput="updateStock(this)"></td>
+                        <td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)"><i data-lucide="trash-2" width="12" height="12"></i></button></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td class="row-num">1</td>
+                        <td><input type="text" name="items_designation" class="form-control" placeholder="Ex. rame de papier A4"></td>
+                        <td><select name="items_unite" class="form-control">{% for u in unites %}<option value="{{ u }}">{{ u }}</option>{% endfor %}</select></td>
+                        <td><input type="text" class="form-control stock-cell" readonly></td>
+                        <td><input type="number" name="items_qte" class="form-control qte-cell" min="0" value="0" oninput="updateStock(this)"></td>
+                        <td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)"><i data-lucide="trash-2" width="12" height="12"></i></button></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center">
+            <button type="submit" class="btn btn-primary"><i data-lucide="save" width="15" height="15"></i> Enregistrer la fiche</button>
+            {% if fiche %}
+            <a href="{{ url_for('staff_space.besoins_detail', id=fiche.id) }}" class="btn">Annuler</a>
+            {% else %}
+            <a href="{{ url_for('staff_space.besoins_index') }}" class="btn">Annuler</a>
+            {% endif %}
+            <span style="font-size:0.78rem;color:#94a3b8">Le stock dispo est suggere automatiquement. La fiche reste un brouillon tant que vous ne la soumettez pas.</span>
+        </div>
+    </div>
+</div>
+</form>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const UNITES = {{ unites | tojson }};
+function renumerate(){ var t=document.getElementById('itemsTable').tBodies[0]; Array.prototype.forEach.call(t.rows,function(r){ var c=r.querySelector('.row-num'); if(c) c.textContent= r.rowIndex; }); }
+function addRow(){
+    var t=document.getElementById('itemsTable').tBodies[0];
+    var n=t.rows.length+1;
+    if(n>20){ alert('Maximum 20 lignes.'); return; }
+    var tr=document.createElement('tr');
+    var opt=''; UNITES.forEach(function(u){opt+='<option value="'+u+'">'+u+'</option>';});
+    tr.innerHTML='<td class="row-num">'+n+'</td>'+
+        '<td><input type="text" name="items_designation" class="form-control" placeholder="Designation de l\\'article"></td>'+
+        '<td><select name="items_unite" class="form-control">'+opt+'</select></td>'+
+        '<td><input type="text" class="form-control stock-cell" readonly></td>'+
+        '<td><input type="number" name="items_qte" class="form-control qte-cell" min="0" value="0" oninput="updateStock(this)"></td>'+
+        '<td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)"><i data-lucide="trash-2" width="12" height="12"></i></button></td>';
+    t.appendChild(tr);
+    if(window.lucide) lucide.createIcons();
+}
+function delRow(btn){
+    var t=document.getElementById('itemsTable').tBodies[0];
+    if(t.rows.length<=1){ alert('La fiche doit contenir au moins une ligne.'); return; }
+    var tr=btn.closest('tr'); tr.parentNode.removeChild(tr); renumerate();
+}
+function updateStock(inp){
+    // la quantite en stock est suggeree par le serveur au moment de l'enregistrement
+}
+function collectItems(){
+    var t=document.getElementById('itemsTable').tBodies[0];
+    var valid=0;
+    Array.prototype.forEach.call(t.rows,function(r){
+        var dsn=r.querySelector('input[name="items_designation"]')||{};
+        var qte=r.querySelector('input[name="items_qte"]')||{};
+        if(dsn.value && dsn.value.trim()) valid++;
+        else if(qte.value && parseInt(qte.value)>0){ alert('Ligne sans designation : veuillez la renseigner ou la supprimer.'); valid=-999; }
+    });
+    if(valid<=0){ alert('Ajoutez au moins un article au besoin.'); return false; }
+    return true;
+}
+document.addEventListener('DOMContentLoaded', function(){
+    if(window.lucide) lucide.createIcons();
+});
+</script>
+{% endblock %}

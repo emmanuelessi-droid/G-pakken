@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}Assistant pédagogique IA{% endblock %}
+{% block content %}
+
+<div class="page-header-wrapper">
+  <div>
+    <h1 class="page-title"><i data-lucide="sparkles" width="22" height="22"></i> Assistant pédagogique</h1>
+    <p class="text-muted" style="margin-top:2px">
+      L'IA propose, l'enseignant décide — générez une activité, une séance, une différenciation, une
+      observation ou un compte rendu parent, ancré sur les données réelles de l'enfant.
+    </p>
+  </div>
+</div>
+
+<div class="alert alert-info" style="margin-bottom:14px">
+  <i data-lucide="shield-check" width="16" height="16"></i>
+  Confidentialité : seule une sélection ciblée de données (évaluations, suivi, activités récentes) est
+  utilisée pour chaque génération — jamais l'ensemble de la base. En éducation spécialisée, aucune
+  conclusion ou diagnostic automatique n'est proposé.
+</div>
+
+<!-- Zone : choix du contexte -->
+<div class="surface-card">
+  <div class="surface-head"><span><i data-lucide="user-round" width="16" height="16"></i> Contexte</span></div>
+  <div class="surface-body">
+    <form method="post" action="{{ url_for('ai_assistant.generer') }}" id="ai-context-form" onsubmit="return false;">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+        <div style="flex:1;min-width:220px">
+          <label class="form-label" for="student_id">Élève (optionnel, pour ancrer sur ses données)</label>
+          <select name="student_id" id="student_id" class="form-control">
+            <option value="">— Génération générale (sans élève) —</option>
+            {% for s in students %}
+            <option value="{{ s['id'] }}" {% if last_student_id == s['id'] %}selected{% endif %}>{{ s['full_name'] }} — {{ s['class_name'] or '—' }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div style="flex:1;min-width:220px">
+          <label class="form-label" for="classe">Classe / niveau (si génération générale)</label>
+          <input type="text" name="classe" id="classe" class="form-control" placeholder="ex. Grande Section, CP1…"
+                 value="{{ request.form.get('classe', '') }}">
+        </div>
+      </div>
+    </form>
+    <p class="text-muted" style="margin:8px 0 0;font-size:.78rem">
+      Choisissez un élève pour que le moteur s'appuie sur ses évaluations, son suivi et ses activités récentes.
+    </p>
+  </div>
+</div>
+
+<!-- Zone : actions rapides -->
+<div class="stats-grid bars" style="margin-top:14px">
+  <div class="stat-pro-card" style="cursor:pointer" onclick="document.getElementById('panel-activite').scrollIntoView({behavior:'smooth'})">
+    <div class="stat-pro-icon" style="--sc: var(--primary)"><i data-lucide="lightbulb"></i></div>
+    <div class="stat-pro-info"><div class="stat-pro-value">Activité</div><div class="stat-pro-label">+ Créer une activité</div></div>
+  </div>
+  <div class="stat-pro-card" style="cursor:pointer" onclick="document.getElementById('panel-seance').scrollIntoView({behavior:'smooth'})">
+    <div class="stat-pro-icon" style="--sc: var(--orange)"><i data-lucide="book-open"></i></div>
+    <div class="stat-pro-info"><div class="stat-pro-value">Séance</div><div class="stat-pro-label">Préparer une séance</div></div>
+  </div>
+  <div class="stat-pro-card" style="cursor:pointer" onclick="document.getElementById('panel-differentiation').scrollIntoView({behavior:'smooth'})">
+    <div class="stat-pro-icon" style="--sc: var(--purple)"><i data-lucide="sliders-horizontal"></i></div>
+    <div class="stat-pro-info"><div class="stat-pro-value">Différenciation</div><div class="stat-pro-label">3 niveaux A / B / C</div></div>
+  </div>
+  <div class="stat-pro-card" style="cursor:pointer" onclick="document.getElementById('panel-progression').scrollIntoView({behavior:'smooth'})">
+    <div class="stat-pro-icon" style="--sc: var(--green)"><i data-lucide="trending-up"></i></div>
+    <div class="stat-pro-info"><div class="stat-pro-value">Progression</div><div class="stat-pro-label">Analyser une progression</div></div>
+  </div>
+  <div class="stat-pro-card" style="cursor:pointer" onclick="document.getElementById('panel-observation').scrollIntoView({behavior:'smooth'})">
+    <div class="stat-pro-icon" style="--sc: var(--red)"><i data-lucide="scan-text"></i></div>
+    <div class="stat-pro-info"><div class="stat-pro-value">Observation</div><div class="stat-pro-label">Structurer un texte libre</div></div>
+  </div>
+  <div class="stat-pro-card" style="cursor:pointer" onclick="document.getElementById('panel-cr').scrollIntoView({behavior:'smooth'})">
+    <div class="stat-pro-icon" style="--sc: var(--orange)"><i data-lucide="users"></i></div>
+    <div class="stat-pro-info"><div class="stat-pro-value">Compte rendu</div><div class="stat-pro-label">Compte rendu parent</div></div>
+  </div>
+</div>
+
+<!-- Zone : requête libre -->
+<div class="surface-card" style="margin-top:14px">
+  <div class="surface-head"><span><i data-lucide="message-square-text" width="16" height="16"></i> Demandez à l'assistant</span></div>
+  <div class="surface-body">
+    <form method="post" action="{{ url_for('ai_assistant.generer') }}">
+      <input type="hidden" name="action" value="libre">
+      <input type="hidden" name="student_id" id="prompt_student_id" value="">
+      <div class="form-group">
+        <textarea name="prompt" rows="3" class="form-control" placeholder="Exemple : « Prépare une activité pour apprendre les couleurs en Grande Section », « Analyse la progression de cet élève », « Rédige un compte rendu pour les parents »…" required>{{ request.form.get('prompt', '') }}</textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end">
+        <button type="submit" class="btn btn-primary"><i data-lucide="sparkles" width="16" height="16"></i> Générer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% macro form_begin(kind) %}
+<form method="post" action="{{ url_for('ai_assistant.generer') }}" class="ai-form">
+  <input type="hidden" name="action" value="{{ kind }}">
+  <input type="hidden" name="student_id" value="{{ last_student_id or '' }}">
+{% endmacro %}
+
+<!-- Panels de génération par famille -->
+{% set genres = [
+  ('activite', 'Activité pédagogique', 'lightbulb', 'Génère une activité structurée : objectif, durée, matériel, étapes, évaluation et adaptations, selon le parcours et le domaine choisis.'),
+  ('seance', 'Séance complète', 'book-open', 'Prépare le déroulé d\'une séance en phases (accueil, corps, bilan) avec durées et pistes de différenciation.'),
+  ('differentiation', 'Différenciation A/B/C', 'sliders-horizontal', 'Produit une version soutien (A), standard (B) et avancée (C) d\'un même objectif, consigne et évaluation à l\'appui.'),
+  ('observation', 'Structurer une observation', 'scan-text', 'Colle un texte libre de dictée d\'observation et ressort une fiche structurée : domaine, compétence, acquis, à renforcer, suggestion.'),
+  ('progression', 'Analyse de progression', 'trending-up', 'Analyse les évaluations de l\'élève de façon bienveillante : points forts, compétences en renforcement, suggestions.'),
+  ('cr_parent', 'Compte rendu parent', 'users', 'Prépare un projet de compte rendu : ce qui se passe en classe cette période, réussites à consolider et activité à la maison.')
+] %}
+{% for key, titre, icon, desc in genres %}
+<div class="surface-card" style="margin-top:14px" id="panel-{{ key }}">
+  <div class="surface-head"><span><i data-lucide="{{ icon }}" width="16" height="16"></i> {{ titre }}</span></div>
+  <div class="surface-body">
+    <p class="text-muted" style="margin-top:0">{{ desc }}</p>
+    {{ form_begin(key) }}
+    {% if key == 'activite' %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+      <div><label class="form-label">Domaine / niveau</label>
+        <select name="domaine" class="form-control">
+          <option value="">-- Domaine automatique --</option>
+          {% for p in parcours_keys %}
+          {% for d in domains_by_parcours.get(p, []) %}
+          <option value="{{ d }}">{{ d }} ({{ parcours_labels[p] }})</option>
+          {% endfor %}
+          {% endfor %}
+        </select></div>
+      <div><label class="form-label">Thème / cadre</label>
+        <input type="text" name="theme" class="form-control" placeholder="ex. les couleurs, la forêt…"></div>
+      <div><label class="form-label">Durée (min)</label>
+        <input type="number" name="duree" class="form-control" min="1" value="15"></div>
+      <div><label class="form-label">Difficulté</label>
+        <select name="difficulte" class="form-control">
+          <option value="standard">Standard</option>
+          <option value="facile">Facilitée</option>
+          <option value="avance">Avancée</option>
+        </select></div>
+    </div>
+    {% elif key == 'seance' %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+      <div><label class="form-label">Matière / domaine</label>
+        <input type="text" name="matiere" class="form-control" placeholder="ex. Langage, Français…"></div>
+      <div><label class="form-label">Thème</label>
+        <input type="text" name="theme" class="form-control" placeholder="ex. les saisons"></div>
+      <div><label class="form-label">Durée totale (min)</label>
+        <input type="number" name="duree" class="form-control" min="5" value="45"></div>
+    </div>
+    {% elif key == 'differentiation' %}
+    <div class="form-group">
+      <label class="form-label">Objectif à différencier</label>
+      <input type="text" name="objectif" class="form-control" placeholder="ex. reconnaître les lettres de son prénom">
+    </div>
+    {% elif key == 'observation' %}
+    <div class="form-group">
+      <label class="form-label">Texte libre de l'enseignant (dictée d'observation)</label>
+      <textarea name="texte" rows="4" class="form-control" placeholder="Exemple : « Ama reconnaît les consonnes mais confond encore les voyelles proches… »" required></textarea>
+    </div>
+    {% elif key == 'progression' %}
+    <p class="text-muted" style="margin:0">L'analyse utilise les évaluations récentes de l'élève sélectionné ci-dessus
+      (ou une analyse générale s'il n'est pas sélectionné).</p>
+    {% elif key == 'cr_parent' %}
+    <p class="text-muted" style="margin:0">Le compte rendu s'appuie sur les activités et observations récentes de l'élève
+      sélectionné. Sélectionnez un élève pour un contenu riche.</p>
+    {% endif %}
+    <div style="display:flex;justify-content:flex-end;margin-top:12px">
+      {% if key in ('progression', 'cr_parent') %}
+      <button type="submit" class="btn btn-primary"><i data-lucide="sparkles" width="16" height="16"></i> Générer</button>
+      {% else %}
+      <button type="submit" class="btn btn-primary"><i data-lucide="sparkles" width="16" height="16"></i> Générer</button>
+      {% endif %}
+    </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Résultat -->
+{% if result %}
+<div class="ai-result" id="ai-result" style="margin-top:18px">
+  <div class="surface-card">
+    <div class="surface-head">
+      <span>
+        <i data-lucide="bot" width="16" height="16"></i> Résultat —
+        {% if engine == 'ia' %}
+        <span class="badge badge-info">Généré par IA</span>
+        {% elif engine == 'regles' %}
+        <span class="badge badge-success">Moteur de règles</span>
+        {% else %}
+        <span class="badge badge-error">{{ result_kind }}</span>
+        {% endif %}
+        {% if context_label %}
+        <span class="text-muted">— {{ context_label }}</span>
+        {% endif %}
+      </span>
+    </div>
+    <div class="surface-body">
+      {% if engine == 'ia' %}
+        <div class="ai-raw"><pre style="white-space:pre-wrap;font-family:inherit">{{ result.raw }}</pre></div>
+      {% elif result.get('error') %}
+        <div class="alert alert-error"><i data-lucide="triangle-alert" width="16" height="16"></i> {{ result.error }}</div>
+      {% elif result_kind == 'activite' %}
+        <h3 style="margin-top:0"><i data-lucide="lightbulb"></i> {{ result.titre }}</h3>
+        <div class="stats-grid bars" style="margin-bottom:12px">
+          <div class="stat-pro-card"><div class="stat-pro-info"><div class="stat-pro-value">{{ result.duree_fmt or '—' }}</div><div class="stat-pro-label">Durée</div></div></div>
+          <div class="stat-pro-card"><div class="stat-pro-info"><div class="stat-pro-value">{{ result.domaine }}</div><div class="stat-pro-label">Domaine</div></div></div>
+        </div>
+        <p><strong>Objectif :</strong> {{ result.objectif }}</p>
+        {% if result.materiel %}<p><strong><i data-lucide="package"></i> Matériel :</strong> {{ result.materiel }}</p>{% endif %}
+        <p><strong><i data-lucide="list-ordered"></i> Étapes</strong></p>
+        <ol>{% for e in result.etapes %}<li>{{ e }}</li>{% endfor %}</ol>
+        {% if result.facile %}<p><strong>Variante facilitante :</strong> {{ result.facile }}</p>{% endif %}
+        {% if result.avance %}<p><strong>Variante avancée :</strong> {{ result.avance }}</p>{% endif %}
+        <p><strong><i data-lucide="clipboard-check"></i> Évaluation :</strong> {{ result.evaluation }}</p>
+
+      {% elif result_kind == 'seance' %}
+        <h3 style="margin-top:0"><i data-lucide="book-open"></i> {{ result.titre }}</h3>
+        <p class="text-muted">Matière : {{ result.matiere }} — Durée totale : {{ result.duree_totale }} min</p>
+        {% for ph in result.phases %}
+        <div class="surface-card" style="margin:8px 0;box-shadow:none">
+          <div class="surface-head"><span>{{ ph.phase }} <span class="badge badge-info" style="margin-left:8px">{{ ph.duree }} min</span></span></div>
+          <div class="surface-body" style="padding-top:8px">
+            <p style="margin:0 0 6px"><strong>Objectif :</strong> {{ ph.objectif }}</p>
+            <p style="margin:0 0 6px"><strong>Matériel :</strong> {{ ph.materiel }}</p>
+            <ul style="margin:0">{% for e in ph.etapes %}<li>{{ e }}</li>{% endfor %}</ul>
+          </div>
+        </div>
+        {% endfor %}
+        <p><strong><i data-lucide="clipboard-check"></i> Évaluation :</strong> {{ result.evaluation }}</p>
+        <p><strong><i data-lucide="sliders-horizontal"></i> Différenciation :</strong> {{ result.differentiation }}</p>
+
+      {% elif result_kind == 'differentiation' %}
+        <h3 style="margin-top:0"><i data-lucide="sliders-horizontal"></i> {{ result.objectif }}</h3>
+        <div class="stats-grid bars" style="grid-template-columns:repeat(3,1fr)">
+          {% for nv in result.niveaux %}
+          <div class="surface-card" style="box-shadow:none;border:1px solid var(--border)">
+            <div class="surface-head"><span>{{ nv.niveau }}</span></div>
+            <div class="surface-body" style="padding-top:8px">
+              <p style="margin:0 0 6px"><strong>Consigne :</strong> {{ nv.consigne }}</p>
+              <p style="margin:0 0 6px"><strong>Support :</strong> {{ nv.support }}</p>
+              <p style="margin:0"><strong>Évaluation :</strong> {{ nv.eval }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+      {% elif result_kind == 'observation' %}
+        <h3 style="margin-top:0"><i data-lucide="scan-text"></i> Observation structurée</h3>
+        <div class="stats-grid bars" style="grid-template-columns:repeat(2,1fr)">
+          <div class="stat-pro-card"><div class="stat-pro-info"><div class="stat-pro-value">{{ result.domaine }}</div><div class="stat-pro-label">Domaine</div></div></div>
+          <div class="stat-pro-card"><div class="stat-pro-info"><div class="stat-pro-value">{{ result.competence }}</div><div class="stat-pro-label">Compétence</div></div></div>
+        </div>
+        {% if result.acquis %}
+        <p><strong class="text-success"><i data-lucide="check"></i> Acquis</strong></p>
+        <ul>{% for a in result.acquis %}<li>{{ a }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if result.a_renforcer %}
+        <p><strong class="text-warning"><i data-lucide="refresh-cw"></i> À renforcer</strong></p>
+        <ul>{% for r in result.a_renforcer %}<li>{{ r }}</li>{% endfor %}</ul>
+        {% endif %}
+        <p><strong><i data-lucide="lightbulb"></i> Suggestion d'activité :</strong> {{ result.suggestion }}</p>
+
+      {% elif result_kind == 'progression' %}
+        <h3 style="margin-top:0"><i data-lucide="trending-up"></i> Analyse de progression</h3>
+        <p>{{ result.pitch }}</p>
+        {% if result.repel %}
+        <div style="margin:12px 0">
+          {% for d, s in result.repel.items() %}
+          <div style="margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;font-size:.8rem"><span>{{ d }}</span><span>{{ s }}/100</span></div>
+            <div class="progress progress-sm"><div class="progress-bar" style="width: {{ s }}%"></div></div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if result.points_forts %}
+        <p><strong class="text-success"><i data-lucide="check"></i> Points forts</strong> — {{ result.points_forts|map(attribute=0)|join(', ') }} (score ≥ 75)</p>
+        {% endif %}
+        {% if result.renforc_skills %}
+        <p><strong class="text-warning"><i data-lucide="refresh-cw"></i> Compétences à renforcer</strong></p>
+        <ul>
+          {% for r in result.renforc_skills %}
+          <li>{{ r.domaine }} — {{ r.skill }} ({{ r.score }}/100)</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if not result.repel %}<p class="text-muted">{{ result.pitch }}</p>{% endif %}
+
+      {% elif result_kind == 'cr_parent' %}
+        <h3 style="margin-top:0"><i data-lucide="users"></i> Projet de compte rendu — {{ result.elf }}</h3>
+        {% for it in result.points %}
+        <p style="margin:6px 0"><strong>{{ it.label }} :</strong> {{ it.texte }}</p>
+        {% endfor %}
+        {% if result.activite_famille %}
+        <div class="surface-card" style="margin-top:10px;box-shadow:none;border:1px solid var(--border)">
+          <div class="surface-head"><span><i data-lucide="house"></i> Activité à la maison : {{ result.activite_famille.titre }}</span></div>
+          <div class="surface-body" style="padding-top:8px">
+            <ul style="margin:0">{% for e in result.activite_famille.etapes %}<li>{{ e }}</li>{% endfor %}</ul>
+          </div>
+        </div>
+        {% endif %}
+        <p class="text-muted" style="font-size:.78rem;margin-top:10px"><i data-lucide="info"></i> {{ result.note_bienveillance }}</p>
+      {% endif %}
+
+      <div style="display:flex;justify-content:flex-end;margin-top:14px" class="no-print">
+        <a class="btn btn-outline btn-sm" onclick="window.print()"><i data-lucide="printer" width="15" height="15"></i> Imprimer</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+  // Synchronise l'élève choisi dans le formulaire de contexte avec les formulaires de génération
+  document.addEventListener('DOMContentLoaded', function () {
+    var syncSrc = function (val) {
+      document.querySelectorAll('.ai-form input[name="student_id"]').forEach(function (el) { el.value = val; });
+      document.getElementById('prompt_student_id').value = val;
+    };
+    var sel = document.getElementById('student_id');
+    if (sel) {
+      sel.addEventListener('change', function () { syncSrc(sel.value); });
+      syncSrc(sel.value);
+    }
+    if (document.getElementById('ai-result')) {
+      var r = document.getElementById('ai-result');
+      setTimeout(function () {
+        r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (window.App && App.Modal) { /* modal disponible si besoin */ }
+      }, 80);
+    }
+  });
+</script>
+{% endblock %}

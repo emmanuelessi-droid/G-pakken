@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Budget prévisionnel{% endblock %}
+{% block page_title %}Budget prévisionnel{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div class="stats-grid-4">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;">
+            <i data-lucide="bar-chart-3" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(total_budget) }} FCFA</strong>
+            <span>Budget total ({{ selected_year }})</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fbe9e7;color:#c62828;">
+            <i data-lucide="trending-down" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(total_used) }} FCFA</strong>
+            <span>{% if selected_month %}Utilisé en {{ month_labels[selected_month|int - 1] }}{% else %}Total utilisé{% endif %}</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;">
+            <i data-lucide="wallet" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(total_available) }} FCFA</strong>
+            <span>{% if selected_month %}Disponible (après cumul){% else %}Disponible{% endif %}</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;">
+            <i data-lucide="pie-chart" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.1f}".format(total_rate) }}%</strong>
+            <span>{% if selected_month %}Taux (cumul {{ "{:,.0f}".format(total_cumul or 0) }} F){% else %}Taux d'utilisation{% endif %}</span>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1.25rem">
+    <div class="surface-head">
+        <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Lignes budgétaires</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <form method="GET" class="form" style="display:flex;gap:8px;align-items:center;flex-direction:row">
+                <select name="year" onchange="this.form.submit()" style="width:auto">
+                    <option value="">Toutes années</option>
+                    {% for y in years %}
+                    <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+                <select name="month" onchange="this.form.submit()" style="width:auto">
+                    <option value="">Tous les mois</option>
+                    {% for m in months %}
+                    <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>{{ month_labels[loop.index0] }}</option>
+                    {% endfor %}
+                </select>
+                <select name="departement" onchange="this.form.submit()" style="width:auto">
+                    <option value="">Tous départements</option>
+                    {% for d in all_budgets|map(attribute='departement')|unique|list %}
+                    <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <a class="btn btn-primary btn-sm" href="/accounting/budget/add">Nouveau budget</a>
+            <button class="btn-export btn-export-excel" onclick="App.Export.csv('#budget-table', 'budget_{{ selected_year }}{{ '-' ~ selected_month if selected_month else '' }}.csv')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export CSV
+            </button>
+        </div>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if budgets %}
+        <div class="table-wrap">
+            <table class="table datatable" id="budget-table">
+                <thead>
+                    <tr>
+                        <th>Année</th>
+                        <th>Département</th>
+                        <th style="text-align:right">Budget initial</th>
+                        {% if selected_month %}
+                        <th style="text-align:right">Utilisé ({{ month_labels[selected_month|int - 1] }})</th>
+                        <th style="text-align:right">Cumul année</th>
+                        {% else %}
+                        <th style="text-align:right">Utilisé</th>
+                        {% endif %}
+                        <th style="text-align:right">Disponible</th>
+                        <th>Utilisation</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in budgets %}
+                    {% set pct = ((b.cumul if selected_month and b.cumul is not none else b.utilise) / b.budget_initial * 100) if b.budget_initial else 0 %}
+                    <tr>
+                        <td>{{ b.annee }}</td>
+                        <td><strong>{{ b.departement }}</strong></td>
+                        <td style="text-align:right">{{ "{:,.0f}".format(b.budget_initial) }}</td>
+                        {% if selected_month %}
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(b.month_used) }}</strong></td>
+                        <td style="text-align:right">{{ "{:,.0f}".format(b.cumul) }}</td>
+                        {% else %}
+                        <td style="text-align:right">{{ "{:,.0f}".format(b.utilise) }}</td>
+                        {% endif %}
+                        <td style="text-align:right">{{ "{:,.0f}".format(b.disponible) }}</td>
+                        <td style="min-width:140px">
+                            <div style="display:flex;align-items:center;gap:8px">
+                                <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+                                    <div style="height:100%;width:{{ pct }}%;background:{% if pct > 90 %}#c62828{% elif pct > 70 %}#e65100{% elif pct > 50 %}#f59e0b{% else %}#2e7d32{% endif %};border-radius:3px;transition:width 0.4s"></div>
+                                </div>
+                                <span style="font-size:0.8rem;white-space:nowrap">{{ "%.1f"|format(pct) }}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if pct > 90 %}
+                            <span class="badge" style="background:#ffebee;color:#c62828">Critique</span>
+                            {% elif pct > 70 %}
+                            <span class="badge" style="background:#fff3e0;color:#e65100">Attention</span>
+                            {% elif pct > 50 %}
+                            <span class="badge" style="background:#fff8e1;color:#f59e0b">Modéré</span>
+                            {% else %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32">Sain</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:4px;align-items:center">
+                                <a class="btn btn-xs" href="/accounting/budget/edit/{{ b.id }}" title="Modifier"><i data-lucide="pencil" width="13" height="13"></i></a>
+                                <form method="POST" action="/accounting/budget/delete/{{ b.id }}" style="display:inline" onsubmit="return confirm('Supprimer ce budget ?')">
+                                    <button class="btn btn-xs btn-danger" type="submit" title="Supprimer"><i data-lucide="trash-2" width="13" height="13"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="bar-chart-3" width="32" height="32"></i></div>
+            <h3>Aucun budget</h3>
+            <p>Commencez par créer un nouveau budget.</p>
+            <a class="btn btn-primary" href="/accounting/budget/add">Nouveau budget</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid-2" style="margin-top:1.25rem;grid-template-columns:1fr 1fr">
+    <div class="surface-card" style="margin:0">
+        <div class="surface-head">
+            <span><i data-lucide="trending-down" width="16" height="16"></i> Dépenses par mois ({{ selected_year }})</span>
+        </div>
+        <div class="surface-body">
+            {% if year_total %}
+            <div style="height:240px"><canvas id="budgetChart"></canvas></div>
+            <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-top:10px">
+                <span class="text-muted">Total payé sur l'année : <strong>{{ "{:,.0f}".format(year_total) }} FCFA</strong></span>
+                <span class="text-muted">Mois le plus dépensé : <strong>{{ month_labels[max_month_index] }} ({{ "{:,.0f}".format(month_totals[max_month_index]) }} F)</strong></span>
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding:1rem">
+                <div class="empty-state-icon"><i data-lucide="line-chart" width="28" height="28"></i></div>
+                <h3>Aucune dépense payée</h3>
+                <p>Aucune dépense payée n'a été enregistrée pour {{ selected_year }}.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card" style="margin:0">
+        <div class="surface-head">
+            <span><i data-lucide="calendar" width="16" height="16"></i> Répartition mensuelle par département ({{ selected_year }})</span>
+        </div>
+        <div class="surface-body" style="padding:0">
+            {% if dept_matrix %}
+            <div class="table-wrap">
+                <table class="table" id="budget-month-table">
+                    <thead>
+                        <tr>
+                            <th>Département</th>
+                            {% for m in months %}
+                            <th style="text-align:right;{% if selected_month == m %}background:#fff3e0;color:#e65100;{% endif %}">{{ month_labels[loop.index0][:3] }}.</th>
+                            {% endfor %}
+                            <th style="text-align:right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in dept_matrix %}
+                        <tr>
+                            <td><strong>{{ r.departement }}</strong></td>
+                            {% for m in months %}
+                            {% set v = r.months.get(selected_year ~ '-' ~ m, 0) %}
+                            <td style="text-align:right;{% if selected_month == m %}background:#fff8e1;{% endif %}">
+                                {% if v %}{{ "{:,.0f}".format(v) }}{% else %}<span class="text-muted">—</span>{% endif %}
+                            </td>
+                            {% endfor %}
+                            <td style="text-align:right"><strong>{{ "{:,.0f}".format(r.total) }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding:1rem">
+                <div class="empty-state-icon"><i data-lucide="calendar" width="28" height="28"></i></div>
+                <h3>Aucune ligne budgétaire</h3>
+                <p>Créez d'abord une ligne de budget pour {{ selected_year }}.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if year_total %}
+<script>
+    (function () {
+        var months = {{ month_labels|tojson }};
+        var data = {{ month_totals|tojson }};
+        var ctx = document.getElementById('budgetChart');
+        if (!ctx) return;
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [{
+                    label: 'Dépenses payées (FCFA)',
+                    data: data,
+                    backgroundColor: 'rgba(232, 96, 10, 0.75)',
+                    borderColor: '#E8600A',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { callback: function (v) { return v.toLocaleString('fr-FR'); } } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    })();
+</script>
+{% endif %}
+{% endblock %}

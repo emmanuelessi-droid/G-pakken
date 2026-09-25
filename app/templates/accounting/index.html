@@ -1,89 +1,213 @@
-{% extends "base.html" %}
-{% block title %}Comptabilite{% endblock %}
-{% block page_title %}Comptabilite{% endblock %}
+﻿{% extends "base.html" %}
+{% block title %}Comptabilité & Finance{% endblock %}
+{% block page_title %}Tableau de bord financier{% endblock %}
 {% block content %}
-<div class="stats-grid-2" style="margin-bottom:1.5rem">
+{% include 'accounting/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4">
     <div class="stat-pro-card">
-        <div class="stat-icon" style="background:#FFF7ED;color:#F57C00;">
-            <i data-lucide="credit-card" width="22" height="22"></i>
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;">
+            <i data-lucide="trending-up" width="22" height="22"></i>
         </div>
         <div class="stat-copy">
-            <strong>{{ "{:,.0f}".format(total_revenue) }} FCFA</strong>
-            <span>Revenus totaux</span>
+            <strong>{{ "{:,.0f}".format(revenue_month) }} FCFA</strong>
+            <span>Revenus du mois</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fbe9e7;color:#c62828;">
+            <i data-lucide="trending-down" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(expense_month) }} FCFA</strong>
+            <span>Dépenses du mois</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;">
+            <i data-lucide="percent" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ recovery_rate }}%</strong>
+            <span>Taux de recouvrement</span>
         </div>
     </div>
 </div>
-<div class="surface-card">
-    <div class="surface-head">
-        <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Ecritures comptables</span>
-    </div>
-    <div class="surface-body">
-        <div class="table-toolbar">
-            <div class="table-toolbar-left">
-                <div class="search-bar search-bar-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" data-search-target="#accounting-table" placeholder="Rechercher..." autocomplete="off">
-                </div>
-            </div>
-            <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#accounting-table', 'comptabilite.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
-            </div>
-        </div>
 
-        {% if entries %}
-        <div class="table-wrap">
-            <table class="table sortable-table" id="accounting-table">
+<div class="stats-grid-2" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;">
+            <i data-lucide="users" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ unpaid_students }} élèves</strong>
+            <span>Élèves débiteurs</span>
+        </div>
+    </div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center">
+        <div class="stat-icon" style="background:#fce4ec;color:#c62828;">
+            <i data-lucide="alert-triangle" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ pending_expenses + pending_invoices }} en attente</strong>
+            <span>Dépenses & factures impayées</span>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Revenus & Dépenses par mois</span></div>
+        <div class="surface-body">
+            <canvas id="monthlyChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="pie-chart" width="16" height="16"></i> Top sources de revenus</span></div>
+        <div class="surface-body">
+            <canvas id="revenuePieChart" height="220"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Top Revenue Sources & Recent -->
+<div class="grid-2" style="margin-top:1.25rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="trophy" width="16" height="16"></i> Top sources de revenus</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
                 <thead>
                     <tr>
-                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
-                        <th class="sortable">Type <span class="sort-icon">&#8597;</span></th>
-                        <th class="sortable">Categorie <span class="sort-icon">&#8597;</span></th>
-                        <th>Description</th>
-                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th>Catégorie</th>
+                        <th style="text-align:right">Montant</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for e in entries %}
+                    {% for r in rev_by_cat %}
                     <tr>
-                        <td>{{ e.entry_date }}</td>
-                        <td><span class="badge badge-{{ e.entry_type }}">{{ e.entry_type }}</span></td>
-                        <td>{{ e.category }}</td>
-                        <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis">{{ e.description }}</td>
-                        <td><strong>{{ "{:,.0f}".format(e.amount) }} FCFA</strong></td>
+                        <td>{{ r.category }}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(r.total) }} FCFA</strong></td>
                     </tr>
+                    {% else %}
+                    <tr><td colspan="2" class="empty-state">Aucun revenu</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="clock" width="16" height="16"></i> Opérations récentes</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th style="text-align:right">Montant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in recent_entries %}
+                    <tr>
+                        <td>{{ e.entry_date }}</td>
+                        <td>{{ e.description or e.category }}</td>
+                        <td style="text-align:right">
+                            <span class="badge badge-{{ e.entry_type }}">{{ "{:,.0f}".format(e.amount) }}</span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="empty-state">Aucune opération</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
-        <div class="pagination" id="accounting-pagination">
-            <span class="pagination-info">1-{{ [entries|length, 10]|min }} sur {{ entries|length }}</span>
-            <div class="pagination-pages"></div>
+<!-- Cash & Bank Summary -->
+<div class="grid-2" style="margin-top:1.25rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="wallet" width="16" height="16"></i> Caisses</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Caisse</th><th>Service</th><th style="text-align:right">Solde</th></tr></thead>
+                <tbody>
+                    {% for a in accounts %}
+                    <tr>
+                        <td>{{ a.name }}{% if a.is_main %} <span class="badge badge-primary">Principale</span>{% endif %}</td>
+                        <td>{{ a.service }}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(a.balance) }} FCFA</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="empty-state">Aucune caisse</td></tr>
+                    {% endfor %}
+                    <tr class="table-total">
+                        <td colspan="2"><strong>Total caisse</strong></td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(cash_balance) }} FCFA</strong></td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
-        {% else %}
-        <div class="empty-state">
-            <div class="empty-state-icon">
-                <i data-lucide="bar-chart-3" width="32" height="32"></i>
-            </div>
-            <h3>Aucune ecriture comptable</h3>
-            <p>Les ecritures comptables apparaitront ici.</p>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="landmark" width="16" height="16"></i> Comptes bancaires</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Compte</th><th>Banque</th><th style="text-align:right">Solde</th></tr></thead>
+                <tbody>
+                    {% for a in bank_accounts %}
+                    <tr>
+                        <td>{{ a.account_name }}</td>
+                        <td>{{ a.bank_name }}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(a.balance) }} FCFA</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="empty-state">Aucun compte bancaire</td></tr>
+                    {% endfor %}
+                    <tr class="table-total">
+                        <td colspan="2"><strong>Total banque</strong></td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(bank_balance) }} FCFA</strong></td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
-        {% endif %}
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-{% if entries %}
 <script>
-App.Pagination.init({
-    container: document.getElementById('accounting-pagination'),
-    items: document.querySelectorAll('#accounting-table tbody tr'),
-    perPage: 10,
-});
-</script>
+{% if monthly %}
+const monthlyCtx = document.getElementById('monthlyChart');
+if (monthlyCtx) {
+    new Chart(monthlyCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for m in monthly %}'{{ m.month }}',{% endfor %}],
+            datasets: [
+                { label: 'Revenus', data: [{% for m in monthly %}{{ m.revenue }},{% endfor %}], backgroundColor: '#2e7d32', borderRadius: 4 },
+                { label: 'Dépenses', data: [{% for m in monthly %}{{ m.expense }},{% endfor %}], backgroundColor: '#c62828', borderRadius: 4 },
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } },
+            scales: { y: { beginAtZero: true, ticks: { callback: function(v) { return v.toLocaleString() + ' F'; } } } } }
+    });
+}
 {% endif %}
+{% if rev_by_cat %}
+const pieCtx = document.getElementById('revenuePieChart');
+if (pieCtx) {
+    new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for r in rev_by_cat %}'{{ r.category }}',{% endfor %}],
+            datasets: [{ data: [{% for r in rev_by_cat %}{{ r.total }},{% endfor %}], backgroundColor: ['#2e7d32','#1565c0','#e65100','#7b1fa2','#c62828','#827717'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+    });
+}
+{% endif %}
+</script>
 {% endblock %}

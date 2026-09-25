@@ -1,0 +1,49 @@
+<div class="sirh-subnav-wrapper">
+  <nav class="sirh-subnav">
+    <a href="/pedagogie" class="subnav-item {% if request.path == '/pedagogie' %}active{% endif %}">
+      <span class="subnav-icon">📊</span><span class="subnav-label">Tableau de bord</span>
+    </a>
+    <a href="{{ url_for('pedagogie.programmes') }}" class="subnav-item {% if request.path.startswith('/pedagogie/programmes') %}active{% endif %}">
+      <span class="subnav-icon">📘</span><span class="subnav-label">Programmes</span>
+    </a>
+    <a href="{{ url_for('pedagogie.progression') }}" class="subnav-item {% if request.path.startswith('/pedagogie/progression') %}active{% endif %}">
+      <span class="subnav-icon">📈</span><span class="subnav-label">Progression</span>
+    </a>
+    <a href="{{ url_for('pedagogie.cahier_textes') }}" class="subnav-item {% if request.path.startswith('/pedagogie/cahier-textes') %}active{% endif %}">
+      <span class="subnav-icon">📖</span><span class="subnav-label">Cahier de textes</span>
+    </a>
+    <a href="{{ url_for('pedagogie.competences') }}" class="subnav-item {% if request.path.startswith('/pedagogie/competences') %}active{% endif %}">
+      <span class="subnav-icon">⭐</span><span class="subnav-label">Competences</span>
+    </a>
+    <a href="{{ url_for('pedagogie.suivi') }}" class="subnav-item {% if request.path.startswith('/pedagogie/suivi') %}active{% endif %}">
+      <span class="subnav-icon">🧒</span><span class="subnav-label">Suivi individuel</span>
+    </a>
+    <a href="{{ url_for('pedagogie.bulletins') }}" class="subnav-item {% if request.path.startswith('/pedagogie/bulletin') %}active{% endif %}">
+      <span class="subnav-icon">📄</span><span class="subnav-label">Bulletins</span>
+    </a>
+    <a href="{{ url_for('pedagogie.activites') }}" class="subnav-item {% if request.path.startswith('/pedagogie/activites') %}active{% endif %}">
+      <span class="subnav-icon">🎨</span><span class="subnav-label">Activites</span>
+    </a>
+    <a href="{{ url_for('pedagogie.portfolio') }}" class="subnav-item {% if request.path.startswith('/pedagogie/portfolio') %}active{% endif %}">
+      <span class="subnav-icon">🖼️</span><span class="subnav-label">Portfolio</span>
+    </a>
+    <a href="{{ url_for('pedagogie.ide') }}" class="subnav-item {% if request.path.startswith('/pedagogie/ide') %}active{% endif %}">
+      <span class="subnav-icon">🧠</span><span class="subnav-label">IDE</span>
+    </a>
+    <a href="{{ url_for('pedagogie.partenariat') }}" class="subnav-item {% if request.path.startswith('/pedagogie/partenariat') %}active{% endif %}">
+      <span class="subnav-icon">🤝</span><span class="subnav-label">Ecole-Parents</span>
+    </a>
+    <a href="{{ url_for('pedagogie.rapports') }}" class="subnav-item {% if request.path.startswith('/pedagogie/rapports') %}active{% endif %}">
+      <span class="subnav-icon">📊</span><span class="subnav-label">Rapports</span>
+    </a>
+  </nav>
+</div>
+<style>
+.pedagogie-gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:.75rem; }
+.pedagogie-gallery img,.pedagogie-gallery video{width:100%;height:110px;object-fit:cover;border-radius:10px;}
+.domain-card{border:1px solid #E2E8F0;border-radius:14px;padding:1rem;background:#fff;}
+.domain-card h4{margin:0 0 .5rem;font-size:.95rem;display:flex;align-items:center;gap:.4rem;}
+.ide-ring{width:150px;height:150px;border-radius:50%;background:conic-gradient(#e8600a calc(var(--p)*1%),#E2E8F0 0);display:flex;align-items:center;justify-content:center;margin:0 auto;}
+.ide-ring>div{width:120px;height:120px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ide-ring strong{font-size:1.9rem;font-weight:800;color:var(--ink);}
+</style>

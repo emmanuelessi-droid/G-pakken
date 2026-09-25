@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Mes documents{% endblock %}
+{% block page_title %}Mes Documents{% endblock %}
+{% block content %}
+<div class="hero-dashboard">
+    <div>
+        <h1>Mes documents</h1>
+        <p>Vos documents administratifs mis a disposition par l'administration</p>
+    </div>
+</div>
+
+{% if documents %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+    {% for key, d in documents.items() %}
+    <div class="surface-card" style="margin:0">
+        <div class="surface-body">
+            <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.5rem">
+                <div style="width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#eef2ff;color:#6366f1;flex-shrink:0">
+                    <i data-lucide="file-text" width="20" height="20"></i>
+                </div>
+                <div style="flex:1;min-width:0">
+                    <strong style="display:block;font-size:0.92rem">{{ doc_types.get(key, key) }}</strong>
+                    <span style="font-size:0.75rem;color:var(--text-secondary,#64748b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block">{{ d.original_name or d.file_name }}</span>
+                </div>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:0.6rem">
+                <span class="badge badge-secondary">v{{ d.version }}</span>
+                {% if d.expires_at %}
+                    {% if d.expires_at < now %}<span class="badge badge-danger">Expire le {{ d.expires_at }}</span>
+                    {% else %}<span class="badge badge-warning">Valable jusqu'au {{ d.expires_at }}</span>{% endif %}
+                {% else %}
+                    <span class="badge badge-success">Sans expiration</span>
+                {% endif %}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:0.75rem;color:var(--text-secondary,#94a3b8)">Ajoute le {{ d.created_at[:10] }}</span>
+                <a href="{{ url_for('staff_space.download_document', id=d.id) }}" class="btn btn-sm btn-primary">
+                    <i data-lucide="download" width="14" height="14"></i> Telecharger
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="surface-card">
+    <div class="surface-body">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="folder-open" width="32" height="32"></i></div>
+            <h3>Aucun document</h3>
+            <p>Vos documents (contrat, CNI, diplomes...) seront disponibles ici une fois deposes par l'administration.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

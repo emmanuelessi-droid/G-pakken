@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Grille salariale{% endblock %}
+{% block page_title %}Grille salariale{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="layers" width="14" height="14"></i> <strong>{{ items|length }}</strong> lignes de grille</span>
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="check-circle" width="14" height="14"></i> <strong>{{ items|selectattr('actif','equalto',1)|list|length }}</strong> actives</span>
+        <div style="flex:1"></div>
+        <a href="{{ url_for('sirh.paie') }}" class="btn">
+            <i data-lucide="receipt" width="15" height="15"></i> Bulletins
+        </a>
+        <a href="{{ url_for('sirh.paie_grille_add') }}" class="btn btn-primary">
+            <i data-lucide="plus" width="15" height="15"></i> Ajouter une ligne
+        </a>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="settings-2" width="16" height="16"></i> Lignes de grille salariale</span></div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" id="grilleTable">
+                <thead>
+                    <tr><th>Code</th><th>Designation</th><th>Nature</th><th>Base</th><th>Taux salarial</th><th>Taux patronal</th><th>Etat</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for g in items %}
+                    <tr>
+                        <td><code style="background:#f1f5f9;padding:2px 8px;border-radius:6px">{{ g.code }}</code></td>
+                        <td><strong>{{ g.designation or '-' }}</strong></td>
+                        <td><span class="badge badge-secondary">{{ g.nature }}</span></td>
+                        <td style="font-size:0.85rem">{{ g.base_type }}</td>
+                        <td>{{ g.taux_salarial|int if g.taux_salarial else 0 }} %</td>
+                        <td>{{ g.taux_patronal|int if g.taux_patronal else 0 }} %</td>
+                        <td>
+                            <span class="badge {{ 'badge-success' if g.actif else 'badge-danger' }}">{{ 'Actif' if g.actif else 'Inactif' }}</span>
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+                                <a href="{{ url_for('sirh.paie_grille_edit', id=g.id) }}" class="btn btn-xs" title="Modifier"><i data-lucide="pencil" width="12" height="12"></i></a>
+                                <form method="POST" action="{{ url_for('sirh.paie_grille_toggle', id=g.id) }}" style="display:inline">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-xs {{ 'btn-warning' if g.actif else 'btn-success' }}" title="{{ 'Desactiver' if g.actif else 'Activer' }}">
+                                        <i data-lucide="{{ 'circle-off' if g.actif else 'circle-check' }}" width="12" height="12"></i>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('sirh.paie_grille_delete', id=g.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette ligne de grille ?')">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer"><i data-lucide="trash-2" width="12" height="12"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="8" class="text-center text-muted">Aucune ligne de grille. <a href="{{ url_for('sirh.paie_grille_add') }}">Ajouter la premiere</a>.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){if(window.jQuery && $.fn.DataTable){$('#grilleTable').DataTable({language:datatable_lang,pageLength:25});}});</script>
+{% endblock %}

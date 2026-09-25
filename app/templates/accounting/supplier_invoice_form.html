@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier' if invoice else 'Nouvelle' }} facture fournisseur{% endblock %}
+{% block page_title %}{{ 'Modifier' if invoice else 'Nouvelle' }} facture fournisseur{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:800px">
+    <div class="surface-head">
+        <span><i data-lucide="file-text" width="16" height="16"></i> {{ 'Modifier' if invoice else 'Nouvelle' }} facture fournisseur</span>
+        <a class="btn btn-sm" href="/accounting/supplier-invoices">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data" action="/accounting/supplier-invoices/{{ 'edit/' + invoice.id|string if invoice else 'add' }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Fournisseur *</label>
+                    <input type="text" name="fournisseur" value="{{ invoice.fournisseur if invoice else '' }}" required placeholder="Nom du fournisseur">
+                </div>
+                <div class="form-group">
+                    <label>Catégorie</label>
+                    <input type="text" name="category" value="{{ invoice.category if invoice else '' }}" placeholder="Ex: Fournitures, Electricité">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date facture *</label>
+                    <input type="date" name="invoice_date" value="{{ invoice.invoice_date if invoice else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Date échéance *</label>
+                    <input type="date" name="due_date" value="{{ invoice.due_date if invoice else '' }}" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Montant HT (FCFA) *</label>
+                    <input type="number" name="amount_ht" id="amount_ht" value="{{ invoice.amount_ht if invoice else '0' }}" min="0" step="1" required oninput="calcTTC()">
+                </div>
+                <div class="form-group">
+                    <label>TVA (FCFA) *</label>
+                    <input type="number" name="tva" id="tva" value="{{ invoice.tva if invoice else '0' }}" min="0" step="1" required oninput="calcTTC()">
+                </div>
+                <div class="form-group">
+                    <label>Montant TTC</label>
+                    <input type="text" id="amount_ttc" value="{{ (invoice.amount_ht + invoice.tva) if invoice else '0' }}" readonly style="font-weight:700;background:var(--surface-alt)">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="3" placeholder="Description de la facture...">{{ invoice.description if invoice else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2" placeholder="Notes internes...">{{ invoice.notes if invoice else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Fichier joint</label>
+                <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx">
+                {% if invoice and invoice.file_attachment %}
+                <div style="margin-top:0.4rem;font-size:0.85rem">
+                    <a href="{{ url_for('accounting.download_invoice_attachment', id=invoice.id) }}" target="_blank"><i data-lucide="paperclip" width="14" height="14"></i> Fichier actuel</a>
+                </div>
+                {% endif %}
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">{{ 'Enregistrer' if invoice else 'Créer la facture' }}</button>
+                <a class="btn" href="/accounting/supplier-invoices">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function calcTTC() {
+    var ht = parseFloat(document.getElementById('amount_ht').value) || 0;
+    var tva = parseFloat(document.getElementById('tva').value) || 0;
+    document.getElementById('amount_ttc').value = (ht + tva).toLocaleString('fr-FR') + ' FCFA';
+}
+{% if not invoice %}
+calcTTC();
+{% endif %}
+</script>
+{% endblock %}

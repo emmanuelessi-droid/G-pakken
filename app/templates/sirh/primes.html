@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Primes & Bonus{% endblock %}
+{% block page_title %}Primes & Bonus{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="dollar-sign" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ "{:,.0f}".format(stats.total) }} FCFA</strong><span>Total primes</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="award" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.count }}</strong><span>Primes attribuees</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="calendar" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ "{:,.0f}".format(stats.mois_total) }} FCFA</strong><span>Total {{ mois_filter }}</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="list" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.mois_count }}</strong><span>Primes en {{ mois_filter }}</span></div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.5rem">
+    <!-- Filters + table -->
+    <div class="surface-card" style="grid-column:1/-1">
+        <div class="surface-head">
+            <span><i data-lucide="filter" width="16" height="16"></i> Filtres</span>
+            <form method="GET" class="form-inline" style="display:flex;gap:0.5rem;align-items:center">
+                <select name="type" class="form-control" style="width:auto">
+                    <option value="">Tous les types</option>
+                    {% for code, label in bonus_labels.items() %}
+                    <option value="{{ code }}" {% if type_filter == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <input type="month" name="mois" value="{{ mois_filter }}" class="form-control" style="width:auto">
+                <button type="submit" class="btn btn-sm">Filtrer</button>
+                {% if type_filter or mois_filter != '' %}
+                <a href="{{ url_for('sirh.primes') }}" class="btn btn-sm btn-ghost">Tout voir</a>
+                {% endif %}
+            </form>
+        </div>
+        <div class="surface-body" style="padding:0">
+            <div style="padding:0.75rem 1rem;border-bottom:1px solid #e2e8f0;text-align:right">
+                <a href="{{ url_for('sirh.add_prime') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Nouvelle prime</a>
+            </div>
+            <table class="table" id="primesTable">
+                <thead>
+                    <tr><th>Employe</th><th>Type</th><th>Montant</th><th>Mois</th><th>Motif</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for b in items %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                {% if b.photo_url %}
+                                <img src="{{ b.photo_url }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">
+                                {% else %}
+                                <div style="width:32px;height:32px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600">{{ b.full_name[:2]|upper }}</div>
+                                {% endif %}
+                                <div>
+                                    <strong>{{ b.full_name }}</strong>
+                                    <div style="font-size:0.72rem;color:#94a3b8">{{ b.position or 'Employe' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-info">{{ bonus_labels.get(b.type, b.type) }}</span></td>
+                        <td><strong>{{ "{:,.0f}".format(b.montant) }} FCFA</strong></td>
+                        <td>{{ b.mois }}</td>
+                        <td style="font-size:0.82rem;max-width:200px">{{ b.motif or '-' }}</td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem">
+                                <a href="{{ url_for('sirh.edit_prime', id=b.id) }}" class="btn btn-xs">Modifier</a>
+                                <form method="POST" action="{{ url_for('sirh.delete_prime', id=b.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette prime ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted">Aucune prime enregistree</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Breakdown by type -->
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="pie-chart" width="16" height="16"></i> Repartition par type</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table">
+            <thead><tr><th>Type</th><th>Nombre</th><th>Montant total</th><th>% du total</th></tr></thead>
+            <tbody>
+                {% for t in by_type %}
+                <tr>
+                    <td><strong>{{ bonus_labels.get(t.type, t.type) }}</strong></td>
+                    <td>{{ t.count }}</td>
+                    <td><strong>{{ "{:,.0f}".format(t.total) }} FCFA</strong></td>
+                    <td>
+                        {% if stats.total > 0 %}
+                        <div style="display:flex;align-items:center;gap:0.5rem">
+                            <div style="flex:1;background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden;max-width:200px">
+                                <div style="height:100%;background:#6366f1;width:{{ (t.total / stats.total * 100)|round }}%"></div>
+                            </div>
+                            <span style="font-size:0.8rem">{{ (t.total / stats.total * 100)|round }}%</span>
+                        </div>
+                        {% else %}<span style="color:#94a3b8">-</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}<tr><td colspan="4" class="text-center text-muted">Aucune donnee</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#primesTable').DataTable({language:datatable_lang,pageLength:25,order:[[3,'desc']]});});</script>
+{% endblock %}

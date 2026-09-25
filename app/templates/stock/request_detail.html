@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Demande {{ req.reference }}{% endblock %}
+{% block page_title %}Demande {{ req.reference }}{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+
+<div class="surface-card" style="max-width:820px">
+    <div class="surface-head">
+        <span><i data-lucide="clipboard-list" width="16" height="16"></i> {{ req.reference }}</span>
+        <div style="display:flex;gap:6px;align-items:center">
+            {% if req.status == 'pending' %}<span class="badge badge-warning">En attente</span>
+            {% elif req.status == 'approved' %}<span class="badge badge-available">Approuvee</span>
+            {% elif req.status == 'rejected' %}<span class="badge badge-unavailable">Rejetee</span>
+            {% else %}<span class="badge badge-active">Livree</span>{% endif %}
+            <a class="btn btn-sm" href="{{ url_for('stock.requests') }}">Retour</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        <table class="table" style="margin-bottom:1rem">
+            <tbody>
+                <tr><td style="width:180px;color:var(--muted)">Demandeur</td><td>{{ req.requested_by }}</td></tr>
+                <tr><td style="color:var(--muted)">Date</td><td>{{ req.created_at[:16] }}</td></tr>
+                <tr><td style="color:var(--muted)">Motif</td><td>{{ req.purpose or '-' }}</td></tr>
+                <tr><td style="color:var(--muted)">Destination</td><td>{{ req.destination or '-' }}</td></tr>
+                <tr><td style="color:var(--muted)">Valide par</td><td>{{ req.validated_by or '-' }} {% if req.validated_at %}· {{ req.validated_at[:16] }}{% endif %}</td></tr>
+                {% if req.notes %}<tr><td style="color:var(--muted)">Notes</td><td>{{ req.notes }}</td></tr>{% endif %}
+            </tbody>
+        </table>
+
+        <h4 style="margin:0 0 0.6rem">Articles</h4>
+        <table class="table">
+            <thead><tr><th>Article</th><th>Unite</th><th>Stock actuel</th><th>Quantite demandee</th><th>Quantite livree</th></tr></thead>
+            <tbody>
+                {% for it in items %}
+                <tr>
+                    <td>{{ it.product_name }}</td>
+                    <td>{{ it.unit }}</td>
+                    <td><span class="badge {% if it.stock_qty < it.quantity %}badge-unavailable{% else %}badge-available{% endif %}">{{ it.stock_qty|round(1) }}</span></td>
+                    <td>{{ it.quantity|round(2) }}</td>
+                    <td>{{ it.delivered|round(2) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="form-actions" style="margin-top:1rem">
+            {% if req.status == 'pending' and can_manage %}
+            <form method="POST" action="{{ url_for('stock.update_request_status', id=req.id) }}" style="display:inline">
+                <button class="btn btn-primary" name="action" value="approve">Approuver</button>
+                <button class="btn btn-danger" name="action" value="reject">Rejeter</button>
+            </form>
+            {% elif req.status == 'approved' and can_manage %}
+            <form method="POST" action="{{ url_for('stock.update_request_status', id=req.id) }}" style="display:inline">
+                <button class="btn btn-primary" name="action" value="deliver" onclick="return confirm('Livrer toute la demande et deduire du stock ?')">Livrer la demande</button>
+            </form>
+            {% endif %}
+            {% if req.status in ('pending', 'rejected') and can_manage %}
+            <button class="btn btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer la demande {{ req.reference }} ?" data-modal-type="danger" data-modal-action="{{ url_for('stock.delete_request', id=req.id) }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:700px">
+    <div class="surface-head">
+        <span><i data-lucide="hierarchy" width="16" height="16"></i> {{ page_title }}</span>
+        <a href="{{ url_for('sirh.organigramme') }}" class="btn btn-sm">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST">
+            <div class="form-group">
+                <label>Nom de l unite *</label>
+                <input type="text" name="title" class="form-control" value="{{ node.title if node and node.title else '' }}" placeholder="Ex : Direction, Pedagogie, Cantine..." required>
+            </div>
+
+            <div class="form-group">
+                <label>Unite parente</label>
+                <select name="parent_id" class="form-control">
+                    <option value="">-- Aucune (direction racine) --</option>
+                    {% for u in units %}
+                    <option value="{{ u.id }}" {% if node and node.parent_id == u.id %}selected{% elif not node and preset_parent and preset_parent|int == u.id %}selected{% endif %}>{{ u.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Responsable</label>
+                <select name="staff_id" class="form-control">
+                    <option value="">-- Non designe --</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}" {% if node and node.staff_id == s.id %}selected{% endif %}>{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Ordre d affichage</label>
+                    <input type="number" name="sort_order" class="form-control" min="0" step="1" value="{{ node.sort_order if node else 0 }}">
+                </div>
+                <div class="form-group">
+                    <label>Couleur</label>
+                    <input type="color" name="color" class="form-control" style="height:40px;padding:3px" value="{{ node.color if node and node.color else '#0EA5E9' }}">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a href="{{ url_for('sirh.organigramme') }}" class="btn">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

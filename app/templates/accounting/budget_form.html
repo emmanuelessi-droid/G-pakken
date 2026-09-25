@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div class="surface-card" style="max-width:640px">
+    <div class="surface-head">
+        <span><i data-lucide="bar-chart-3" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="/accounting/budget">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Année *</label>
+                    <select name="annee" required>
+                        <option value="">-- Sélectionner --</option>
+                        {% for y in years %}
+                        <option value="{{ y }}" {% if budget and budget.annee == y %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Département *</label>
+                    <select name="departement" required>
+                        <option value="">-- Sélectionner --</option>
+                        {% for s in services %}
+                        <option value="{{ s }}" {% if budget and budget.departement == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Budget initial (FCFA) *</label>
+                <input type="number" name="budget_initial" min="0" step="1000" required placeholder="0" value="{{ budget.budget_initial|int if budget else '' }}">
+            </div>
+            {% if budget and budget.utilise %}
+            <div class="form-group">
+                <label>Utilisé (FCFA) : {{ "{:,.0f}".format(budget.utilise) }}</label>
+                <small class="text-muted">Le disponible sera recalculé après modification du budget initial.</small>
+            </div>
+            {% endif %}
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/accounting/budget">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

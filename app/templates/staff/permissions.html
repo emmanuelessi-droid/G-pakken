@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Permissions{% endblock %}
 {% block page_title %}Permissions du personnel{% endblock %}
 {% block content %}
@@ -16,16 +16,13 @@
                 </div>
             </div>
             <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#permissions-table', 'permissions.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
+                {% set table_selector = '#permissions-table' %}{% set export_name = 'permissions' %}{% include 'components/export_buttons.html' %}
             </div>
         </div>
 
         {% if permissions %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="permissions-table">
+            <table class="table datatable sortable-table" id="permissions-table">
                 <thead>
                     <tr>
                         <th class="sortable">Membre <span class="sort-icon">&#8597;</span></th>
@@ -46,7 +43,11 @@
                             </div>
                         </td>
                         <td><span class="badge badge-active" style="font-size:0.7rem;text-transform:capitalize">{{ p.permission_type }}</span></td>
-                        <td style="font-size:0.82rem;color:var(--ink-light);white-space:nowrap">{{ p.start_date }}{% if p.end_date %} → {{ p.end_date }}{% endif %}</td>
+                        <td style="font-size:0.82rem;color:var(--ink-light);white-space:nowrap">{{ p.start_date }}{% if p.end_date %} â†’ {{ p.end_date }}{% endif %}
+                            {% if p.proposed_start_date %}
+                            <div class="badge badge-info" style="margin-top:4px;white-space:normal">Proposition : {{ p.proposed_start_date }}{% if p.proposed_end_date %} â†’ {{ p.proposed_end_date }}{% endif %}</div>
+                            {% endif %}
+                        </td>
                         <td style="font-size:0.82rem;color:var(--ink-light);max-width:180px;overflow:hidden;text-overflow:ellipsis">{{ p.reason or '-' }}</td>
                         <td><span class="badge badge-{{ p.status }}" style="font-size:0.68rem">{{ p.status }}</span></td>
                         <td>
@@ -58,6 +59,7 @@
                                 <form method="POST" action="/staff/permissions/reject/{{ p.id }}" style="display:inline">
                                     <button class="btn btn-xs" style="background:#ffebee;color:#c62828;border-color:#ffcdd2" type="submit">Refuser</button>
                                 </form>
+                                <button class="btn btn-xs" style="background:#fff8e1;color:#b45309;border-color:#fde68a" type="button" onclick="openProposeModal('/staff/permissions/propose/{{ p.id }}')">Proposer une date</button>
                                 {% endif %}
                                 <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer la permission de {{ p.staff_name }} ?" data-modal-type="danger" data-modal-action="/staff/permissions/delete/{{ p.id }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
                             </div>
@@ -152,9 +154,44 @@
         </form>
     </div>
 </div>
+
+<div class="modal-overlay" id="propose-modal" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h3><i data-lucide="calendar-clock" width="16" height="16"></i> Proposer une nouvelle date</h3>
+            <button class="modal-close" onclick="document.getElementById('propose-modal').classList.remove('show')">&times;</button>
+        </div>
+        <form method="POST" id="propose-form" class="modal-body">
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                <div class="form-group floating-group">
+                    <input type="date" name="proposed_start_date" required>
+                    <label>Nouvelle date debut</label>
+                </div>
+                <div class="form-group floating-group">
+                    <input type="date" name="proposed_end_date">
+                    <label>Nouvelle date fin</label>
+                </div>
+            </div>
+            <div class="form-group floating-group">
+                <textarea name="message" rows="3" placeholder=" "></textarea>
+                <label>Message au personnel</label>
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Proposer</button>
+                <button class="btn" type="button" onclick="document.getElementById('propose-modal').classList.remove('show')">Annuler</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
+<script>
+function openProposeModal(action) {
+    document.getElementById('propose-form').action = action;
+    document.getElementById('propose-modal').classList.add('show');
+}
+</script>
 {% if permissions %}
 <script>
 App.Pagination.init({

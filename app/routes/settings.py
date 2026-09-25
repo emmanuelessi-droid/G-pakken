@@ -4,7 +4,7 @@ import string
 from datetime import date
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, send_file
 from auth import hash_password
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from app.helpers import validate_password
 from helpers import notify_deletion
@@ -13,6 +13,7 @@ settings_bp = Blueprint('settings', __name__)
 
 @settings_bp.route('/settings', methods=['GET', 'POST'])
 @login_required
+@permission_required('settings.manage')
 def index():
     user = session['user']
     school_id = user['school_id']
@@ -221,6 +222,7 @@ def index():
 
 @settings_bp.route('/settings/import_accreditations/template')
 @login_required
+@permission_required('settings.view')
 def import_accreditations_template():
     import openpyxl
     wb = openpyxl.Workbook()
@@ -239,6 +241,7 @@ def import_accreditations_template():
 
 @settings_bp.route('/settings/import_accreditations', methods=['POST'])
 @login_required
+@permission_required('settings.manage')
 def import_accreditations():
     user = session['user']
     school_id = user['school_id']

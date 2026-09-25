@@ -1,4 +1,3 @@
-import json
 from flask import Blueprint, jsonify, session, request
 from app.auth import login_required
 from app.db import get_db
@@ -64,11 +63,12 @@ def push_subscribe():
 @api_bp.route('/api/push/unsubscribe', methods=['POST'])
 @login_required
 def push_unsubscribe():
+    user = session['user']
     data = request.get_json(force=True)
     if not data or not data.get('endpoint'):
         return jsonify({"error": "endpoint requis"}), 400
 
     conn = get_db()
-    conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (data['endpoint'],))
+    conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?", (data['endpoint'], user['id']))
     conn.commit()
     return jsonify({"ok": True})

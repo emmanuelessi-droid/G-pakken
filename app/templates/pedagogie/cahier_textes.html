@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Cahier de textes{% endblock %}
+{% block page_title %}Cahier de textes{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="book" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ total }}</strong><span>Séances au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ taux }}%</strong><span>Objectifs atteints ({{ atteint }}/{{ eval_done }} évaluées)</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="send" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ soumis }}</strong><span>À vérifier par la direction</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="users" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ suivis.presents }}<span style="font-size:.65rem">/ {{ suivis.followup }} à suivre</span></strong><span>Élèves présents cumulés</span></div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="filter" width="16" height="16"></i> Filtres</span>
+        <form method="GET" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <select name="level" class="form-control" style="width:auto">
+                <option value="">Toutes les classes</option>
+                {% for l in cahier_levels %}
+                <option value="{{ l }}" {% if f_level == l %}selected{% endif %}>{{ l }}</option>
+                {% endfor %}
+            </select>
+            <select name="teacher" class="form-control" style="width:auto">
+                <option value="">Tous les enseignants</option>
+                {% for t in teachers %}
+                <option value="{{ t }}" {% if f_teacher == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+            <select name="subject" class="form-control" style="width:auto">
+                <option value="">Toutes les matières</option>
+                {% for s in subjects_used %}
+                <option value="{{ s }}" {% if f_subject == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+            <select name="status" class="form-control" style="width:auto">
+                <option value="">Tous les états</option>
+                {% for v, label in status_labels.items() %}
+                <option value="{{ v }}" {% if f_status == v %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" name="date_from" class="form-control" style="width:auto" value="{{ f_from }}" title="Du">
+            <input type="date" name="date_to" class="form-control" style="width:auto" value="{{ f_to }}" title="Au">
+            <button type="submit" class="btn btn-sm btn-primary">Filtrer</button>
+            <a href="{{ url_for('pedagogie.cahier_textes') }}" class="btn btn-sm btn-ghost" {% if not (f_level or f_teacher or f_subject or f_status or f_from or f_to) %}style="visibility:hidden"{% endif %}>Réinitialiser</a>
+        </form>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div style="padding:.75rem 1rem;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
+            <span class="text-muted" style="font-size:.8rem">{{ items|length }} séance(s) affichée(s)</span>
+            <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+                <a href="{{ url_for('pedagogie.add_cahier_texte') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Ajouter une séance</a>
+            </div>
+        </div>
+        <table class="table datatable" id="cahier-table">
+            <thead><tr><th>Date</th><th>Classe</th><th>Matière / Domaine</th><th>Leçon</th><th>Enseignant</th><th>État</th><th>Évaluation</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for c in items %}
+                {% set st = c.status or 'brouillon' %}
+                <tr>
+                    <td style="white-space:nowrap"><strong>{{ c.date_seance }}</strong>
+                        {% if c.time_start %}<div style="font-size:.7rem;color:var(--text-secondary)">{{ c.time_start }}{% if c.time_end %} → {{ c.time_end }}{% endif %}{% if c.duration %} · {{ c.duration }} min{% endif %}</div>{% endif %}
+                    </td>
+                    <td><span class="badge badge-primary">{{ c.level }}</span></td>
+                    <td style="font-size:.8rem">{{ c.subject or '-' }}</td>
+                    <td style="font-size:.8rem;max-width:220px"><a href="{{ url_for('pedagogie.detail_cahier_texte', id=c.id) }}" style="color:#2563eb">{{ (c.lecon or 'Voir la séance')[:80] }}</a></td>
+                    <td style="font-size:.8rem">{{ c.teacher_name or '-' }}</td>
+                    <td><span class="badge {{ status_badges.get(st, 'badge-secondary') }}">{{ status_labels.get(st, st) }}</span></td>
+                    <td>
+                        {% if c.evaluation %}
+                        <span class="badge {% if c.evaluation == 'atteint' %}badge-success{% elif c.evaluation == 'partiel' %}badge-warning{% else %}badge-danger{% endif %}" title="{{ eval_labels.get(c.evaluation) }}">
+                            {{ eval_icons.get(c.evaluation) }} {% if c.evaluation == 'atteint' %}Atteint{% elif c.evaluation == 'partiel' %}Partiel{% else %}Non atteint{% endif %}
+                        </span>
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td style="white-space:nowrap">
+                        <div style="display:flex;gap:.25rem;align-items:center">
+                            <a href="{{ url_for('pedagogie.detail_cahier_texte', id=c.id) }}" class="btn btn-xs" title="Voir"><i data-lucide="eye" width="14" height="14"></i></a>
+                            <a href="{{ url_for('pedagogie.edit_cahier_texte', id=c.id) }}" class="btn btn-xs" title="Modifier"><i data-lucide="pencil" width="14" height="14"></i></a>
+                            {% if st == 'soumis' %}
+                            <form method="POST" action="{{ url_for('pedagogie.valider_cahier_texte', id=c.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-xs btn-success" title="Valider"><i data-lucide="check" width="14" height="14"></i></button>
+                            </form>
+                            <form method="POST" action="{{ url_for('pedagogie.rejeter_cahier_texte', id=c.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-xs btn-danger" title="Rejeter (retour brouillon)"><i data-lucide="x" width="14" height="14"></i></button>
+                            </form>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('pedagogie.delete_cahier_texte', id=c.id) }}" data-confirm-submit="Supprimer cette séance ?" style="display:inline">
+                                <button type="submit" class="btn btn-xs" title="Supprimer"><i data-lucide="trash-2" width="14" height="14"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-muted">Aucune séance enregistrée. Cliquez sur « Ajouter une séance ».</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

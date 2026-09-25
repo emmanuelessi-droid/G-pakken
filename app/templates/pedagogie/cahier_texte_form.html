@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<style>
+    .ct-block { margin-bottom: 1.25rem; }
+    .ct-block .surface-head {
+        display: flex; align-items: center; gap: .5rem;
+        font-weight: 600; letter-spacing: .2px;
+    }
+    .ct-num {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 22px; height: 22px; border-radius: 50%;
+        font-size: .72rem; font-weight: 700; color: #fff; flex: none;
+    }
+    .eval-pill { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+    .eval-pill input { width: auto; margin: 0; }
+</style>
+
+<form method="POST" enctype="multipart/form-data">
+    <div class="surface-card ct-block" style="border-top:3px solid #f59e0b;max-width:1000px">
+        <div class="surface-head" style="color:#b45309">
+            <span class="ct-num" style="background:#f59e0b">1</span>
+            <span><i data-lucide="calendar" width="16" height="16"></i> Informations de la séance</span>
+        </div>
+        <div class="surface-body">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Classe *</label>
+                    <select name="level" id="level-select" class="form-control" required>
+                        {% for l in cahier_levels %}
+                        <option value="{{ l }}" {% if item and item.level == l %}selected{% endif %}>{{ l }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date de la séance *</label>
+                    <input type="date" name="date_seance" class="form-control" value="{{ item.date_seance if item else today }}" required>
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Matière / Domaine * <small style="color:var(--text-secondary)" id="subject-hint">(adapté à la classe)</small></label>
+                    <select name="subject" id="subject-select" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Horaire début</label>
+                    <input type="time" name="time_start" id="time-start" class="form-control" value="{{ item.time_start if item and item.time_start else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Horaire fin</label>
+                    <input type="time" name="time_end" id="time-end" class="form-control" value="{{ item.time_end if item and item.time_end else '' }}">
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label>Durée estimée</label>
+                <input type="text" id="duration-preview" class="form-control" value="{{ item.duration|string + ' min' if item and item.duration else '' }}" placeholder="Automatique (début → fin)" readonly>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card ct-block" style="border-top:3px solid #3b82f6;max-width:1000px">
+        <div class="surface-head" style="color:#1d4ed8">
+            <span class="ct-num" style="background:#3b82f6">2</span>
+            <span><i data-lucide="target" width="16" height="16"></i> Contenu pédagogique</span>
+        </div>
+        <div class="surface-body">
+            <div class="form-group">
+                <label>Leçon / Thème du jour</label>
+                <textarea name="lecon" class="form-control" rows="2" placeholder="Sujet de la séance, notions abordées...">{{ item.lecon if item and item.lecon else '' }}</textarea>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Objectif pédagogique</label>
+                    <textarea name="objective" class="form-control" rows="2" placeholder="À la fin de la séance, l'élève sera capable de...">{{ item.objective if item and item.objective else '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Compétence travaillée</label>
+                    <textarea name="competence" class="form-control" rows="2" placeholder="Compétence visée par la séance...">{{ item.competence if item and item.competence else '' }}</textarea>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Activités et déroulement</label>
+                <textarea name="activites" class="form-control" rows="4" placeholder="Exercices, ateliers, jeux, moments de la séance...">{{ item.activites if item and item.activites else '' }}</textarea>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label>Supports utilisés</label>
+                <textarea name="supports" class="form-control" rows="2" placeholder="Manuel, affiches, matériel, vidéo, fiches...">{{ item.supports if item and item.supports else '' }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card ct-block" style="border-top:3px solid #22c55e;max-width:1000px">
+        <div class="surface-head" style="color:#15803d">
+            <span class="ct-num" style="background:#22c55e">3</span>
+            <span><i data-lucide="list-checks" width="16" height="16"></i> Évaluation de la séance</span>
+        </div>
+        <div class="surface-body">
+            <div class="form-group">
+                <label>Objectif atteint ?</label>
+                <div class="grid-3" style="gap:.5rem">
+                    {% for val, label in [('atteint', 'Atteint'), ('partiel', 'Partiellement atteint'), ('non_atteint', 'Non atteint')] %}
+                    <label class="eval-pill form-control" style="justify-content:flex-start;cursor:pointer">
+                        <input type="radio" name="evaluation" value="{{ val }}"
+                            {% if item and item.evaluation == val %}checked{% endif %}> {{ eval_icons[val] }} {{ label }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Élèves présents</label>
+                    <input type="number" name="present_count" class="form-control" min="0" value="{{ item.present_count if item and item.present_count is not none else '' }}" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label>Élèves ayant réussi</label>
+                    <input type="number" name="success_count" class="form-control" min="0" value="{{ item.success_count if item and item.success_count is not none else '' }}" placeholder="0">
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                    <label>Élèves à accompagner</label>
+                    <input type="number" name="followup_count" class="form-control" min="0" value="{{ item.followup_count if item and item.followup_count is not none else '' }}" placeholder="0">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card ct-block" style="border-top:3px solid #a855f7;max-width:1000px">
+        <div class="surface-head" style="color:#7e22ce">
+            <span class="ct-num" style="background:#a855f7">4</span>
+            <span><i data-lucide="file-text" width="16" height="16"></i> Travail & observations</span>
+        </div>
+        <div class="surface-body">
+            <div id="devoirs-block">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Devoirs</label>
+                        <textarea name="devoirs" class="form-control" rows="2" placeholder="Devoirs à la maison...">{{ item.devoirs if item and item.devoirs else '' }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>À rendre le</label>
+                        <input type="date" name="homework_due" class="form-control" value="{{ item.homework_due if item and item.homework_due else '' }}">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Observations <small style="color:var(--text-secondary)">(privées — non visibles par les parents)</small></label>
+                <textarea name="observations" class="form-control" rows="2" placeholder="Observations sur la classe, écarts, notes pour les collègues...">{{ item.observations if item and item.observations else '' }}</textarea>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label>Pièce jointe <small style="color:var(--text-secondary)">(fiche, photo, scan...)</small></label>
+                <input type="file" name="attachment" class="form-control">
+                {% if item and item.attachment_path %}
+                <div style="display:flex;align-items:center;gap:.5rem;margin-top:.5rem;font-size:.8rem">
+                    <i data-lucide="paperclip" width="14" height="14"></i>
+                    <a href="{{ url_for('pedagogie.download_cahier_attachment', id=item.id) }}">{{ item.attachment_original or item.attachment_path }}</a>
+                    <label style="display:inline-flex;align-items:center;gap:.3rem;margin:0;color:#c62828;cursor:pointer">
+                        <input type="checkbox" name="remove_attachment" value="1"> Supprimer la pièce jointe
+                    </label>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;max-width:1000px;margin-bottom:2rem">
+        <button type="submit" name="action" value="brouillon" class="btn btn-ghost">
+            <i data-lucide="save" width="16" height="16"></i> Enregistrer comme brouillon
+        </button>
+        <button type="submit" name="action" value="soumis" class="btn btn-primary">
+            <i data-lucide="send" width="16" height="16"></i> Soumettre à la direction
+        </button>
+        <a href="{{ url_for('pedagogie.cahier_textes') }}" class="btn btn-ghost">Annuler</a>
+    </div>
+</form>
+
+<script>
+(function() {
+    var OPTIONS = {
+        creche: {{ creche_domains|tojson }},
+        preco: {{ preco_domains|tojson }},
+        primaire: {{ cahier_subjects|tojson }}
+    };
+    var levelSelect = document.getElementById('level-select');
+    var subjectSelect = document.getElementById('subject-select');
+    var devoirsBlock = document.getElementById('devoirs-block');
+    var durationPreview = document.getElementById('duration-preview');
+
+    function levelCategory(level) {
+        if (level === 'Creche' || level === 'Garderie') return 'creche';
+        if (level === 'Petite Section' || level === 'Moyenne Section' || level === 'Grande Section') return 'preco';
+        return 'primaire';
+    }
+
+    function renderSubjects(cat, keepValue) {
+        var opts = OPTIONS[cat] || OPTIONS['primaire'];
+        subjectSelect.innerHTML = '';
+        opts.forEach(function(o) {
+            var option = document.createElement('option');
+            option.value = o;
+            option.textContent = o;
+            subjectSelect.appendChild(option);
+        });
+        if (keepValue && opts.indexOf(keepValue) !== -1) {
+            subjectSelect.value = keepValue;
+        }
+        subjectSelect.setAttribute('data-hint', cat === 'creche' ? "Domaine d'activité (crèche)" :
+            (cat === 'preco' ? "Domaine d'apprentissage (préscolaire)" : 'Matière (primaire)'));
+    }
+
+    function updateLevel() {
+        var cat = levelCategory(levelSelect.value);
+        var keep = subjectSelect.value;
+        renderSubjects(cat, keep);
+        devoirsBlock.style.display = cat === 'creche' ? 'none' : 'block';
+        var hint = document.getElementById('subject-hint');
+        if (hint) hint.textContent = '(' + (cat === 'creche' ? "Domaine d'activité" : cat === 'preco' ? "Domaine d'apprentissage" : 'Matière') + ')';
+        computeDuration();
+    }
+
+    function computeDuration() {
+        var t1 = document.getElementById('time-start');
+        var t2 = document.getElementById('time-end');
+        if (!t1 || !t2 || !t1.value || !t2.value) { durationPreview.value = ''; return; }
+        var parts1 = t1.value.split(':').map(Number);
+        var parts2 = t2.value.split(':').map(Number);
+        var diff = (parts2[0] * 60 + parts2[1]) - (parts1[0] * 60 + parts1[1]);
+        if (diff > 0) {
+            durationPreview.value = diff >= 60 ? (Math.floor(diff / 60) + ' h ' + (diff % 60) + ' min') : diff + ' min';
+        } else {
+            durationPreview.value = '';
+        }
+    }
+
+    var currentSubject = {{ (item.subject if item else '')|tojson }};
+    renderSubjects(levelCategory(levelSelect.value), currentSubject);
+    updateLevel();
+    levelSelect.addEventListener('change', updateLevel);
+    document.getElementById('time-start').addEventListener('change', computeDuration);
+    document.getElementById('time-end').addEventListener('change', computeDuration);
+})();
+</script>
+{% endblock %}

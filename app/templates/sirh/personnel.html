@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Personnel{% endblock %}
+{% block page_title %}Gestion du Personnel{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="users" width="16" height="16"></i> Liste du personnel</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table" id="staffTable">
+            <thead>
+                <tr><th>Nom</th><th>Poste</th><th>Departement</th><th>Telephone</th><th>Email</th><th>IPP</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for s in staff_list %}
+                <tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:0.5rem">
+                            {% if s.photo_url %}
+                            <img src="{{ s.photo_url }}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">
+                            {% else %}
+                            <div style="width:36px;height:36px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:600">{{ s.full_name[:2]|upper }}</div>
+                            {% endif %}
+                            <strong>{{ s.full_name }}</strong>
+                        </div>
+                    </td>
+                    <td>{{ s.position or '-' }}</td>
+                    <td>{{ s.department or '-' }}</td>
+                    <td>{{ s.phone or '-' }}</td>
+                    <td>{{ s.email or '-' }}</td>
+                    <td>
+                        {% if s.ipp >= 80 %}
+                        <span class="badge badge-success">{{ s.ipp }}/100</span>
+                        {% elif s.ipp >= 60 %}
+                        <span class="badge badge-info">{{ s.ipp }}/100</span>
+                        {% elif s.ipp >= 40 %}
+                        <span class="badge badge-warning">{{ s.ipp }}/100</span>
+                        {% else %}
+                        <span class="badge badge-danger">{{ s.ipp }}/100</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('sirh.personnel_profile', id=s.id) }}" class="btn btn-sm btn-ghost">Voir</a>
+                        <a href="{{ url_for('staff.edit_staff', id=s.id) }}" class="btn btn-sm btn-ghost">Modifier</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted">Aucun employe</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#staffTable').DataTable({language:datatable_lang,pageLength:25,order:[[0,'asc']]});});</script>
+{% endblock %}

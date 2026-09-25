@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Bulletin de paie — {{ b.full_name }} — Impression{% endblock %}
+{% block page_title %}Impression{% endblock %}
+{% block content %}
+<div class="surface-card no-print" style="max-width:820px;margin:0 auto 1rem">
+    <div class="surface-body" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <span style="font-size:0.88rem;color:#64748b"><i data-lucide="printer" width="15" height="15"></i> Apercu avant impression — le bulletin officiel est affiche ci-dessous.</span>
+        <div style="display:flex;gap:0.5rem">
+            <a href="{{ url_for('staff_space.bulletin_pdf', id=b.id) }}" class="btn btn-sm btn-primary">Telecharger le PDF</a>
+            <button class="btn btn-sm btn-primary" onclick="window.print()">Imprimer</button>
+            <a href="{{ url_for('staff_space.bulletin_detail', id=b.id) }}" class="btn btn-sm">Retour</a>
+        </div>
+    </div>
+</div>
+
+<div style="max-width:820px;margin:0 auto">
+    <div class="receipt" style="padding:1.5rem">
+        <div class="receipt-accent"></div>
+        <div class="receipt-header">
+            <div class="receipt-header-top">
+                <img src="{{ url_for('static', filename='maison.png') }}" alt="Logo" class="receipt-logo">
+                <div class="receipt-identity">
+                    <h1 class="receipt-school">{{ settings.school_name }}</h1>
+                    <p class="receipt-slogan">{{ settings.school_slogan or "Etablissement d'excellence" }}</p>
+                </div>
+            </div>
+            <div class="receipt-ref">
+                <div class="receipt-ref-item">
+                    <span class="receipt-ref-label">Periode</span>
+                    <span class="receipt-ref-value">{{ month_label }}</span>
+                </div>
+                <div class="receipt-ref-item">
+                    <span class="receipt-ref-label">Statut</span>
+                    <span class="receipt-ref-value">{{ paie_status_labels.get(b.status, b.status) }}</span>
+                </div>
+                <div class="receipt-ref-item">
+                    <span class="receipt-ref-label">Date d'edition</span>
+                    <span class="receipt-ref-value">{{ b.validation_date or b.created_at or '-' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="receipt-divider"><span>RENSEIGNEMENTS SUR L'EMPLOYE</span></div>
+        <table class="receipt-table">
+            <tr><td class="receipt-label-cell">Nom et prenoms</td><td>{{ b.full_name }}</td></tr>
+            <tr><td class="receipt-label-cell">Matricule</td><td>{{ b.matricule or '-' }}</td></tr>
+            <tr><td class="receipt-label-cell">Poste</td><td>{{ b.position or '-' }}</td></tr>
+            <tr><td class="receipt-label-cell">Niveau / Echelon</td><td>{{ b.niveau or '-' }}</td></tr>
+            <tr><td class="receipt-label-cell">Coefficient</td><td>{{ b.coefficient or '-' }}</td></tr>
+            <tr><td class="receipt-label-cell">Indice</td><td>{{ b.indice or '-' }}</td></tr>
+            <tr><td class="receipt-label-cell">Categorie</td><td>{{ b.categorie or '-' }}</td></tr>
+            <tr><td class="receipt-label-cell">N° CNPS</td><td>{{ b.social_security or '-' }}</td></tr>
+            <tr><td class="receipt-label-cell">Date d'entree</td><td>{{ b.hire_date or '-' }}{% if anciennete %} ({{ anciennete.years }} an(s) {{ anciennete.months }} mois){% endif %}</td></tr>
+            <tr><td class="receipt-label-cell">Mode de paiement</td><td>{{ b.mode_paiement or '-' }}</td></tr>
+        </table>
+
+        {% if sections and sections.remuneration %}
+        <div class="receipt-divider"><span>REMUNERATION</span></div>
+        <table style="width:100%;border-collapse:collapse;font-size:0.85rem">
+            <thead>
+                <tr style="border-bottom:1px solid #e2e8f0">
+                    <th style="text-align:left;padding:0.3rem 0.2rem">N°</th>
+                    <th style="text-align:left;padding:0.3rem 0.2rem">Designation</th>
+                    <th style="text-align:right;padding:0.3rem 0.2rem">Base</th>
+                    <th style="text-align:right;padding:0.3rem 0.2rem">Taux</th>
+                    <th style="text-align:right;padding:0.3rem 0.2rem">Gain</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for it in sections.remuneration %}
+                <tr style="border-bottom:1px dashed #e2e8f0">
+                    <td style="padding:0.35rem 0.2rem">{{ it.numero or '·' }}</td>
+                    <td style="padding:0.35rem 0.2rem"><strong>{{ it.designation }}</strong></td>
+                    <td style="padding:0.35rem 0.2rem;text-align:right">{{ "{:,.0f}".format(it.base or 0) }} F</td>
+                    <td style="padding:0.35rem 0.2rem;text-align:right">{{ (it.taux or 0)|int }} %</td>
+                    <td style="padding:0.35rem 0.2rem;text-align:right">{{ "{:,.0f}".format(it.gain or 0) }} F</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" style="padding:0.5rem 0.2rem"><strong>TOTAL BRUT</strong></td>
+                    <td style="padding:0.5rem 0.2rem;text-align:right"><strong>{{ "{:,.0f}".format(synth.brut if synth else (b.base_salary or 0) + (b.bonuses or 0)) }} F</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+        {% endif %}
+
+        {% if sections and sections.cotisations %}
+        <div class="receipt-divider"><span>COTISATIONS & RETENUES</span></div>
+        <table style="width:100%;border-collapse:collapse;font-size:0.85rem">
+            <thead>
+                <tr style="border-bottom:1px solid #e2e8f0">
+                    <th style="text-align:left;padding:0.3rem 0.2rem">Code</th>
+                    <th style="text-align:left;padding:0.3rem 0.2rem">Designation</th>
+                    <th style="text-align:right;padding:0.3rem 0.2rem">Retenue</th>
+                    <th style="text-align:right;padding:0.3rem 0.2rem">Part patronale</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for it in sections.cotisations %}
+                <tr style="border-bottom:1px dashed #e2e8f0">
+                    <td style="padding:0.35rem 0.2rem">{{ it.code or '·' }}</td>
+                    <td style="padding:0.35rem 0.2rem"><strong>{{ it.designation }}</strong></td>
+                    <td style="padding:0.35rem 0.2rem;text-align:right">{{ "{:,.0f}".format(it.retenue or 0) }} F</td>
+                    <td style="padding:0.35rem 0.2rem;text-align:right">{{ "{:,.0f}".format(it.charge_patronale or 0) }} F</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="2" style="padding:0.5rem 0.2rem"><strong>TOTAL</strong></td>
+                    <td style="padding:0.5rem 0.2rem;text-align:right"><strong>{{ "{:,.0f}".format(synth.cot_sal if synth else (b.deductions or 0)) }} F</strong></td>
+                    <td style="padding:0.5rem 0.2rem;text-align:right"><strong>{{ "{:,.0f}".format(synth.cot_pat if synth else 0) }} F</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+        {% endif %}
+
+        {% if sections and sections.non_imposable %}
+        <div class="receipt-divider"><span>ELEMENTS NON IMPOSABLES</span></div>
+        <table style="width:100%;border-collapse:collapse;font-size:0.85rem">
+            <thead>
+                <tr style="border-bottom:1px solid #e2e8f0">
+                    <th style="text-align:left;padding:0.3rem 0.2rem">Designation</th>
+                    <th style="text-align:right;padding:0.3rem 0.2rem">Montant</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for it in sections.non_imposable %}
+                <tr style="border-bottom:1px dashed #e2e8f0">
+                    <td style="padding:0.35rem 0.2rem"><strong>{{ it.designation }}</strong></td>
+                    <td style="padding:0.35rem 0.2rem;text-align:right">{{ "{:,.0f}".format(it.gain or 0) }} F</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <div class="receipt-divider"><span>SYNTHESE</span></div>
+        <table class="receipt-table">
+            <tr><td class="receipt-label-cell">Salaire brut</td><td>{{ "{:,.0f}".format(synth.brut if synth else (b.base_salary or 0) + (b.bonuses or 0)) }} F</td></tr>
+            <tr><td class="receipt-label-cell">Elements non imposables</td><td>{{ "{:,.0f}".format(synth.ni_extra if synth else 0) }} F</td></tr>
+            <tr><td class="receipt-label-cell">Cotisations salariales</td><td>- {{ "{:,.0f}".format(synth.cot_sal if synth else (b.deductions or 0)) }} F</td></tr>
+            <tr><td class="receipt-label-cell">Impot sur le salaire</td><td>- {{ "{:,.0f}".format(synth.impot if synth else (b.impot or 0)) }} F</td></tr>
+            <tr><td class="receipt-label-cell">Cotisations patronales</td><td>{{ "{:,.0f}".format(synth.cot_pat if synth else 0) }} F</td></tr>
+            <tr><td class="receipt-label-cell">Net imposable</td><td>{{ "{:,.0f}".format(synth.net_imposable if synth else (b.net_imposable or 0)) }} F</td></tr>
+            <tr><td class="receipt-label-cell">Total patronal</td><td>{{ "{:,.0f}".format(synth.total_patronal if synth else (b.total_patronal or 0)) }} F</td></tr>
+        </table>
+
+        <div style="background:#dcfce7;border-radius:12px;padding:1rem;margin-top:1rem;display:flex;align-items:center;justify-content:space-between">
+            <strong style="font-size:1rem">NET A PAYER</strong>
+            <strong style="font-size:1.25rem;color:#16a34a">{{ "{:,.0f}".format(synth.net_a_payer if synth else (b.net_salary or 0)) }} FCFA</strong>
+        </div>
+
+        {% if b.commentaire or b.notes %}
+        <div class="receipt-divider"><span>COMMENTAIRE</span></div>
+        <div style="font-size:0.85rem">{{ b.commentaire or b.notes }}</div>
+        {% endif %}
+
+        <div class="receipt-divider"><span>SIGNATURES</span></div>
+        <table class="receipt-table">
+            <tr><td class="receipt-label-cell">L'employe</td><td>&nbsp;</td></tr>
+            <tr><td class="receipt-label-cell">L'employeur</td><td>&nbsp;</td></tr>
+            <tr><td class="receipt-label-cell">Valide par</td><td>{{ b.valide_par or '-' }} {{ ('le ' + b.validation_date) if b.validation_date else '' }}</td></tr>
+        </table>
+
+        <div style="margin-top:1.5rem;border-top:1px solid var(--line-subtle);padding-top:0.6rem;font-size:0.68rem;color:var(--muted);display:flex;justify-content:space-between">
+            <span>Document officiel — bulletin de paie {{ month_label }}</span>
+            <span>Conserve par {{ b.full_name }}</span>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .sidebar, .topbar, .bottom-nav, .sidebar-toggle, .sidebar-backdrop,
+    .notification-bell, .notif-panel { display: none !important; }
+    .no-print { display: none !important; }
+    .main-shell { margin-left: 0 !important; }
+    .content { padding: 0 !important; max-width: 100% !important; }
+    .surface-card { box-shadow: none !important; border: none !important; }
+    .surface-body { padding: 0 !important; }
+    body { background: #fff !important; font-size: 11pt !important; }
+    .receipt { border-color: #000 !important; }
+    .receipt-school { color: #000 !important; }
+    .receipt-slogan { color: #555 !important; }
+    .receipt-ref-value { color: #000 !important; }
+    .receipt-label-cell { color: #000 !important; }
+    .receipt-divider span { color: #E8600A !important; }
+    .receipt-divider::before,
+    .receipt-divider::after { background: #ccc !important; }
+    @page { size: A4; margin: 1.5cm; }
+}
+.receipt { border: 1.5px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--white); font-family: var(--font); }
+.receipt-accent { height: 4px; background: linear-gradient(90deg, var(--orange), var(--orange-light), var(--orange)); }
+.receipt-header { padding: 0 0 1.5rem; }
+.receipt-header-top { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; }
+.receipt-logo { width: 75px; height: auto; flex-shrink: 0; }
+.receipt-identity { flex: 1; }
+.receipt-school { font-size: 1.25rem; font-weight: 800; color: var(--ink); margin: 0 0 0.15rem; letter-spacing: -0.02em; }
+.receipt-slogan { font-size: 0.78rem; color: var(--muted); margin: 0; font-weight: 500; letter-spacing: 0.03em; }
+.receipt-ref { display: flex; justify-content: space-between; gap: 2rem; padding-top: 1rem; border-top: 1px solid var(--line-subtle); flex-wrap: wrap; }
+.receipt-ref-item { text-align: right; }
+.receipt-ref-label { display: block; font-size: 0.65rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.15rem; }
+.receipt-ref-value { font-size: 0.95rem; font-weight: 700; color: var(--ink); font-family: 'Courier New', monospace; letter-spacing: 0.03em; }
+.receipt-divider { display: flex; align-items: center; gap: 1rem; padding: 0; margin: 1.4rem 0 1rem; }
+.receipt-divider::before, .receipt-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.receipt-divider span { font-size: 0.65rem; font-weight: 700; color: var(--orange); letter-spacing: 0.12em; white-space: nowrap; }
+.receipt-table { width: 100%; border-collapse: collapse; }
+.receipt-table tr:not(:last-child) td { padding-bottom: 0.6rem; }
+.receipt-label-cell { width: 220px; font-size: 0.8rem; color: var(--muted); font-weight: 500; vertical-align: top; padding: 0.1rem 0; }
+.receipt-table td:not(.receipt-label-cell) { font-size: 0.9rem; color: var(--ink); font-weight: 600; padding: 0.1rem 0; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 350); });
+</script>
+{% endblock %}

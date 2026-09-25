@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div class="surface-card" style="max-width:700px">
+    <div class="surface-head"><span><i data-lucide="user" width="16" height="16"></i> {{ page_title }}</span></div>
+    <div class="surface-body">
+        <form method="POST" enctype="multipart/form-data">
+            {% if not item %}
+            <div class="form-group">
+                <label>Eleve *</label>
+                <select name="student_id" class="form-control" required>
+                    <option value="">Choisir...</option>
+                    {% for s in students %}
+                    <option value="{{ s.id }}">{{ s.full_name }} ({{ s.class_name }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="form-group">
+                <label>Date *</label>
+                <input type="date" name="suivi_date" class="form-control" value="{{ item.suivi_date if item else today }}" required>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Forces</label>
+                    <textarea name="forces" class="form-control" rows="3" placeholder="Points forts observes...">{{ item.forces if item and item.forces else '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Difficultes</label>
+                    <textarea name="difficultes" class="form-control" rows="3" placeholder="Difficultes rencontrees...">{{ item.difficultes if item and item.difficultes else '' }}</textarea>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Evolution</label>
+                <textarea name="evolution" class="form-control" rows="2" placeholder="Progres depuis la derniere observation...">{{ item.evolution if item and item.evolution else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Observations</label>
+                <textarea name="observations" class="form-control" rows="2" placeholder="Observations generales...">{{ item.observations if item and item.observations else '' }}</textarea>
+            </div>
+            {% if item and item.photos %}
+            <div class="form-group">
+                <label>Photos actuelles</label>
+                <input type="hidden" name="keep_photos" value="{{ item.photos }}">
+                <div class="pedagogie-gallery">
+                    {% for p in item.photos.split('\n') %}
+                    <img src="{{ p }}" alt="" style="width:100%;height:90px;object-fit:cover;border-radius:8px">
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            <div class="form-group">
+                <label>Ajouter des photos</label>
+                <input type="file" name="photos" multiple class="form-control" accept="image/*">
+            </div>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('pedagogie.suivi') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

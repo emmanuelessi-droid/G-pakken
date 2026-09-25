@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Élèves et échéanciers — {{ annee }}{% endblock %}
+{% block content %}
+{% include "payments/subnav.html" %}
+
+<div class="page-header-wrapper">
+  <div>
+    <h1 class="page-title"><i data-lucide="users" width="22" height="22"></i> Élèves & échéanciers</h1>
+    <p class="text-muted" style="margin-top:2px">Suivi de la facturation par élève — {{ annee }}</p>
+  </div>
+  <div class="btn-group">
+    <a href="{{ url_for('payments.billing_payments') }}" class="btn btn-ghost"><i data-lucide="list-checks" width="16" height="16"></i> Tous les paiements</a>
+    <a href="{{ url_for('payments.billing_dashboard') }}" class="btn btn-ghost"><i data-lucide="layout-dashboard" width="16" height="16"></i> Tableau de bord</a>
+  </div>
+</div>
+
+<div class="stats-grid bars">
+  <div class="stat-pro-card">
+    <div class="stat-pro-icon" style="--sc: var(--primary)"><i data-lucide="users"></i></div>
+    <div class="stat-pro-info">
+      <div class="stat-pro-value">{{ students|length }}</div>
+      <div class="stat-pro-label">Élèves facturés</div>
+    </div>
+  </div>
+  <div class="stat-pro-card">
+    <div class="stat-pro-icon" style="--sc: var(--orange)"><i data-lucide="circle-dollar-sign"></i></div>
+    <div class="stat-pro-info">
+      <div class="stat-pro-value">{{ "{:,.0f}".format(tot_due) if tot_due else 0 }} F</div>
+      <div class="stat-pro-label">Total dû</div>
+    </div>
+  </div>
+  <div class="stat-pro-card">
+    <div class="stat-pro-icon" style="--sc: var(--green)"><i data-lucide="landmark"></i></div>
+    <div class="stat-pro-info">
+      <div class="stat-pro-value">{{ "{:,.0f}".format(tot_paid) if tot_paid else 0 }} F</div>
+      <div class="stat-pro-label">Total payé</div>
+    </div>
+  </div>
+  <div class="stat-pro-card">
+    <div class="stat-pro-icon" style="--sc: var(--red)"><i data-lucide="hourglass"></i></div>
+    <div class="stat-pro-info">
+      <div class="stat-pro-value">{{ "{:,.0f}".format(tot_due - tot_paid) if tot_due else 0 }} F</div>
+      <div class="stat-pro-label">Reste dû</div>
+    </div>
+  </div>
+</div>
+
+<div class="surface-card">
+  <div class="surface-header">
+    <h3 style="margin:0"><i data-lucide="filter"></i> Filtres</h3>
+  </div>
+  <div class="surface-body">
+    <form method="GET" class="filter-form">
+      <div class="filter-form-item">
+        <label class="form-label">Classe</label>
+        <select name="classe" class="form-select" onchange="this.form.submit()">
+          <option value="">Toutes les classes</option>
+          {% for c in classes %}
+          <option value="{{ c }}" {% if c == classe %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-form-item">
+        <label class="form-label">Statut</label>
+        <select name="statut" class="form-select" onchange="this.form.submit()">
+          <option value="">Tous les statuts</option>
+          {% for k, v in status_labels.items() %}
+          <option value="{{ k }}" {% if k == statut %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-form-item">
+        <a href="{{ url_for('payments.billing_children', annee=annee) }}" class="btn btn-ghost btn-sm" style="margin-top:22px"><i data-lucide="rotate-ccw" width="14" height="14"></i> Réinitialiser</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="surface-card" style="margin-top:16px">
+  <div class="surface-body" style="padding:0">
+    <div class="table-toolbar">
+      <div class="table-toolbar-left">
+        <div class="search-bar search-bar-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" data-search-target="#el-datatable" placeholder="Rechercher (élève, classe, parent)…" autocomplete="off">
+        </div>
+      </div>
+      <div class="table-toolbar-right">
+        {% set table_selector = '#el-datatable' %}{% set export_name = 'eleves_echeanciers' %}{% include 'components/export_buttons.html' %}
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table table-hover table-striped datatable" id="el-datatable">
+        <thead>
+          <tr>
+            <th>Élève</th>
+            <th>Classe</th>
+            <th>Statut</th>
+            <th>Total dû</th>
+            <th>Payé</th>
+            <th>Prochaine échéance</th>
+            <th class="no-export">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for st in students %}
+          {% set f = st['followup'] %}
+          {% set total = f['total'] if f else 0 %}
+          {% set paid = f['paid_total'] if f else 0 %}
+          {% set reste = f['reste'] if f else 0 %}
+          {% set pct = (paid / total * 100) if total else 0 %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                {% if st['student']['photo_url'] %}
+                <img src="{{ st['student']['photo_url'] }}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0">
+                {% else %}
+                <div class="avatar-sm" style="background:#F0F9FF;color:#0EA5E9;flex-shrink:0">{{ st['student']['full_name'][:1] }}</div>
+                {% endif %}
+                <div>
+                  <strong>{{ st['student']['full_name'] }}</strong>
+                  <div class="text-muted" style="font-size:0.75rem">{{ st['student']['matricule'] }}{% if st['student']['parent_name'] %} · {{ st['student']['parent_name'] }}{% endif %}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge" style="background:#EEF2FF;color:#4F46E5">{{ st['student']['class_name'] or '—' }}</span>
+            </td>
+            <td>
+              {% if st['statut'] in ('Entièrement payé', 'À jour') %}
+              <span class="badge badge-success">{{ st['statut_label'] }}</span>
+              {% elif st['statut'] == 'Échéance en retard' %}
+              <span class="badge badge-error">{{ st['statut_label'] }}</span>
+              {% elif st['statut'] in ('Non payé', 'Partiellement payé', 'Échéance proche') %}
+              <span class="badge badge-warning">{{ st['statut_label'] }}</span>
+              {% else %}
+              <span class="badge badge-info">{{ st['statut_label'] }}</span>
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap">{{ "{:,.0f}".format(total) }} F</td>
+            <td style="min-width:150px">
+              <div class="text-success" style="font-size:0.8rem;font-weight:600">{{ "{:,.0f}".format(paid) }} F</div>
+              <div class="progress progress-sm" style="width:110px">
+                <div class="progress-bar" style="width:{{ pct }}%;background:{{ '#16A34A' if pct >= 100 else ('#F59E0B' if pct > 0 else '#E2E8F0') }}"></div>
+              </div>
+              <div class="text-muted" style="font-size:0.68rem;margin-top:2px">{{ "{:.0f}".format(pct) }}% payé</div>
+            </td>
+            <td>
+              {% if f and f['next_installment'] %}
+              <div style="font-size:0.8rem"><strong>{{ f['next_installment']['numero'] }}</strong> — {{ f['next_installment']['libelle'] }}</div>
+              <div class="text-muted" style="font-size:0.72rem">due le {{ f['next_installment']['due_date'] }}</div>
+              <div style="font-size:0.72rem;font-weight:600">{{ "{:,.0f}".format(f['next_installment']['amount']) }} F
+                {% if f['days_to_next'] is not none and f['days_to_next'] < 0 %}
+                <span class="badge badge-error">en retard</span>
+                {% elif f['days_to_next'] is not none and f['days_to_next'] <= 3 %}
+                <span class="badge badge-warning">proche</span>
+                {% endif %}
+              </div>
+              {% else %}
+              <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="no-export">
+              <div class="btn-group">
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('payments.billing_schedule', student_id=st['student']['id']) }}" title="Échéancier"><i data-lucide="calendar-range" width="15" height="15"></i></a>
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('payments.billing_payment_new', student_id=st['student']['id']) }}" title="Nouveau paiement"><i data-lucide="plus" width="15" height="15"></i></a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if not students %}
+      <p class="empty-state">Aucun élève inscrit pour cette année scolaire. Ajoutez des tarifs puis générez les échéanciers.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

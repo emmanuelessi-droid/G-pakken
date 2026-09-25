@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Stock disponible{% endblock %}
+{% block page_title %}Stock disponible{% endblock %}
+{% block content %}
+{% include 'staff_space_besoins/subnav.html' %}
+
+<div class="hero-dashboard">
+    <div>
+        <h1><i data-lucide="warehouse" width="26" height="26"></i> Stock disponible</h1>
+        <p>Consultez les articles disponibles avant de formuler votre fiche de besoin. Cette vue est en lecture seule (la gestion du stock reste dans le module Stock).</p>
+    </div>
+    <a href="{{ url_for('staff_space.besoins_new') }}" class="btn btn-primary">
+        <i data-lucide="plus" width="15" height="15"></i> Nouvelle fiche
+    </a>
+</div>
+
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#eef2ff;color:#6366f1;"><i data-lucide="boxes" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ products|length }}</strong><span>Articles affiches</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="coins" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ '{:,.0f}'.format(total_valeur) }}</strong><span>Valeur du stock (FCFA)</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fef3c7;color:#b45309;"><i data-lucide="alert-triangle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ n_rupture }}</strong><span>En rupture</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="trending-down" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ n_sous_seuil }}</strong><span>Sous seuil</span></div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body">
+        <form method="GET" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end">
+            <div class="form-group" style="margin:0;min-width:220px;flex:1">
+                <label>Recherche</label>
+                <input type="text" name="q" class="form-control" value="{{ q }}" placeholder="Nom d'article...">
+            </div>
+            <div class="form-group" style="margin:0;min-width:150px">
+                <label>Disponibilite</label>
+                <select name="niveau" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    <option value="rupture" {% if nf == 'rupture' %}selected{% endif %}>En rupture</option>
+                    <option value="faible" {% if nf == 'faible' %}selected{% endif %}>Sous le seuil</option>
+                    <option value="ok" {% if nf == 'ok' %}selected{% endif %}>Stock satisfaisant</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary"><i data-lucide="search" width="14" height="14"></i> Filtrer</button>
+            {% if q or nf %}<a href="{{ url_for('staff_space.besoins_stock') }}" class="btn">Reinitialiser</a>{% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="boxes" width="16" height="16"></i> Articles en stock</span></div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Article</th><th>Categorie</th><th>Stock dispo</th><th>Unite</th><th>Prix</th><th>Etat</th></tr></thead>
+                <tbody>
+                    {% for p in products %}
+                    {% set q = p.quantity|float %}
+                    <tr>
+                        <td><strong>{{ p.name }}</strong>{% if p.description %}<div style="font-size:0.75rem;color:#64748b">{{ p.description }}</div>{% endif %}</td>
+                        <td>{{ p.category or '-' }}</td>
+                        <td><strong>{{ q|int if q == q|int else q }}</strong></td>
+                        <td>{{ p.unit }}</td>
+                        <td>{{ '{:,.0f}'.format(p.price|float) }} FCFA</td>
+                        <td>
+                            {% if q <= 0 %}<span class="badge badge-danger">Rupture</span>
+                            {% elif q <= p.alert_threshold|float %}<span class="badge badge-warning">Sous seuil</span>
+                            {% else %}<span class="badge badge-success">Disponible</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="6" class="text-center text-muted">Aucun article trouve.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

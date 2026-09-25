@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle entree de stock{% endblock %}
+{% block page_title %}Nouvelle entree de stock{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+<div class="surface-card" style="max-width:640px">
+    <div class="surface-head">
+        <span><i data-lucide="download" width="16" height="16"></i> Entree de stock</span>
+        <a class="btn btn-sm" href="{{ url_for('stock.entries') }}">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Produit *</label>
+                <select name="product_id" required>
+                    {% for p in products %}
+                    <option value="{{ p.id }}">{{ p.name }} (stock: {{ p.quantity|round(1) }} {{ p.unit }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Quantite *</label>
+                    <input type="number" name="quantity" required min="0.01" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Prix unitaire (FCFA)</label>
+                    <input type="number" name="unit_price" value="0" min="0" step="1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Fournisseur (nom)</label>
+                    <input type="text" name="supplier" list="supplier-list" placeholder="Nom du fournisseur">
+                    <datalist id="supplier-list">
+                        {% for s in suppliers %}<option value="{{ s.name }}">{% endfor %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label>Reference / N° facture</label>
+                    <input type="text" name="reference" placeholder="Ex: FACT-2026-042">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Facture (PDF ou image)</label>
+                <input type="file" name="invoice_file" accept=".pdf,image/*">
+                <small style="color:var(--muted)">La facture sera conservee avec le mouvement.</small>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2" placeholder="Notes optionnelles"></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer l'entree</button>
+                <a class="btn" href="{{ url_for('stock.entries') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

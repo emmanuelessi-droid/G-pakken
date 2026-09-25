@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Demandes de paiement{% endblock %}
 {% block page_title %}Demandes de paiement{% endblock %}
 {% block content %}
@@ -12,7 +12,7 @@
     <div class="surface-body">
         {% if requetes %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="requetes-table">
+            <table class="table datatable sortable-table" id="requetes-table">
                 <thead>
                     <tr>
                         <th class="sortable">Parent <span class="sort-icon">&#8597;</span></th>
@@ -83,3 +83,4 @@
     </div>
 </div>
 {% endblock %}
+

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Permanences{% endblock %}
+{% block page_title %}Permanences{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="calendar-range" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Permanences au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="hourglass" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.a_venir }}</strong><span>A venir / planifiees</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle-2" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.effectuees }}</strong><span>Effectuees</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fef2f2;color:#dc2626;"><i data-lucide="x-circle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.annulees }}</strong><span>Annulees</span></div>
+    </div>
+</div>
+
+{% if stats.gardes_nuit or stats.primes_total %}
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body" style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center">
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="moon-star" width="14" height="14"></i> Gardes de nuit effectuees : <strong>{{ stats.gardes_nuit }}</strong></span>
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="wallet" width="14" height="14"></i> Primes de permanence versees : <strong>{{ stats.primes_total|int }} FCFA</strong></span>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-left:auto">
+            {% for t in stats.by_type %}
+            <span style="font-size:0.8rem"><span class="badge badge-secondary">{{ t.type }}</span> {{ t.n }}</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Filters + actions -->
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body">
+        <form method="GET" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:0.75rem">
+            <div class="form-group" style="margin:0;min-width:170px;flex:1">
+                <label>Employe</label>
+                <select name="staff_id" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous les employes</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}" {% if staff_filter|string == s.id|string %}selected{% endif %}>{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:140px">
+                <label>Type</label>
+                <select name="type" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    {% for k, v in type_labels.items() %}
+                    <option value="{{ k }}" {% if type_filter == k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:130px">
+                <label>Statut</label>
+                <select name="statut" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    {% for k, v in statut_labels.items() %}
+                    <option value="{{ k }}" {% if statut_filter == k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:140px">
+                <label>Mois</label>
+                <input type="month" name="mois" class="form-control" value="{{ mois_filter }}" onchange="this.form.submit()">
+            </div>
+            {% if staff_filter or type_filter or statut_filter or mois_filter %}
+            <a href="{{ url_for('sirh.permanences') }}" class="btn">Reinitialiser</a>
+            {% endif %}
+            <div style="flex:1"></div>
+            <a href="{{ url_for('sirh.add_permanence') }}" class="btn btn-primary">
+                <i data-lucide="plus" width="15" height="15"></i> Nouvelle permanence
+            </a>
+        </form>
+        {% set table_selector = '#permanencesTable' %}
+        {% set export_name = 'Permanences' %}
+        {% include 'components/export_buttons.html' %}
+    </div>
+</div>
+
+<!-- Table -->
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="refresh-cw" width="16" height="16"></i> Liste des permanences</span></div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" id="permanencesTable">
+                <thead>
+                    <tr><th>Employe</th><th>Jour</th><th>Date</th><th>Heures</th><th>Lieu</th><th>Type</th><th>Statut</th><th>Prime</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for p in items %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                {% if p.photo_url %}
+                                <img src="{{ p.photo_url }}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover">
+                                {% else %}
+                                <div style="width:28px;height:28px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:600">{{ p.full_name[:2]|upper }}</div>
+                                {% endif %}
+                                <div>
+                                    <strong style="font-size:0.85rem">{{ p.full_name }}</strong>
+                                    <div style="font-size:0.7rem;color:#94a3b8">{{ p.position or 'Employe' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ p.jour_label or '-' }}</td>
+                        <td style="white-space:nowrap">{{ p.date_permanence or 'Recurrente' }}</td>
+                        <td style="white-space:nowrap">{{ p.heure_debut }} - {{ p.heure_fin }}</td>
+                        <td>{{ p.lieu or '-' }}</td>
+                        <td>
+                            <span class="badge {{ 'badge-primary' if p.type_permanence == 'garde_nuit' else ('badge-warning' if p.type_permanence in ('weekend','ferie') else 'badge-secondary') }}">{{ p.type_label }}</span>
+                        </td>
+                        <td>
+                            <span class="badge {{ 'badge-info' if p.statut == 'planifiee' else ('badge-success' if p.statut == 'effectuee' else 'badge-danger') }}">{{ p.statut_label }}</span>
+                        </td>
+                        <td>{{ p.prime|int if p.prime else 0 }} FCFA</td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+                                {% if p.statut == 'planifiee' %}
+                                <form method="POST" action="{{ url_for('sirh.update_permanence_statut', id=p.id) }}" style="display:inline">
+                                    <input type="hidden" name="statut" value="effectuee">
+                                    <button type="submit" class="btn btn-xs" title="Marquer effectuee"><i data-lucide="check" width="12" height="12"></i></button>
+                                </form>
+                                <form method="POST" action="{{ url_for('sirh.update_permanence_statut', id=p.id) }}" style="display:inline">
+                                    <input type="hidden" name="statut" value="annulee">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Annuler"><i data-lucide="x" width="12" height="12"></i></button>
+                                </form>
+                                {% elif p.statut == 'effectuee' %}
+                                <form method="POST" action="{{ url_for('sirh.update_permanence_statut', id=p.id) }}" style="display:inline">
+                                    <input type="hidden" name="statut" value="annulee">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Annuler"><i data-lucide="x" width="12" height="12"></i></button>
+                                </form>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('sirh.update_permanence_statut', id=p.id) }}" style="display:inline">
+                                    <input type="hidden" name="statut" value="planifiee">
+                                    <button type="submit" class="btn btn-xs" title="Replanifier"><i data-lucide="rotate-ccw" width="12" height="12"></i></button>
+                                </form>
+                                {% endif %}
+                                <a href="{{ url_for('sirh.edit_permanence', id=p.id) }}" class="btn btn-xs" title="Modifier"><i data-lucide="pencil" width="12" height="12"></i></a>
+                                <form method="POST" action="{{ url_for('sirh.delete_permanence', id=p.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette permanence ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer"><i data-lucide="trash-2" width="12" height="12"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="9" class="text-center text-muted">Aucune permanence</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#permanencesTable').DataTable({language:datatable_lang,pageLength:25,order:[[2,'desc']]});});</script>
+{% endblock %}

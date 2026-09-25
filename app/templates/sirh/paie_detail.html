@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Bulletin - {{ b.full_name }}{% endblock %}
+{% block page_title %}Bulletin de paie - {{ b.month }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:820px">
+    <div class="surface-head">
+        <span><i data-lucide="receipt" width="16" height="16"></i> Fiche de paie</span>
+        <div style="display:flex;gap:0.35rem">
+            {% if b.status != 'paid' %}
+            <form method="POST" action="{{ url_for('sirh.paie_validate', id=b.id) }}" style="display:inline" onsubmit="return confirm('Marquer ce bulletin comme paye ?')">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-sm btn-success"><i data-lucide="check" width="14" height="14"></i> Marquer paye</button>
+            </form>
+            {% endif %}
+            <form method="POST" action="{{ url_for('sirh.paie_delete', id=b.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce bulletin ?')">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-sm btn-danger"><i data-lucide="trash-2" width="14" height="14"></i> Supprimer</button>
+            </form>
+            <a href="{{ url_for('sirh.paie', month=b.month) }}" class="btn btn-sm">Retour</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1.25rem">
+            <div style="width:48px;height:48px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem">{{ b.full_name[:2]|upper }}</div>
+            <div>
+                <h3 style="margin:0">{{ b.full_name }}</h3>
+                <div style="font-size:0.85rem;color:var(--text-secondary,#64748b)">{{ b.position or 'Poste non renseigne' }}</div>
+            </div>
+            <div style="margin-left:auto;text-align:right">
+                <span class="badge {{ paie_status_colors.get(b.status, 'badge-secondary') }}" style="font-size:0.8rem">{{ paie_status_labels.get(b.status, b.status) }}</span>
+                <div style="font-size:0.8rem;color:var(--text-secondary,#64748b);margin-top:0.3rem">Paye le : {{ b.paid_date or 'Non paye' }}</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="form-group"><label>Periode</label><input type="text" class="form-control" value="{{ month_label or b.month }}" disabled></div>
+            <div class="form-group"><label>Salaire brut mensuel</label><input type="text" class="form-control" value="{{ b.monthly_salary|int }} FCFA" disabled></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.5rem;margin:0.75rem 0 1rem">
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:var(--text-secondary,#64748b)">Matricule</div>
+                <strong style="font-size:0.85rem">{{ b.matricule or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:var(--text-secondary,#64748b)">Niveau</div>
+                <strong style="font-size:0.85rem">{{ b.niveau or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:var(--text-secondary,#64748b)">Categorie</div>
+                <strong style="font-size:0.85rem">{{ b.categorie or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:var(--text-secondary,#64748b)">N° CNPS</div>
+                <strong style="font-size:0.85rem">{{ b.social_security or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:var(--text-secondary,#64748b)">Mode</div>
+                <strong style="font-size:0.85rem">{{ b.mode_paiement or '-' }}</strong>
+            </div>
+        </div>
+
+        {% if sections and sections.remuneration %}
+        <div style="margin:0.75rem 0 1rem">
+            <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.4rem">Remuneration</div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>N°</th><th>Designation</th><th>Base</th><th>Taux</th><th>Gain</th></tr></thead>
+                    <tbody>
+                        {% for it in sections.remuneration %}
+                        <tr><td>{{ it.numero or '·' }}</td><td>{{ it.designation }}</td><td>{{ it.base|int }} F</td><td>{{ it.taux|int }} %</td><td>{{ it.gain|int }} F</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <div style="margin:0.75rem 0 1rem;display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem">
+            <div class="stat-mini" style="background:#e8f5e9;border-radius:10px;padding:0.75rem">
+                <div style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Salaire de base</div>
+                <strong>{{ b.base_salary|int }} F</strong>
+            </div>
+            <div class="stat-mini" style="background:#e3f2fd;border-radius:10px;padding:0.75rem">
+                <div style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Primes / bonus</div>
+                <strong>+ {{ b.bonuses|int }} F</strong>
+            </div>
+            <div class="stat-mini" style="background:#fce4ec;border-radius:10px;padding:0.75rem">
+                <div style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Retenues</div>
+                <strong>- {{ b.deductions|int }} F</strong>
+            </div>
+        </div>
+
+        {% if sections and sections.cotisations %}
+        <div style="margin:0.75rem 0 1rem">
+            <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.4rem">Cotisations & retenues</div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Code</th><th>Designation</th><th>Base</th><th>Tx sal.</th><th>Retenue</th><th>Tx pat.</th><th>Part patronale</th></tr></thead>
+                    <tbody>
+                        {% for it in sections.cotisations %}
+                        <tr><td>{{ it.code or '·' }}</td><td>{{ it.designation }}</td><td>{{ it.base|int }} F</td><td>{{ it.taux|int }} %</td><td>{{ it.retenue|int }} F</td><td>{{ it.taux_pat|default(it.taux)|int }} %</td><td>{{ it.charge_patronale|int }} F</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if sections and sections.non_imposable %}
+        <div style="margin:0.75rem 0 1rem">
+            <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.4rem">Elements non imposables</div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Designation</th><th>Montant</th></tr></thead>
+                    <tbody>
+                        {% for it in sections.non_imposable %}
+                        <tr><td>{{ it.designation }}</td><td>{{ it.gain|int }} F</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if synth %}
+        <div style="background:#f1f5f9;border-radius:12px;padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
+            <div>
+                <div style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Net a payer</div>
+                <strong style="font-size:1.35rem;color:#16a34a">{{ synth.net_a_payer|int }} FCFA</strong>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-secondary,#64748b)">
+                Brut : <strong>{{ synth.brut|int }} F</strong> &nbsp;·&nbsp;
+                Non imposable : <strong>{{ synth.ni_extra|int }} F</strong> &nbsp;·&nbsp;
+                Cot. salariales : <strong>{{ synth.cot_sal|int }} F</strong> &nbsp;·&nbsp;
+                Impot : <strong>{{ synth.impot|int }} F</strong>
+            </div>
+        </div>
+        {% else %}
+        <div style="background:#f1f5f9;border-radius:12px;padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
+            <div>
+                <div style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Net a payer</div>
+                <strong style="font-size:1.35rem;color:#16a34a">{{ b.net_salary|int }} FCFA</strong>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-secondary,#64748b)">
+                Brut : <strong>{{ (b.base_salary + b.bonuses)|int }} F</strong> &nbsp;·&nbsp; Retenues : <strong>{{ b.deductions|int }} F</strong>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if b.notes %}
+        <div class="form-group" style="margin-top:1rem">
+            <label>Notes</label>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;font-size:0.85rem">{{ b.notes }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

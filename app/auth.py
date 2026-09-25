@@ -1,10 +1,44 @@
 import functools
 import logging
-from flask import session, redirect, url_for, g, request
+from flask import session, redirect, url_for, g, request, flash, abort
 from app.db import get_db
 
 logger = logging.getLogger(__name__)
-SESSION_TTL = 60 * 60 * 10
+
+def has_permission(code):
+    """Check if the current user has a given permission code.
+    Caches permissions in g.user_perms for the request lifetime.
+    superadmin bypasses all checks.
+    """
+    user = session.get('user')
+    if not user:
+        return False
+    if user.get('role') == 'superadmin':
+        return True
+    if 'user_perms' not in g:
+        conn = get_db()
+        role_id = user.get('role_id')
+        if not role_id:
+            g.user_perms = set()
+        else:
+            rows = conn.execute("""
+                SELECT p.code FROM permissions p
+                JOIN role_permissions rp ON rp.permission_id = p.id
+                WHERE rp.role_id = ?
+            """, (role_id,)).fetchall()
+            g.user_perms = {r['code'] for r in rows}
+    return code in g.user_perms
+
+def permission_required(code):
+    """Decorator that checks a specific permission."""
+    def decorator(view):
+        @functools.wraps(view)
+        def wrapped_view(**kwargs):
+            if not has_permission(code):
+                abort(403)
+            return view(**kwargs)
+        return wrapped_view
+    return decorator
 
 def login_required(view):
     @functools.wraps(view)
@@ -12,7 +46,7 @@ def login_required(view):
         user = session.get('user')
         if user is None:
             return redirect(url_for('auth.login'))
-        if user['role'] == 'parent' and (not request.endpoint or not (request.endpoint.startswith('parents_space.') or request.endpoint.startswith('online_payments.'))):
+        if user['role'] == 'parent' and (not request.endpoint or not (request.endpoint.startswith('parents_space.') or request.endpoint.startswith('online_payments.') or request.endpoint.startswith('admissions.'))):
             return redirect(url_for('parents_space.index'))
         if user['role'] == 'staff' and (not request.endpoint or not request.endpoint.startswith('staff_space.')):
             return redirect(url_for('staff_space.index'))

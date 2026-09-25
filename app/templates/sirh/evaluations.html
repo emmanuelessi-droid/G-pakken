@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Evaluations{% endblock %}
+{% block page_title %}Evaluations du Personnel{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="star" width="16" height="16"></i> Evaluations</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table" id="evalTable">
+            <thead><tr><th>Employe</th><th>Poste</th><th>Note</th><th>Commentaire</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for e in items %}
+                <tr>
+                    <td><strong>{{ e.full_name }}</strong></td>
+                    <td>{{ e.position or '-' }}</td>
+                    <td><strong>{{ e.total_score }}/20</strong></td>
+                    <td>{{ e.commentaire or '-' }}</td>
+                    <td>{{ e.created_at[:10] }}</td>
+                </tr>
+                {% else %}<tr><td colspan="5" class="text-center text-muted">Aucune evaluation</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#evalTable').DataTable({language:datatable_lang,pageLength:25,order:[[4,'desc']]});});</script>
+{% endblock %}

@@ -1,6 +1,6 @@
 from datetime import datetime, date, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from helpers import notify_deletion
 
@@ -14,6 +14,7 @@ def today():
 
 @biometric_bp.route('/biometrie')
 @login_required
+@permission_required('biometric.view')
 def index():
     user = session['user']
     school_id = user['school_id']
@@ -94,6 +95,7 @@ def index():
 
 @biometric_bp.route('/biometrie/terminal')
 @login_required
+@permission_required('biometric.view')
 def terminal():
     user = session['user']
     school_id = user['school_id']
@@ -111,6 +113,7 @@ def terminal():
 
 @biometric_bp.route('/biometrie/terminal/ajouter', methods=['POST'])
 @login_required
+@permission_required('biometric.manage')
 def add_device():
     user = session['user']
     school_id = user['school_id']
@@ -134,6 +137,7 @@ def add_device():
 
 @biometric_bp.route('/biometrie/terminal/<int:device_id>/modifier', methods=['POST'])
 @login_required
+@permission_required('biometric.manage')
 def edit_device(device_id):
     user = session['user']
     school_id = user['school_id']
@@ -154,6 +158,7 @@ def edit_device(device_id):
 
 @biometric_bp.route('/biometrie/terminal/<int:device_id>/supprimer', methods=['POST'])
 @login_required
+@permission_required('biometric.manage')
 def delete_device(device_id):
     user = session['user']
     school_id = user['school_id']
@@ -167,6 +172,7 @@ def delete_device(device_id):
 
 @biometric_bp.route('/biometrie/terminal/<int:device_id>/ping')
 @login_required
+@permission_required('biometric.view')
 def ping_device(device_id):
     user = session['user']
     school_id = user['school_id']
@@ -199,6 +205,7 @@ def ping_device(device_id):
 
 @biometric_bp.route('/biometrie/terminal/<int:device_id>/statut')
 @login_required
+@permission_required('biometric.view')
 def device_status(device_id):
     user = session['user']
     school_id = user['school_id']
@@ -228,6 +235,7 @@ def device_status(device_id):
 
 @biometric_bp.route('/biometrie/historique')
 @login_required
+@permission_required('biometric.view')
 def historique():
     user = session['user']
     school_id = user['school_id']
@@ -283,12 +291,14 @@ def webhook():
     api_key = request.headers.get('X-API-Key', '') or data.get('api_key', '')
     school_id = data.get('school_id', 1)
     conn = get_db()
-    device_id = None
-    if api_key:
-        dev = conn.execute(
-            "SELECT id FROM biometric_devices WHERE api_key=? AND school_id=?", (api_key, school_id)
-        ).fetchone()
-        device_id = dev['id'] if dev else None
+    if not api_key:
+        return jsonify({'error': 'api_key required'}), 401
+    dev = conn.execute(
+        "SELECT id FROM biometric_devices WHERE api_key=? AND school_id=?", (api_key, school_id)
+    ).fetchone()
+    if not dev:
+        return jsonify({'error': 'Invalid api_key'}), 401
+    device_id = dev['id']
     staff_identifier = data.get('staff_id') or data.get('employee_id') or data.get('badge_id')
     if not staff_identifier:
         return jsonify({'error': 'staff_id required'}), 400
@@ -342,6 +352,7 @@ def api_status():
 
 @biometric_bp.route('/biometrie/enrolement')
 @login_required
+@permission_required('biometric.view')
 def enrollment():
     user = session['user']
     school_id = user['school_id']
@@ -362,6 +373,7 @@ def enrollment():
 
 @biometric_bp.route('/biometrie/pointage/manuel', methods=['POST'])
 @login_required
+@permission_required('biometric.manage')
 def manual_pointage():
     user = session['user']
     school_id = user['school_id']
@@ -403,6 +415,7 @@ def manual_pointage():
 
 @biometric_bp.route('/biometrie/rapport')
 @login_required
+@permission_required('biometric.view')
 def rapport():
     user = session['user']
     school_id = user['school_id']

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Profil eleve{% endblock %}
 {% block page_title %}Profil eleve{% endblock %}
 {% block content %}
@@ -25,6 +25,7 @@
                 <h2 style="margin:0;font-size:1.4rem">{{ student.full_name }}</h2>
                 <div style="display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap">
                     <span class="badge badge-active">{{ student.class_name }}</span>
+                    <span class="badge" style="background:{% if student.education_type == 'normal' %}#E0F2FE;color:#0284C7{% else %}#EDE9FE;color:#6D28D9{% endif %}">{% if student.education_type == 'normal' %}Enseignement général{% else %}Enseignement spécialisé{% endif %}</span>
                     {% if student.matricule %}<code style="font-size:0.8rem;color:var(--text-secondary)">{{ student.matricule }}</code>{% endif %}
                     {% if student.birth_date %}<span style="font-size:0.85rem;color:var(--text-secondary)">Ne(e) le {{ student.birth_date }}</span>{% endif %}
                 </div>
@@ -82,10 +83,77 @@
         </div>
         {% endif %}
 
+        {% if notes %}
+        <h4 style="margin:20px 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Notes</h4>
+        <div class="table-wrap" style="margin-bottom:20px">
+            <table class="table datatable sortable-table" id="notes-table">
+                <thead><tr><th class="sortable">Matiere <span class="sort-icon">&#8597;</span></th><th>Note</th><th>Appreciation</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for n in notes %}
+                    <tr><td>{{ n.subject }}</td><td><strong>{{ n.note }}{% if n.max_note %} / {{ n.max_note }}{% endif %}</strong></td><td>{{ n.appreciation or '-' }}</td><td>{{ n.created_at[:10] }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">
+            Documents
+            {% if user.role != 'parent' %}
+            <button class="btn btn-sm" style="margin-left:8px" onclick="document.getElementById('upload-doc-form').style.display='block'">+ Ajouter</button>
+            {% endif %}
+        </h4>
+        <div id="upload-doc-form" style="display:none;margin-bottom:16px;padding:16px;background:var(--bg-subtle);border-radius:12px;border:1px dashed var(--border)">
+            <form method="post" action="/students/documents/upload/{{ student.id }}" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:10px">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                    <input type="file" name="file" required style="flex:2;min-width:180px;padding:6px;font-size:0.85rem">
+                    <select name="category" style="flex:1;min-width:120px;padding:6px;font-size:0.85rem">
+                        <option value="bulletin">Bulletin</option>
+                        <option value="certificat">Certificat</option>
+                        <option value="dossier">Dossier</option>
+                        <option value="autre">Autre</option>
+                    </select>
+                </div>
+                <input type="text" name="description" placeholder="Description (optionnelle)" style="padding:6px;font-size:0.85rem">
+                <button type="submit" class="btn btn-sm" style="align-self:flex-start">Uploader</button>
+            </form>
+        </div>
+        {% if documents %}
+        <div class="table-wrap" style="margin-bottom:20px">
+            <table class="table datatable sortable-table" id="docs-table">
+                <thead><tr><th class="sortable">Document <span class="sort-icon">&#8597;</span></th><th>Categorie</th><th>Description</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for d in documents %}
+                    <tr>
+                        <td><a href="{{ url_for('students.download_document', doc_id=d.id) }}" target="_blank" style="display:flex;align-items:center;gap:6px"><i data-lucide="file" width="14" height="14"></i>{{ d.file_name }}</a></td>
+                        <td><span class="badge badge-active">{{ d.category }}</span></td>
+                        <td>{{ d.description or '-' }}</td>
+                        <td>
+                            <div style="display:flex;gap:4px">
+                                <a href="{{ url_for('students.download_document', doc_id=d.id) }}" target="_blank" class="btn btn-sm" style="padding:4px 8px;font-size:0.75rem">Voir</a>
+                                {% if user.role != 'parent' %}
+                                <button class="btn btn-sm" style="padding:4px 8px;font-size:0.75rem" onclick="editDoc({{ d.id }}, '{{ d.category }}', '{{ d.description or '' }}')">Modifier</button>
+                                <form method="post" action="/students/documents/delete/{{ d.id }}" style="display:inline" onsubmit="return confirm('Supprimer ce document ?')">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-danger" style="padding:4px 8px;font-size:0.75rem">Suppr.</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:20px">Aucun document.</p>
+        {% endif %}
+
         <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px">Historique des paiements</h4>
         {% if payments %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="payments-table">
+            <table class="table datatable sortable-table" id="payments-table">
                 <thead>
                     <tr>
                         <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
@@ -111,4 +179,36 @@
         {% endif %}
     </div>
 </div>
+
+<div id="edit-doc-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;align-items:center;justify-content:center">
+    <div style="background:var(--paper);border-radius:14px;padding:24px;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.2)">
+        <h3 style="margin:0 0 16px;font-size:1rem">Modifier le document</h3>
+        <form method="post" id="edit-doc-form" style="display:flex;flex-direction:column;gap:12px">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <select name="category" id="edit-doc-category" style="padding:8px;font-size:0.85rem">
+                <option value="bulletin">Bulletin</option>
+                <option value="certificat">Certificat</option>
+                <option value="dossier">Dossier</option>
+                <option value="autre">Autre</option>
+            </select>
+            <input type="text" name="description" id="edit-doc-description" placeholder="Description" style="padding:8px;font-size:0.85rem">
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('edit-doc-modal').style.display='none'">Annuler</button>
+                <button type="submit" class="btn btn-sm">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+function editDoc(id, category, description) {
+    document.getElementById('edit-doc-category').value = category;
+    document.getElementById('edit-doc-description').value = description;
+    document.getElementById('edit-doc-form').action = '/students/documents/edit/' + id;
+    document.getElementById('edit-doc-modal').style.display = 'flex';
+}
+document.getElementById('edit-doc-modal').addEventListener('click', function(e) {
+    if (e.target === this) this.style.display = 'none';
+});
+</script>
 {% endblock %}
+

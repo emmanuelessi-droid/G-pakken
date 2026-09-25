@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier' if account else 'Nouveau' }} compte bancaire{% endblock %}
+{% block page_title %}{{ 'Modifier' if account else 'Nouveau' }} compte bancaire{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="landmark" width="16" height="16"></i> {{ 'Modifier' if account else 'Nouveau' }} compte bancaire</span>
+        <a class="btn btn-sm" href="/accounting/bank">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" action="/accounting/bank/account/{{ 'edit/' + account.id|string if account else 'add' }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nom du compte *</label>
+                    <input type="text" name="account_name" value="{{ account.account_name if account else '' }}" required placeholder="Ex: Compte principal">
+                </div>
+                <div class="form-group">
+                    <label>Banque *</label>
+                    <input type="text" name="bank_name" value="{{ account.bank_name if account else '' }}" required placeholder="Ex: Société Générale">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Type de compte *</label>
+                    <select name="account_type" required>
+                        <option value="courant" {{ 'selected' if account and account.account_type == 'courant' else '' }}>Courant</option>
+                        <option value="epargne" {{ 'selected' if account and account.account_type == 'epargne' else '' }}>Épargne</option>
+                        <option value="bloque" {{ 'selected' if account and account.account_type == 'bloque' else '' }}>Bloqué</option>
+                        <option value="pret" {{ 'selected' if account and account.account_type == 'pret' else '' }}>Prêt</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Numéro de compte</label>
+                    <input type="text" name="account_number" value="{{ account.account_number if account else '' }}" placeholder="Numéro de compte">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Solde d'ouverture (FCFA)</label>
+                    <input type="number" name="opening_balance" value="{{ account.opening_balance if account else '0' }}" min="0" step="1">
+                </div>
+                <div class="form-group">
+                    <label>IBAN</label>
+                    <input type="text" name="iban" value="{{ account.iban if account else '' }}" placeholder="IBAN">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>SWIFT / BIC</label>
+                    <input type="text" name="swift" value="{{ account.swift if account else '' }}" placeholder="SWIFT">
+                </div>
+                {% if account %}
+                <div class="form-group" style="display:flex;align-items:center;gap:0.5rem;padding-top:1.5rem">
+                    <input type="checkbox" name="is_active" id="is_active" value="1" {{ 'checked' if account.is_active else '' }} style="width:auto">
+                    <label for="is_active" style="margin:0">Compte actif</label>
+                </div>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="3" placeholder="Notes optionnelles...">{{ account.notes if account else '' }}</textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">{{ 'Enregistrer' if account else 'Créer le compte' }}</button>
+                <a class="btn" href="/accounting/bank">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

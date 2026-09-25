@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Brouillons{% endblock %}
+{% block page_title %}Brouillons{% endblock %}
+{% block content %}
+{% include 'messaging/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Brouillons pour les parents</span></div>
+    <div class="surface-body">
+        {% if parent_drafts %}
+        <table class="table datatable" id="drafts-parent-table">
+            <thead><tr><th>Date</th><th>Parent</th><th>Sujet</th><th>Message</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for d in parent_drafts %}
+            <tr>
+                <td>{{ d.created_at[:16] }}</td>
+                <td>{{ d.recipient }}</td>
+                <td>{{ d.subject }}</td>
+                <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ d.body }}</td>
+                <td style="white-space:nowrap">
+                    <form method="POST" action="{{ url_for('messaging.send_draft', draft_id=d.id) }}" style="display:inline">
+                        <input type="hidden" name="kind" value="parent">
+                        <button class="btn btn-xs btn-primary" type="submit">Envoyer</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('messaging.delete_draft', draft_id=d.id) }}" style="display:inline">
+                        <input type="hidden" name="kind" value="parent">
+                        <button class="btn btn-xs btn-danger" type="submit" data-confirm="Supprimer ce brouillon ?">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="file-text" width="32" height="32"></i></div><h3>Aucun brouillon</h3><p>Utilisez le bouton "Sauvegarder en brouillon" dans la boite de reception.</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Brouillons pour le personnel</span></div>
+    <div class="surface-body">
+        {% if staff_drafts %}
+        <table class="table datatable" id="drafts-staff-table">
+            <thead><tr><th>Date</th><th>Employe</th><th>Sujet</th><th>Message</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for d in staff_drafts %}
+            <tr>
+                <td>{{ d.created_at[:16] }}</td>
+                <td>{{ d.recipient }}</td>
+                <td>{{ d.subject }}</td>
+                <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ d.body }}</td>
+                <td style="white-space:nowrap">
+                    <form method="POST" action="{{ url_for('messaging.send_draft', draft_id=d.id) }}" style="display:inline">
+                        <input type="hidden" name="kind" value="staff">
+                        <button class="btn btn-xs btn-primary" type="submit">Envoyer</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('messaging.delete_draft', draft_id=d.id) }}" style="display:inline">
+                        <input type="hidden" name="kind" value="staff">
+                        <button class="btn btn-xs btn-danger" type="submit" data-confirm="Supprimer ce brouillon ?">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="users" width="32" height="32"></i></div><h3>Aucun brouillon</h3></div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

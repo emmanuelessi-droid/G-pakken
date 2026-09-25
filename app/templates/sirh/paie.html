@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Paie{% endblock %}
+{% block page_title %}Paie - Bulletins{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="receipt" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total_ent }}</strong><span>Bulletins ({{ month }})</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="wallet" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ "{:,.0f}".format(stats.masse).replace(',', ' ') }} F</strong><span>Masse nette du mois</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff8e1;color:#f9a825;"><i data-lucide="trending-up" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.brut_total|int }} F</strong><span>Brut total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fce4ec;color:#c62828;"><i data-lucide="arrow-down-circle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.retenues|int }} F</strong><span>Retenues</span></div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body" style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center">
+        <form method="GET" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end">
+            <div class="form-group" style="margin:0;min-width:170px">
+                <label>Mois</label>
+                <select name="month" class="form-control" onchange="this.form.submit()">
+                    {% for m in mois_list %}
+                    <option value="{{ m }}" {% if month == m %}selected{% endif %}>{{ m }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="banknote" width="14" height="14"></i> Cumul net {{ month[:4] }} : <strong>{{ cumul_annee|int }} FCFA</strong></span>
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="check" width="14" height="14"></i> Payes : <strong>{{ stats.paye }}</strong> / En attente : <strong>{{ stats.en_attente }}</strong></span>
+        <div style="flex:1"></div>
+        <a href="{{ url_for('sirh.paie_grille') }}" class="btn">
+            <i data-lucide="settings-2" width="15" height="15"></i> Grille salariale
+        </a>
+        <a href="{{ url_for('sirh.paie_add') }}" class="btn btn-primary">
+            <i data-lucide="plus" width="15" height="15"></i> Nouveau bulletin
+        </a>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="receipt" width="16" height="16"></i> Bulletins du mois {{ month }}</span></div>
+    <div class="surface-body" style="padding:0">
+        {% set table_selector = '#paieTable' %}
+        {% set export_name = 'Paie_' ~ month %}
+        <div style="padding:0.75rem 1rem 0">{% include 'components/export_buttons.html' %}</div>
+        <div class="table-wrap">
+            <table class="table" id="paieTable">
+                <thead>
+                    <tr><th>Employe</th><th>Poste</th><th>Brut</th><th>Retenues</th><th>Net</th><th>Statut</th><th>Paye le</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for bu in bulletins %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                <div style="width:28px;height:28px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:600">{{ bu.full_name[:2]|upper }}</div>
+                                <a href="{{ url_for('sirh.paie_detail', id=bu.id) }}" class="text-link"><strong style="font-size:0.85rem">{{ bu.full_name }}</strong></a>
+                            </div>
+                        </td>
+                        <td style="font-size:0.8rem;color:var(--text-secondary,#64748b)">{{ bu.position or '-' }}</td>
+                        <td>{{ (bu.base_salary + bu.bonuses)|int }} F</td>
+                        <td>{{ bu.deductions|int }} F</td>
+                        <td><strong>{{ bu.net_salary|int }} F</strong></td>
+                        <td><span class="badge {{ paie_status_colors.get(bu.status, 'badge-secondary') }}">{{ paie_status_labels.get(bu.status, bu.status) }}</span></td>
+                        <td style="white-space:nowrap">{{ bu.paid_date or '-' }}</td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+                                <a href="{{ url_for('sirh.paie_detail', id=bu.id) }}" class="btn btn-xs" title="Voir"><i data-lucide="eye" width="12" height="12"></i></a>
+                                {% if bu.status != 'paid' %}
+                                <form method="POST" action="{{ url_for('sirh.paie_validate', id=bu.id) }}" style="display:inline" onsubmit="return confirm('Marquer ce bulletin comme paye ?')">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-xs btn-success" title="Marquer paye"><i data-lucide="check" width="12" height="12"></i></button>
+                                </form>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('sirh.paie_delete', id=bu.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce bulletin ?')">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer"><i data-lucide="trash-2" width="12" height="12"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="8" class="text-center text-muted">Aucun bulletin pour {{ month }}</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#paieTable').DataTable({language:datatable_lang,pageLength:25,order:[[4,'desc']]});});</script>
+{% endblock %}

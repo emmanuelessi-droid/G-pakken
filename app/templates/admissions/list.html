@@ -1,12 +1,32 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Inscriptions{% endblock %}
 {% block page_title %}Inscriptions{% endblock %}
 
 {% block content %}
+<div class="subnav-horizontal">
+    <a class="subnav-item {% if request.path == '/admissions' %}active{% endif %}" href="/admissions">
+        <i data-lucide="user-plus" width="15" height="15"></i>Inscriptions
+    </a>
+    <a class="subnav-item {% if '/admissions/documents' in request.path %}active{% endif %}" href="{{ url_for('admissions.dossiers') }}">
+        <i data-lucide="folder-open" width="15" height="15"></i>Documents d'inscription
+    </a>
+</div>
+
 <div class="surface-card">
     <div class="surface-head">
         <span><i data-lucide="user-plus" width="16" height="16"></i> Demandes d'inscription</span>
-        <a class="btn btn-sm btn-primary" href="/admissions/add">+ Ajouter</a>
+        <div style="display:flex;gap:8px;align-items:center">
+            <select class="form-select form-select-sm" onchange="window.location=this.value" style="width:auto">
+                <option value="">+ Nouveau formulaire...</option>
+                <option value="/admissions/add">Inscription générale</option>
+                <option value="/admissions/add?type=specialise">Inscription spécialisée</option>
+            </select>
+        </div>
+    </div>
+    <div style="padding:0 1.2rem 0.5rem;display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-xs {% if not current_type %}btn-primary{% endif %}" href="/admissions">Toutes</a>
+        <a class="btn btn-xs {% if current_type == 'normal' %}btn-primary{% endif %}" href="/admissions?type=normal">Inscription générale</a>
+        <a class="btn btn-xs {% if current_type == 'specialise' %}btn-primary{% endif %}" href="/admissions?type=specialise">Spécialisé</a>
     </div>
     <div class="surface-body">
         <div class="table-toolbar">
@@ -17,26 +37,24 @@
                 </div>
             </div>
             <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#admissions-table', 'inscriptions.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
+                {% set table_selector = '#admissions-table' %}{% set export_name = 'inscriptions' %}{% include 'components/export_buttons.html' %}
             </div>
         </div>
 
         {% if admissions %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="admissions-table">
+            <table class="table datatable sortable-table" id="admissions-table">
                 <thead>
                     <tr>
-                        <th class="sortable">Eleve <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Élève <span class="sort-icon">&#8597;</span></th>
+                        <th>Type</th>
                         <th class="sortable">Classe <span class="sort-icon">&#8597;</span></th>
                         <th>Sexe</th>
                         <th>Langues</th>
                         <th class="sortable">Date d'admission <span class="sort-icon">&#8597;</span></th>
                         <th>Jours</th>
-                        <th>Pere</th>
-                        <th>Mere / Tuteur</th>
+                        <th>Père</th>
+                        <th>Mère / Tuteur</th>
                         <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
                         <th class="sortable">Statut <span class="sort-icon">&#8597;</span></th>
                         <th style="width:160px">Actions</th>
@@ -57,6 +75,13 @@
                                 <strong>{{ a.student_name }}</strong>
                             </div>
                         </td>
+                        <td>
+                            {% if a.type == 'normal' %}
+                            <span class="badge badge-active">Générale</span>
+                            {% elif a.type == 'specialise' %}
+                            <span class="badge" style="background:#EDE9FE;color:#6D28D9">Spécialisé</span>
+                            {% endif %}
+                        </td>
                         <td><span class="badge badge-active">{{ a.class_name }}</span></td>
                         <td>{% if a.gender == 'M' %}M{% elif a.gender == 'F' %}F{% else %}-{% endif %}</td>
                         <td>{{ a.languages or '-' }}</td>
@@ -65,15 +90,30 @@
                         <td>{{ a.father_name or '-' }}<br><span style="font-size:0.75rem;color:var(--muted)">{{ a.father_mobile or '' }}</span></td>
                         <td>{% if a.mother_married_name %}{{ a.mother_married_name }}{% elif a.guardian_name %}{{ a.guardian_name }}{% else %}-{% endif %}</td>
                         <td>{{ a.created_at[:10] }}</td>
-                        <td><span class="badge badge-{{ a.status }}">{{ a.status }}</span></td>
                         <td>
-                            <div class="action-cell">
-                                <a class="btn btn-xs" href="/admissions/edit/{{ a.id }}">Modifier</a>
+                            {% if a.status == 'pending' %}
+                            <span class="badge" style="background:#FEF3C7;color:#92400E"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#EAB308;margin-right:5px"></span>En attente</span>
+                            {% elif a.status == 'approved' %}
+                            <span class="badge" style="background:#DCFCE7;color:#166534"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22C55E;margin-right:5px"></span>Acceptée</span>
+                            {% elif a.status == 'rejected' %}
+                            <span class="badge" style="background:#FEE2E2;color:#991B1B"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#EF4444;margin-right:5px"></span>Refusée</span>
+                            {% elif a.status == 'draft' %}
+                            <span class="badge" style="background:#DBEAFE;color:#1D4ED8"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3B82F6;margin-right:5px"></span>Brouillon</span>
+                            {% else %}
+                            <span class="badge badge-{{ a.status }}">{{ a.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="width:auto">
+                            <div class="action-cell" style="flex-wrap:nowrap">
+                                <a class="btn btn-xs" href="/admissions/{{ a.id }}" title="Voir"><i data-lucide="eye" width="13" height="13"></i></a>
+                                <a class="btn btn-xs" href="/admissions/{{ a.id }}/documents" title="Documents"><i data-lucide="folder-open" width="13" height="13"></i></a>
+                                <a class="btn btn-xs" href="/admissions/edit/{{ a.id }}" title="Modifier"><i data-lucide="pencil" width="13" height="13"></i></a>
                                 {% if a.status == 'pending' %}
-                                <button class="btn btn-xs btn-success" onclick="App.Modal.confirm({title:'Approuver', message:'Approuver cette demande ?', type:'info', confirmText:'Approuver', onConfirm:function(){App.Safe.postForm('/admissions/approve/{{ a.id }}');}})">Approuver</button>
-                                <button class="btn btn-xs btn-danger" onclick="App.Modal.confirm({title:'Rejeter', message:'Rejeter cette demande ?', type:'danger', confirmText:'Rejeter', onConfirm:function(){App.Safe.postForm('/admissions/reject/{{ a.id }}');}})">Rejeter</button>
+                                <button class="btn btn-xs btn-success" title="Approuver" onclick="App.Modal.confirm({title:'Approuver', message:'Approuver cette demande ?', type:'info', confirmText:'Approuver', onConfirm:function(){App.Safe.postForm('/admissions/approve/{{ a.id }}');}})"><i data-lucide="check" width="13" height="13"></i></button>
+                                <button class="btn btn-xs btn-danger" title="Rejeter" onclick="App.Modal.confirm({title:'Rejeter', message:'Rejeter cette demande ?', type:'danger', confirmText:'Rejeter', onConfirm:function(){App.Safe.postForm('/admissions/reject/{{ a.id }}');}})"><i data-lucide="x" width="13" height="13"></i></button>
                                 {% endif %}
-                                <button class="btn btn-xs btn-ghost-danger" onclick="App.Modal.confirm({title:'Supprimer', message:'Supprimer definitivement cette demande d\'inscription ?', type:'danger', confirmText:'Supprimer', onConfirm:function(){App.Safe.postForm('/admissions/delete/{{ a.id }}');}})">Supprimer</button>
+                                <a class="btn btn-xs" href="/admissions/{{ a.id }}/print" target="_blank" title="Imprimer"><i data-lucide="printer" width="13" height="13"></i></a>
+                                <button class="btn btn-xs btn-ghost-danger" title="Supprimer" onclick="App.Modal.confirm({title:'Supprimer', message:'Supprimer définitivement cette demande d\'inscription ?', type:'danger', confirmText:'Supprimer', onConfirm:function(){App.Safe.postForm('/admissions/delete/{{ a.id }}');}})"><i data-lucide="trash-2" width="13" height="13"></i></button>
                             </div>
                         </td>
                     </tr>
@@ -93,7 +133,10 @@
             </div>
             <h3>Aucune demande d'inscription</h3>
             <p>Commencez par ajouter une nouvelle demande.</p>
-            <a class="btn btn-primary" href="/admissions/add">+ Nouvelle demande</a>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+                <a class="btn btn-primary" href="/admissions/add">+ Inscription générale</a>
+                <a class="btn" href="/admissions/add?type=specialise">+ Inscription spécialisée</a>
+            </div>
         </div>
         {% endif %}
     </div>
@@ -111,3 +154,4 @@ App.Pagination.init({
 </script>
 {% endif %}
 {% endblock %}
+

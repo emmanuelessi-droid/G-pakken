@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}{{ family.label }}{% endblock %}
+{% block page_title %}{{ family.label }}{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div style="display:flex;align-items:center;gap:0.9rem;margin-bottom:1.25rem;flex-wrap:wrap">
+    <a class="btn btn-sm" href="/accounting/revenues">&larr; Revenus</a>
+    <div class="stat-icon" style="background:{% if family.key == 'ecole' %}#e8f5e9;color:#2e7d32{% else %}#fff3e0;color:#e65100{% endif %}">
+        <i data-lucide="{{ family.icon }}" width="22" height="22"></i>
+    </div>
+    <strong style="font-size:1.2rem">{{ family.label }}</strong>
+</div>
+
+<div class="stats-grid-3" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:{% if family.key == 'ecole' %}#e8f5e9;color:#2e7d32{% else %}#fff3e0;color:#e65100{% endif %};">
+            <i data-lucide="{{ family.icon }}" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(fam_total) }} FCFA</strong>
+            <span>Total {{ family.label }}</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;">
+            <i data-lucide="calendar" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(month_total) }} FCFA</strong>
+            <span>Revenus du mois</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;">
+            <i data-lucide="list" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ entries|length }}</strong>
+            <span>Opérations</span>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="pie-chart" width="16" height="16"></i> Catégories de {{ family.short }}</span>
+    </div>
+    <div class="surface-body">
+        <div class="grid-2">
+            {% for c in fam_cats %}
+            <a href="?category={{ c.name }}" style="text-decoration:none" class="activity-card {% if category == c.name %}nav-card-keep{% endif %}">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-weight:600">{{ c.name }}</span>
+                    <strong>{{ "{:,.0f}".format(c.total) }} FCFA</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <small style="color:var(--muted)">{{ c.total|int }} FCFA enregistres</small>
+                    <i data-lucide="eye" width="16" height="16" style="color:var(--muted)"></i>
+                </div>
+            </a>
+            {% else %}
+            <div class="empty-state" style="grid-column:1/-1">
+                <div class="empty-state-icon"><i data-lucide="inbox" width="32" height="32"></i></div>
+                <h3>Aucune catégorie</h3>
+                <p>Les revenus de cette famille apparaîtront ici.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="trending-up" width="16" height="16"></i> Revenus {{ family.short }}</span>
+        <a class="btn btn-sm btn-primary" href="/accounting/revenues/add?family={{ family.key }}">+ Ajouter un revenu</a>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap;align-items:center">
+            <a class="btn btn-sm {% if period == 'all' %}btn-primary{% endif %}" href="?period=all{% if year %}&year={{ year }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Tout</a>
+            <a class="btn btn-sm {% if period == 'month' %}btn-primary{% endif %}" href="?period=month{% if year %}&year={{ year }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Ce mois</a>
+            <a class="btn btn-sm {% if period == 'year' %}btn-primary{% endif %}" href="?period=year{% if year %}&year={{ year }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Cette année</a>
+            <select style="width:auto" aria-label="Filtrer par année" onchange="window.location='?period={{ period }}&year='+this.value{% if category %}+'&category={{ category }}'{% endif %}">
+                <option value="" {% if not year %}selected{% endif %}>Toutes les années</option>
+                {% for y in years %}
+                <option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+            {% if category %}
+            <a class="btn btn-sm" href="?period={{ period }}{% if year %}&year={{ year }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Effacer le filtre catégorie</a>
+            {% endif %}
+            <form method="get" style="display:inline-flex;gap:6px;align-items:center;margin:0">
+                <input type="hidden" name="period" value="{{ period }}">
+                <input type="hidden" name="year" value="{{ year }}">
+                {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+                <label style="margin:0;font-size:0.8rem;color:#6b7280">Du</label>
+                <input type="date" name="date_from" value="{{ date_from }}" onchange="this.form.submit()" style="width:auto;font-size:0.8rem">
+                <label style="margin:0;font-size:0.8rem;color:#6b7280">Au</label>
+                <input type="date" name="date_to" value="{{ date_to }}" onchange="this.form.submit()" style="width:auto;font-size:0.8rem">
+                {% if date_from or date_to %}
+                <a class="btn btn-sm" href="?period={{ period }}">Effacer</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#family-revenues-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#family-revenues-table' %}{% set export_name = 'revenus-' + family.key %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if entries %}
+        <div class="table-wrap">
+            <table class="table datatable sortable-table" id="family-revenues-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Catégorie <span class="sort-icon">&#8597;</span></th>
+                        <th>Description</th>
+                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th>Service</th>
+                        <th style="width:100px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in entries %}
+                    <tr>
+                        <td>{{ e.entry_date[:10] if e.entry_date else '' }}</td>
+                        <td><a href="?category={{ e.category_label }}" style="text-decoration:none"><span class="badge badge-active">{{ e.category_label }}</span></a></td>
+                        <td>{{ e.description or '-' }}</td>
+                        <td><strong>{{ "{:,.0f}".format(e.amount) }} FCFA</strong></td>
+                        <td>{{ e.service or '-' }}</td>
+                        <td>
+                            <div class="action-cell">
+                                {% if e.reference_type == 'manual' or not e.reference_type %}
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer ce revenu de {{ e.category_label }} ({{ '{:,.0f}'.format(e.amount) }} FCFA) ?" data-modal-type="danger" data-modal-action="/accounting/revenues/delete/{{ e.id }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
+                                {% else %}
+                                <span class="badge badge-active" style="font-size:0.75rem">{{ e.reference_type }}</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="family-revenues-pagination">
+            <span class="pagination-info">1-{{ [entries|length, 10]|min }} sur {{ entries|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="trending-up" width="32" height="32"></i></div>
+            <h3>Aucun revenu dans {{ family.label }}</h3>
+            <p>Ajoutez un revenu ou importez des paiements.</p>
+            <a class="btn btn-primary" href="/accounting/revenues/add?family={{ family.key }}">Ajouter un revenu</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if entries %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('family-revenues-pagination'),
+    items: document.querySelectorAll('#family-revenues-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

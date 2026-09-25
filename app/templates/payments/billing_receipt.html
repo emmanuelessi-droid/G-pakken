@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Reçu de paiement{% endblock %}
+{% block content %}
+{% include "payments/subnav.html" %}
+
+<div class="page-header" style="margin-bottom:14px">
+  <div>
+    <h1 style="margin:0"><i data-lucide="receipt" width="22" height="22"></i> Reçu de paiement — {{ annee }}</h1>
+    <p class="text-muted" style="margin-top:2px">Élève : <strong>{{ student['full_name'] }}</strong></p>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn-ghost" href="{{ url_for('payments.billing_schedule', student_id=student['id']) }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour à l'échéancier</a>
+  </div>
+</div>
+
+<div class="surface-card" id="bl-receipt-print" style="max-width:760px;margin:0 auto">
+  <div class="surface-body" style="padding:28px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+      <div>
+        {% if school.logo_url %}
+        <img src="{{ school.logo_url }}" alt="Logo" style="height:52px;object-fit:contain">
+        {% endif %}
+        <h2 style="margin:8px 0 2px;font-size:1.15rem">{{ school.name }}</h2>
+        <div class="text-muted" style="font-size:0.8rem">{{ school.address or '' }}</div>
+      </div>
+      <div style="text-align:right">
+        <span class="badge badge-primary" style="font-size:0.8rem">REÇU OFFICIEL</span>
+        <div style="margin-top:6px;font-size:0.85rem">
+          <div>N° : <strong>{{ data.receipt.receipt_number }}</strong></div>
+          <div>Date : {{ data.receipt.generated_at or data.payment.payment_date }}</div>
+        </div>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px dashed var(--border);margin:18px 0">
+
+    <div style="font-size:0.88rem">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <div class="text-muted" style="font-size:0.75rem">ÉLÈVE</div>
+          <strong>{{ data.student.full_name }}</strong><br>
+          <span class="text-muted" style="font-size:0.8rem">{{ data.student.class_name }} — Matricule {{ data.student.matricule }}</span>
+        </div>
+        {% if data.parent %}
+        <div style="text-align:right">
+          <div class="text-muted" style="font-size:0.75rem">PARENT / TUTEUR</div>
+          <strong>{{ data.parent.full_name }}</strong><br>
+          <span class="text-muted" style="font-size:0.8rem">{{ data.parent.phone or '' }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px dashed var(--border);margin:18px 0">
+
+    <table class="table receipt-table" style="margin-bottom:12px">
+      <tbody>
+        <tr><td>Référence</td><td class="t-right"><strong>{{ data.payment.reference or data.payment.reference_internal or '—' }}</strong></td></tr>
+        <tr><td>Période / Libellé</td><td class="t-right">{{ data.payment.libelle or data.payment.payment_type or 'Scolarité' }}</td></tr>
+        <tr><td>Moyen de paiement</td><td class="t-right">{{ data.payment.payment_method or data.payment.method or '—' }}</td></tr>
+        <tr><td>Statut</td><td class="t-right">
+          {% if data.payment.status == 'validated' %}<span class="badge badge-success">Validé</span>
+          {% elif data.payment.status == 'pending' %}<span class="badge badge-warning">En attente</span>
+          {% elif data.payment.status == 'cancelled' %}<span class="badge badge-error">Annulé</span>
+          {% else %}<span class="badge badge-info">{{ data.payment.status }}</span>{% endif %}
+        </td></tr>
+        <tr style="font-size:1.05rem;border-top:2px solid var(--border)">
+          <td><strong>Montant payé</strong></td>
+          <td class="t-right"><strong>{{ "{:,.0f}".format(data.payment.amount) }} FCFA</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:0.82rem;color:var(--text-secondary);margin:0 0 4px">Arrêté en lettres :</p>
+    <p style="font-size:0.85rem;font-style:italic;margin:0 0 16px">{{ data.amount_words }}</p>
+
+    <div style="text-align:center;font-size:0.78rem;color:var(--text-secondary);margin-top:14px">
+      Document généré par {{ data.school.name }} — Merci de votre confiance. 💚
+    </div>
+  </div>
+</div>
+
+<div class="no-print preview-actions" style="justify-content:center;margin-top:14px">
+  <button class="btn btn-primary" onclick="window.print()"><i data-lucide="printer" width="16" height="16"></i> Imprimer</button>
+  <a class="btn btn-ghost" href="{{ url_for('payments.billing_receipt') }}" style="display:none"></a>
+  <a class="btn btn-ghost" href="{{ url_for('payments.billing_receipts') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Tous les reçus</a>
+</div>
+{% endblock %}

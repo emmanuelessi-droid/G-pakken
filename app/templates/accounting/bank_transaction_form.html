@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle opération bancaire{% endblock %}
+{% block page_title %}Nouvelle opération bancaire{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="arrow-left-right" width="16" height="16"></i> Nouvelle opération bancaire</span>
+        <a class="btn btn-sm" href="/accounting/bank">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data" action="/accounting/bank/transaction/add">
+            <div class="form-group">
+                <label>Compte bancaire *</label>
+                <select name="bank_account_id" id="bank_account_id" required onchange="updateBalance()">
+                    <option value="">-- Sélectionner un compte --</option>
+                    {% for a in accounts %}
+                    <option value="{{ a.id }}" data-balance="{{ a.balance }}" {{ 'selected' if selected_account and selected_account|string == a.id|string else '' }}>
+                        {{ a.account_name }} — {{ a.bank_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <div id="account-balance-display" style="margin-top:0.3rem;font-size:0.85rem;color:var(--text-secondary)"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Type d'opération *</label>
+                    <select name="transaction_type" required>
+                        <option value="depot">Dépôt</option>
+                        <option value="retrait">Retrait</option>
+                        <option value="virement_emis">Virement émis</option>
+                        <option value="virement_recu">Virement reçu</option>
+                        <option value="frais">Frais bancaires</option>
+                        <option value="interet">Intérêts</option>
+                        <option value="cheque_emis">Chèque émis</option>
+                        <option value="cheque_recu">Chèque reçu</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Montant (FCFA) *</label>
+                    <input type="number" name="amount" value="0" min="1" step="1" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date de l'opération *</label>
+                    <input type="date" name="transaction_date" value="{{ today }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Catégorie</label>
+                    <input type="text" name="categorie" placeholder="Ex: Vente, Salaire, Fournisseur">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="2" placeholder="Description de l'opération..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Bénéficiaire / Émetteur</label>
+                <input type="text" name="beneficiaire" placeholder="Nom du bénéficiaire ou émetteur">
+            </div>
+            <div class="form-group">
+                <label>Piece jointe</label>
+                <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer l'opération</button>
+                <a class="btn" href="/accounting/bank">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function updateBalance() {
+    var sel = document.getElementById('bank_account_id');
+    var opt = sel.options[sel.selectedIndex];
+    var display = document.getElementById('account-balance-display');
+    if (opt && opt.value) {
+        var balance = opt.getAttribute('data-balance');
+        display.innerHTML = 'Solde actuel: <strong>' + parseInt(balance).toLocaleString('fr-FR') + ' FCFA</strong>';
+    } else {
+        display.innerHTML = '';
+    }
+}
+updateBalance();
+</script>
+{% endblock %}

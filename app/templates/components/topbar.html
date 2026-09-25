@@ -8,6 +8,18 @@
     </div>
 </div>
 <div class="topbar-actions">
+    <div class="tb-icons">
+        <button class="tb-icon-btn" onclick="document.getElementById('search-overlay').classList.add('active')" aria-label="Rechercher">
+            <i class="fas fa-search"></i>
+        </button>
+        <a href="/planning" class="tb-icon-wrap" aria-label="Planning">
+            <i class="fas fa-calendar-alt"></i>
+        </a>
+        <a href="/messaging" class="tb-icon-wrap" aria-label="Messagerie">
+            <i class="fas fa-envelope"></i>
+            <span class="tb-badge" id="tb-msg-badge" {% if not (unread_messages and unread_messages > 0) %}style="display:none"{% endif %}>{{ unread_messages or 0 }}</span>
+        </a>
+    </div>
     {% if user.role == 'superadmin' %}
     <select class="school-switcher" onchange="window.location.href=this.value">
         {% for s in schools %}
@@ -22,5 +34,5 @@
         <div class="avatar">{{ initials }}</div>
         <span>{{ user.full_name }}</span>
     </div>
-    {% if user.role in ('admin','superadmin') %}{% include 'components/notifications.html' %}{% endif %}
+    {% include 'components/notifications.html' %}
 </div>

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Indicateur de Developpement de l'Enfant (IDE){% endblock %}
+{% block page_title %}Indicateur de Developpement de l'Enfant (IDE){% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div class="surface-card" style="margin-bottom:1rem">
+    <div class="surface-head"><span><i data-lucide="brain" width="16" height="16"></i> Evaluation IDE</span></div>
+    <div class="surface-body">
+        <form method="GET" action="{{ url_for('pedagogie.ide') }}" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <select name="class_name" class="form-control" style="width:auto">
+                <option value="">Toutes les classes</option>
+                {% for c in classes %}
+                <option value="{{ c }}" {% if class_filter == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+            <select name="trimestre" class="form-control" style="width:auto">
+                {% for t in trimestres %}
+                <option value="{{ t }}" {% if trimestre == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-primary btn-sm" type="submit">Filtrer</button>
+        </form>
+        <div style="margin-top:.6rem;font-size:.78rem;color:#64748b">
+            <i data-lucide="info" width="13" height="13"></i> L'IDE note chaque enfant de 0 a 100 en combinant 5 domaines : Langage (25%), Motricite (20%), Socialisation (20%), Cognitif (20%), Creativite (15%).
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    {% for s in results %}
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="user" width="16" height="16"></i> {{ s.full_name }}</span>
+            <span class="badge {{ 'badge-success' if s.score is not none and s.score >= 75 else ('badge-warning' if s.score is not none and s.score >= 50 else 'badge-secondary') }}">{{ s.score if s.score is not none else 'Non evalue' }}{% if s.score is not none %}%{% endif %}</span>
+        </div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <tbody>
+                    {% for code, label in domains %}
+                    <tr>
+                        <td style="font-size:.8rem">{{ label }}</td>
+                        <td style="width:40%">
+                            <div style="background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden">
+                                <div style="height:100%;width:{{ s.domains.get(code, 0) }}%;background:#e8600a"></div>
+                            </div>
+                        </td>
+                        <td style="width:50px;font-size:.8rem;font-weight:700">{{ s.domains.get(code, '-') if s.domains.get(code) is not none else '-' }}{% if s.domains.get(code) is not none %}%{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div style="padding:.7rem 1rem;display:flex;gap:.4rem">
+                <a href="{{ url_for('pedagogie.evaluer_competences', student_id=s.id) }}" class="btn btn-xs btn-primary"><i data-lucide="edit" width="13" height="13"></i> Evaluer</a>
+                <a href="{{ url_for('pedagogie.bulletin', student_id=s.id) }}" class="btn btn-xs">Voir le bulletin</a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="surface-card" style="grid-column:1/-1"><div class="surface-body" style="padding:2rem;text-align:center;color:#64748b">Aucun eleve</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

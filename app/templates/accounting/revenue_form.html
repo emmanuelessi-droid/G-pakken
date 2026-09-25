@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Ajouter un revenu{% endblock %}
+{% block page_title %}Ajouter un revenu{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:560px">
+    <div class="surface-head">
+        <span><i data-lucide="trending-up" width="16" height="16"></i> Ajouter un revenu</span>
+        <a class="btn btn-sm" href="/accounting/revenues">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" action="/accounting/revenues/add" class="form">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <div class="form-group">
+                <label>Famille</label>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                    {% for f in revenue_families %}
+                    <label class="checkbox-chip">
+                        <input type="radio" name="family" value="{{ f.key }}" onchange="updateCatGroup()" {% if (preselect_family == f.key) or (not preselect_family and loop.first) %}checked{% endif %}>
+                        {{ f.label }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Catégorie *</label>
+                <select name="category" id="category-select" required>
+                    {% for f in revenue_families %}
+                    <optgroup label="{{ f.label }}" data-family="{{ f.key }}">
+                        {% for c in f.categories %}
+                        <option value="{{ c }}">{{ c }}</option>
+                        {% endfor %}
+                        <option value="Autre">+ Autre (à préciser)</option>
+                    </optgroup>
+                    {% endfor %}
+                    <optgroup label="Catégories héritées" data-family="ecole">
+                        {% for c in ['Garderie', 'Creche', 'Activites extrascolaires', 'Dons et subventions'] %}
+                        <option value="{{ c }}">{{ c }}</option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Montant (FCFA) *</label>
+                <input type="number" name="amount" min="0" step="1" required placeholder="Ex: 25000">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="3" placeholder="Description du revenu..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Date *</label>
+                <input type="date" name="entry_date" id="entry_date" required>
+            </div>
+            <div class="form-group">
+                <label>Service</label>
+                <select name="service">
+                    <option value="">-- Aucun --</option>
+                    {% for s in services %}
+                    <option value="{{ s }}">{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/accounting/revenues">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+<style>
+.checkbox-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-light);
+    transition: var(--transition);
+    user-select: none;
+}
+.checkbox-chip:hover { border-color: var(--orange); color: var(--orange); }
+.checkbox-chip:has(input:checked) {
+    border-color: var(--orange);
+    background: var(--orange-soft);
+    color: var(--orange);
+    font-weight: 600;
+}
+.checkbox-chip input { display: none; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('entry_date').value = new Date().toISOString().split('T')[0];
+function updateCatGroup() {
+    const fam = document.querySelector('input[name="family"]:checked').value;
+    const sel = document.getElementById('category-select');
+    const og = sel.querySelector('optgroup[data-family="' + fam + '"]');
+    if (og && og.querySelector('option') && !og.querySelector('option').value && !sel.value) {
+        og.querySelector('option').selected = true;
+    }
+}
+</script>
+{% endblock %}

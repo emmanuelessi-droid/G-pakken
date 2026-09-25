@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord RH{% endblock %}
+{% block page_title %}Tableau de bord RH{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;">
+            <i data-lucide="users" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ stats.total }} employes</strong>
+            <span>Effectif total</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;">
+            <i data-lucide="check-circle" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ presence_rate }}%</strong>
+            <span>Presence aujourd'hui</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fbe9e7;color:#c62828;">
+            <i data-lucide="calendar-x" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ today_absences }} absent(s)</strong>
+            <span>Aujourd'hui</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;">
+            <i data-lucide="clock" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ pending_leaves|length }} en attente</strong>
+            <span>Demandes de conges</span>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid-3" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;">
+            <i data-lucide="graduation-cap" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ stats.teachers }} enseignants</strong>
+            <span>Personnel enseignant</span>
+        </div>
+    </div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;">
+            <i data-lucide="dollar-sign" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(payroll_total) }} FCFA</strong>
+            <span>Masse salariale du mois</span>
+        </div>
+    </div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;">
+            <i data-lucide="cake" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ anniversaries|length }} anniversaires</strong>
+            <span>Ce mois-ci</span>
+        </div>
+    </div>
+</div>
+
+<!-- IPP Top Performers -->
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head"><span><i data-lucide="award" width="16" height="16"></i> Top 10 - Indice de Performance du Personnel (IPP)</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table">
+            <thead><tr><th>#</th><th>Employe</th><th>Poste</th><th>IPP</th><th>Note</th></tr></thead>
+            <tbody>
+                {% for p in ipp_data %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ p.name }}</td>
+                    <td>{{ p.position or '-' }}</td>
+                    <td><strong>{{ p.ipp }}/100</strong></td>
+                    <td>
+                        {% if p.ipp >= 80 %}
+                        <span class="badge badge-success">Excellent</span>
+                        {% elif p.ipp >= 60 %}
+                        <span class="badge badge-info">Bon</span>
+                        {% elif p.ipp >= 40 %}
+                        <span class="badge badge-warning">Moyen</span>
+                        {% else %}
+                        <span class="badge badge-danger">A ameliorer</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted">Aucune donnee disponible</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Anniversaires -->
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="cake" width="16" height="16"></i> Anniversaires du mois</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Employe</th><th>Poste</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for a in anniversaries %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                {% if a.photo_url %}
+                                <img src="{{ a.photo_url }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">
+                                {% else %}
+                                <div style="width:32px;height:32px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600">{{ a.full_name[:2]|upper }}</div>
+                                {% endif %}
+                                <strong>{{ a.full_name }}</strong>
+                            </div>
+                        </td>
+                        <td>{{ a.position or '-' }}</td>
+                        <td>{{ a.birth_date }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="text-center text-muted">Aucun anniversaire ce mois</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <!-- Expiring Contracts -->
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Contrats expirant bientot</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Employe</th><th>Poste</th><th>Fin contrat</th></tr></thead>
+                <tbody>
+                    {% for c in expiring_contracts %}
+                    <tr>
+                        <td><strong>{{ c.full_name }}</strong></td>
+                        <td>{{ c.position or '-' }}</td>
+                        <td><span class="badge badge-warning">{{ c.end_date }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="text-center text-muted">Aucun contrat expirant</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

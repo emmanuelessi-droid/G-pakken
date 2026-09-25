@@ -1,46 +1,139 @@
-{% extends "base.html" %}
-{% block title %}Messagerie interne{% endblock %}
-{% block page_title %}Messagerie interne{% endblock %}
+﻿{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
 {% block content %}
+{% include 'messaging/subnav.html' %}
+
 <div class="surface-card">
     <div class="surface-head" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <span><i data-lucide="mail" width="16" height="16"></i> Conversations</span>
-        <div style="display:flex;gap:4px;margin-left:auto">
-            <a class="btn btn-xs btn-primary" href="/messaging">Parents</a>
-            <a class="btn btn-xs {% if request.path == '/messaging/staff' %}btn-primary{% endif %}" href="/messaging/staff">Personnel {% if unread_staff_messages and unread_staff_messages > 0 %}<span class="nav-badge" style="background:#16a34a;font-size:0.6rem;padding:1px 5px;margin-left:4px">{{ unread_staff_messages }}</span>{% endif %}</a>
+        <div style="display:flex;gap:4px">
+            <a class="btn btn-xs {% if active_tab == 'parents' %}btn-primary{% endif %}" href="{{ url_for('messaging.inbox') }}?tab=parents">Parents {% if unread_parent > 0 %}<span class="nav-badge" style="background:#16a34a;font-size:0.6rem;padding:1px 5px;margin-left:4px">{{ unread_parent }}</span>{% endif %}</a>
+            <a class="btn btn-xs {% if active_tab == 'team' %}btn-primary{% endif %}" href="{{ url_for('messaging.inbox') }}?tab=team">Personnel {% if unread_staff_messages and unread_staff_messages > 0 %}<span class="nav-badge" style="background:#7c3aed;font-size:0.6rem;padding:1px 5px;margin-left:4px">{{ unread_staff_messages }}</span>{% endif %}</a>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:4px">
+            {% if unread_ann %}
+            <a class="btn btn-xs" href="{{ url_for('messaging.announcements') }}" style="color:#b45309">📢 Annonces</a>
+            {% endif %}
+            <button class="btn btn-xs btn-primary" onclick="App.Modal.open({title:'Nouveau message', body:document.getElementById('compose-body').innerHTML, size:'medium'})">+ Nouveau message</button>
         </div>
     </div>
-    <div class="surface-body">
-        {% if conversations %}
-        <div style="display:flex;flex-direction:column;gap:2px">
-            {% for c in conversations %}
-            <a href="/messaging/{{ c.parent_id }}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--radius-sm);text-decoration:none;color:inherit;{% if c.unread > 0 %}background:var(--bg){% endif %};{% if not loop.last %}border-bottom:1px solid var(--border){% endif %};transition:background 0.15s" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='{% if c.unread > 0 %}var(--bg){% else %}transparent{% endif %}'">
-                <div style="width:40px;height:40px;border-radius:50%;background:{% if c.unread > 0 %}#2563eb{% else %}var(--border){% endif %};color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:700;flex-shrink:0">{{ c.parent_name[:2]|upper }}</div>
-                <div style="flex:1;min-width:0">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                        <strong style="font-size:0.9rem;{% if c.unread > 0 %}color:#000{% else %}color:var(--text-secondary){% endif %}">{{ c.parent_name }}</strong>
-                        <span style="font-size:0.72rem;color:var(--text-secondary);white-space:nowrap">{{ c.created_at[:16] }}</span>
+    <div class="surface-body" style="padding-top:0.5rem">
+        {% if active_tab == 'parents' %}
+            {% if parents %}
+            <div style="display:flex;flex-direction:column;gap:2px">
+                {% for c in parents %}
+                <a href="{{ url_for('messaging.parent_conversation', parent_id=c.parent_id) }}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--radius-sm);text-decoration:none;color:inherit;{% if c.unread > 0 %}background:var(--bg){% endif %};{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+                    <div style="width:40px;height:40px;border-radius:50%;background:{% if c.unread > 0 %}#0EA5E9{% else %}var(--border){% endif %};color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:700;flex-shrink:0">{{ c.parent_name[:2]|upper }}</div>
+                    <div style="flex:1;min-width:0">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                            <strong style="font-size:0.9rem;{% if c.unread == 0 %}color:var(--text-secondary){% endif %}">{{ c.parent_name }}</strong>
+                            <span style="font-size:0.72rem;color:var(--text-secondary);white-space:nowrap">{% if c.created_at %}{{ c.created_at[:16] }}{% endif %}</span>
+                        </div>
+                        <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                            {% if c.subject %}<strong>{{ c.subject }}</strong> &mdash; {% endif %}{{ (c.body or '')[:80] }}
+                        </div>
                     </div>
-                    <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                        <strong>{{ c.subject }}</strong> &mdash; {{ c.body[:80] }}{% if c.body|length > 80 %}...{% endif %}
-                    </div>
-                    {% if c.student_name %}
-                    <span style="font-size:0.72rem;color:var(--ink-light)">{{ c.student_name }}</span>
+                    {% if c.unread > 0 %}
+                    <div style="width:22px;height:22px;border-radius:50%;background:#0EA5E9;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;flex-shrink:0">{{ c.unread }}</div>
                     {% endif %}
-                </div>
-                {% if c.unread > 0 %}
-                <div style="width:22px;height:22px;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;flex-shrink:0">{{ c.unread }}</div>
-                {% endif %}
-            </a>
-            {% endfor %}
-        </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="mail" width="32" height="32"></i></div>
+                <h3>Aucun message de parent</h3>
+                <p>Les conversations avec les parents apparaitront ici.</p>
+            </div>
+            {% endif %}
         {% else %}
-        <div class="empty-state">
-            <div class="empty-state-icon"><i data-lucide="mail" width="32" height="32"></i></div>
-            <h3>Aucun message</h3>
-            <p>Aucun message de parents pour le moment.</p>
-        </div>
+            {% if team %}
+            <div style="display:flex;flex-direction:column;gap:2px">
+                {% for c in team %}
+                <a href="{{ url_for('messaging.staff_conversation', staff_id=c.staff_id) }}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--radius-sm);text-decoration:none;color:inherit;{% if c.unread > 0 %}background:var(--bg){% endif %};{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+                    <div style="width:40px;height:40px;border-radius:50%;background:{% if c.unread > 0 %}#7c3aed{% else %}var(--border){% endif %};color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:700;flex-shrink:0">{{ c.staff_name[:2]|upper }}</div>
+                    <div style="flex:1;min-width:0">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                            <strong style="font-size:0.9rem;{% if c.unread == 0 %}color:var(--text-secondary){% endif %}">{{ c.staff_name }}</strong>
+                            <span style="font-size:0.72rem;color:var(--text-secondary);white-space:nowrap">{% if c.created_at %}{{ c.created_at[:16] }}{% endif %}</span>
+                        </div>
+                        <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                            {% if c.subject %}<strong>{{ c.subject }}</strong> &mdash; {% endif %}{{ (c.body or '')[:80] }}
+                            {% if c.position %}<span style="color:var(--muted)"> &middot; {{ c.position }}</span>{% endif %}
+                        </div>
+                    </div>
+                    {% if c.unread > 0 %}
+                    <div style="width:22px;height:22px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;flex-shrink:0">{{ c.unread }}</div>
+                    {% endif %}
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="users" width="32" height="32"></i></div>
+                <h3>Aucun message du personnel</h3>
+                <p>Les conversations avec l'equipe apparaitront ici.</p>
+            </div>
+            {% endif %}
         {% endif %}
     </div>
 </div>
+
+<div id="compose-body" style="display:none">
+    <form method="POST" action="{{ url_for('messaging.compose') }}" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>Destinataire</label>
+            <select name="recipient_type" id="recipient-type" class="form-input" onchange="toggleRecipient()">
+                <option value="parent">Un parent</option>
+                <option value="staff">Un membre du personnel</option>
+            </select>
+        </div>
+        <div class="form-group" id="parent-select-group">
+            <label>Parent</label>
+            <select name="parent_id" class="form-input" required>
+                <option value="">-- Selectionner --</option>
+                {% for p in all_parents %}
+                <option value="{{ p.id }}">{{ p.full_name }}{% if p.phone %} - {{ p.phone }}{% endif %}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" id="staff-select-group" style="display:none">
+            <label>Employe</label>
+            <select name="staff_id" class="form-input">
+                <option value="">-- Selectionner --</option>
+                {% for s in all_staff %}
+                <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Sujet</label>
+            <input type="text" name="subject" class="form-input" required>
+        </div>
+        <div class="form-group">
+            <label>Message</label>
+            <textarea name="body" rows="4" class="form-input" style="resize:vertical" required></textarea>
+        </div>
+        <div class="form-group">
+            <label>Piece jointe (optionnel)</label>
+            <input type="file" name="fichier" class="form-input">
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit" name="action" value="send">Envoyer</button>
+            <button class="btn" type="submit" name="action" value="draft">Sauvegarder en brouillon</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleRecipient() {
+    var v = document.getElementById('recipient-type').value;
+    document.getElementById('parent-select-group').style.display = v === 'parent' ? '' : 'none';
+    document.getElementById('staff-select-group').style.display = v === 'staff' ? '' : 'none';
+}
+</script>
 {% endblock %}

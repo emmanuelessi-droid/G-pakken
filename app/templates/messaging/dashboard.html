@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Centre de communication{% endblock %}
+{% block page_title %}Centre de communication{% endblock %}
+{% block content %}
+{% include 'messaging/subnav.html' %}
+
+<div class="stats-grid-4">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="send" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ sent_today }}</strong>
+            <span>Messages envoyes aujourd'hui</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="inbox" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ unread_parent }}</strong>
+            <span>Messages parents non lus</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#ede7f6;color:#5e35b1;"><i data-lucide="users" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ unread_staff }}</strong>
+            <span>Messages personnel non lus</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="message-circle" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ parent_total + staff_total + child_total }}</strong>
+            <span>Echanges au total</span>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-top:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Activite sur 14 jours</span></div>
+        <div class="surface-body"><canvas id="commChart" height="120"></canvas></div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="clock" width="16" height="16"></i> Temps de reponse</span></div>
+        <div class="surface-body">
+            {% if avg_response is not none %}
+            <div style="font-size:2rem;font-weight:700;color:#1565c0">{{ avg_response }} min</div>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:0.3rem">Temps de reponse moyen aux parents (30 jours)</div>
+            {% else %}
+            <div class="empty-state"><div class="empty-state-icon"><i data-lucide="timer" width="32" height="32"></i></div><h3>Pas encore de donnees</h3><p>Repondez aux parents pour calculer le temps moyen.</p></div>
+            {% endif %}
+            <div style="margin-top:1rem;display:flex;flex-direction:column;gap:0.5rem">
+                <div style="display:flex;justify-content:space-between;font-size:0.82rem"><span>Conversations parents</span><strong>{{ parent_total }}</strong></div>
+                <div style="display:flex;justify-content:space-between;font-size:0.82rem"><span>Conversations personnel</span><strong>{{ staff_total }}</strong></div>
+                <div style="display:flex;justify-content:space-between;font-size:0.82rem"><span>Cahiers de liaison</span><strong>{{ child_total }}</strong></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="flame" width="16" height="16"></i> Parents les plus actifs</span></div>
+        <div class="surface-body">
+            {% if active_parents %}
+            <table class="table">
+                <thead><tr><th>Parent</th><th>Messages</th></tr></thead>
+                <tbody>
+                {% for p in active_parents %}
+                <tr>
+                    <td><a href="{{ url_for('messaging.parent_conversation', parent_id=p.id) }}" style="text-decoration:none">{{ p.full_name }}</a></td>
+                    <td><span class="badge badge-primary">{{ p.n }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state"><h3>Aucun message</h3></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="flame" width="16" height="16"></i> Personnel le plus actif</span></div>
+        <div class="surface-body">
+            {% if active_staff %}
+            <table class="table">
+                <thead><tr><th>Employe</th><th>Messages</th></tr></thead>
+                <tbody>
+                {% for s in active_staff %}
+                <tr>
+                    <td><a href="{{ url_for('messaging.staff_conversation', staff_id=s.id) }}" style="text-decoration:none">{{ s.full_name }}</a></td>
+                    <td><span class="badge badge-primary">{{ s.n }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state"><h3>Aucun message</h3></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="activity" width="16" height="16"></i> Activite recente</span></div>
+        <div class="surface-body" style="padding:0">
+            {% if recent %}
+            <div style="display:flex;flex-direction:column">
+                {% for r in recent %}
+                <a href="{% if r.kind == 'parent' %}{{ url_for('messaging.parent_conversation', parent_id=r.rid) }}{% else %}{{ url_for('messaging.staff_conversation', staff_id=r.rid) }}{% endif %}" style="display:flex;gap:10px;padding:12px 16px;text-decoration:none;color:inherit;{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+                    <div style="width:34px;height:34px;border-radius:50%;background:{% if r.kind == 'parent' %}#0EA5E9{% else %}#7c3aed{% endif %};color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;flex-shrink:0">{{ r.name[:2]|upper }}</div>
+                    <div style="flex:1;min-width:0">
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <strong style="font-size:0.85rem">{{ r.name }}</strong>
+                            <span style="font-size:0.7rem;color:var(--muted);white-space:nowrap">{{ r.created_at[:16] }}</span>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.subject }} &mdash; {{ (r.body or '')[:60] }}</div>
+                    </div>
+                    {% if r.is_read == 0 %}<span class="badge badge-danger">Non lu</span>{% endif %}
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state"><div class="empty-state-icon"><i data-lucide="mail" width="32" height="32"></i></div><h3>Aucune activite</h3><p>Les echanges apparaitront ici.</p></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="shield-check" width="16" height="16"></i> Journal d'audit</span></div>
+        <div class="surface-body" style="padding:0">
+            {% if audit %}
+            <div style="display:flex;flex-direction:column;max-height:420px;overflow-y:auto">
+                {% for a in audit %}
+                <div style="display:flex;gap:10px;padding:10px 16px;{% if not loop.last %}border-bottom:1px solid var(--border){% endif %}">
+                    <i data-lucide="log-in" width="16" height="16" style="color:var(--muted);flex-shrink:0;margin-top:2px"></i>
+                    <div style="flex:1;min-width:0">
+                        <div style="font-size:0.82rem"><strong>{{ a.user_name }}</strong> &middot; {{ a.action }}</div>
+                        <div style="font-size:0.75rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ a.details }}</div>
+                    </div>
+                    <span style="font-size:0.7rem;color:var(--muted);white-space:nowrap">{{ a.created_at[:16] }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state"><div class="empty-state-icon"><i data-lucide="shield" width="32" height="32"></i></div><h3>Aucune trace</h3><p>Les actions seront journalisees ici.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    var ctx = document.getElementById('commChart');
+    if (!ctx) return;
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [
+                {label: 'Parents', data: {{ parent_series|tojson }}, borderColor: '#0EA5E9', backgroundColor: 'rgba(14,165,233,0.1)', fill: true, tension: 0.3},
+                {label: 'Personnel', data: {{ staff_series|tojson }}, borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.1)', fill: true, tension: 0.3},
+                {label: 'Ecole', data: {{ admin_series|tojson }}, borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', fill: true, tension: 0.3}
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom' } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Presences{% endblock %}
+{% block page_title %}Gestion des Presences{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ present }}</strong><span>Presents</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="x-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ absent }}</strong><span>Absents</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="clock" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ late }}</strong><span>Retards</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="users" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total }}</strong><span>Total</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="filter" width="16" height="16"></i> Filtres</span>
+        <form method="GET" class="form-inline" style="display:flex;gap:0.5rem;align-items:center">
+            <input type="date" name="date" value="{{ date_filter }}" class="form-control" style="width:auto">
+            <select name="staff_id" class="form-control" style="width:auto">
+                <option value="">Tous les employes</option>
+                {% for s in staff_list %}
+                <option value="{{ s.id }}" {% if selected_staff|string == s.id|string %}selected{% endif %}>{{ s.full_name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm">Filtrer</button>
+        </form>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <table class="table" id="presencesTable">
+            <thead><tr><th>Employe</th><th>Poste</th><th>Date</th><th>Arrivee</th><th>Depart</th><th>Statut</th></tr></thead>
+            <tbody>
+                {% for p in items %}
+                <tr>
+                    <td><strong>{{ p.full_name }}</strong></td>
+                    <td>{{ p.position or '-' }}</td>
+                    <td>{{ p.date }}</td>
+                    <td>{{ p.check_in or '-' }}</td>
+                    <td>{{ p.check_out or '-' }}</td>
+                    <td>
+                        {% if p.status == 'present' %}<span class="badge badge-success">Present</span>
+                        {% elif p.status == 'absent' %}<span class="badge badge-danger">Absent</span>
+                        {% elif p.status == 'late' %}<span class="badge badge-warning">Retard</span>
+                        {% else %}<span class="badge badge-info">{{ p.status }}</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}<tr><td colspan="6" class="text-center text-muted">Aucun pointage</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#presencesTable').DataTable({language:datatable_lang,pageLength:25,order:[[2,'desc']]});});</script>
+{% endblock %}

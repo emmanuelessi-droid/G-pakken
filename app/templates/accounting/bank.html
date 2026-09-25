@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Banque{% endblock %}
+{% block page_title %}Gestion bancaire{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body" style="display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem">
+        <div>
+            <span style="color:var(--text-secondary);font-size:0.9rem">Solde total tous comptes</span>
+            <div style="font-size:1.6rem;font-weight:700">{{ "{:,.0f}".format(total_balance) }} FCFA</div>
+        </div>
+        <div style="display:flex;gap:0.5rem">
+            <a class="btn btn-primary" href="/accounting/bank/account/add">
+                <i data-lucide="plus" width="14" height="14"></i> Nouveau compte
+            </a>
+            <a class="btn" href="/accounting/bank/transaction/add">
+                <i data-lucide="arrow-left-right" width="14" height="14"></i> Nouvelle opération
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Account Selector -->
+<div style="margin-bottom:1rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+    <span style="color:var(--text-secondary);font-size:0.9rem">Filtrer par compte :</span>
+    <a class="btn btn-sm {{ 'btn-primary' if not selected_account else '' }}" href="/accounting/bank">Tous</a>
+    {% for a in accounts %}
+    <a class="btn btn-sm {{ 'btn-primary' if selected_account and selected_account|string == a.id|string else '' }}" href="/accounting/bank?account_id={{ a.id }}">{{ a.account_name }}</a>
+    {% endfor %}
+</div>
+
+<!-- Bank Account Summary Cards -->
+<div class="grid-2" style="margin-bottom:1.5rem">
+    {% for a in accounts %}
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="landmark" width="16" height="16"></i> {{ a.account_name }}</span>
+            <span class="badge badge-{{ 'green' if a.is_active else 'gray' }}">{{ 'Actif' if a.is_active else 'Inactif' }}</span>
+        </div>
+        <div class="surface-body" style="display:flex;flex-direction:column;gap:0.3rem">
+            <div style="display:flex;justify-content:space-between">
+                <span style="color:var(--text-secondary)">Banque</span>
+                <span>{{ a.bank_name }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+                <span style="color:var(--text-secondary)">Type</span>
+                <span>{{ a.account_type }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:1.1rem;margin-top:0.3rem;padding-top:0.3rem;border-top:1px solid var(--border)">
+                <span style="color:var(--text-secondary)">Solde</span>
+                <strong>{{ "{:,.0f}".format(a.balance) }} FCFA</strong>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="surface-card">
+        <div class="surface-body">
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="landmark" width="32" height="32"></i></div>
+                <h3>Aucun compte bancaire</h3>
+                <p>Ajoutez votre premier compte bancaire.</p>
+                <a class="btn btn-primary" href="/accounting/bank/account/add">Nouveau compte</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Bank Transactions Table -->
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="list" width="16" height="16"></i> Opérations bancaires</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if transactions %}
+        <div class="table-wrap">
+            <table class="table datatable sortable-table" id="bank-transactions-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Référence <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Type <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Description <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Bénéficiaire <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Solde après <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Catégorie <span class="sort-icon">&#8597;</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td>{{ t.transaction_date }}</td>
+                        <td><strong>{{ t.reference }}</strong></td>
+                        <td><span class="badge badge-{{ t.transaction_type }}">{{ t.transaction_type }}</span></td>
+                        <td>{{ t.description or '—' }}</td>
+                        <td>{{ t.beneficiaire or '—' }}</td>
+                        <td>
+                            {% if t.transaction_type in ('depot', 'virement_recu', 'cheque_recu', 'interet') %}
+                            <strong style="color:var(--success)">+{{ "{:,.0f}".format(t.amount) }} FCFA</strong>
+                            {% else %}
+                            <strong style="color:var(--danger)">-{{ "{:,.0f}".format(t.amount) }} FCFA</strong>
+                            {% endif %}
+                        </td>
+                        <td>{{ "{:,.0f}".format(t.balance_after) }} FCFA</td>
+                        <td>{{ t.categorie or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="list" width="32" height="32"></i></div>
+            <h3>Aucune opération bancaire</h3>
+            <p>Les opérations apparaîtront ici.</p>
+            <a class="btn btn-primary" href="/accounting/bank/transaction/add">Nouvelle opération</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Reconciliation History -->
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="history" width="16" height="16"></i> Historique des rapprochements</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if reconciliations %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Compte</th>
+                        <th>Solde relevé</th>
+                        <th>Solde comptable</th>
+                        <th>Écart</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in reconciliations %}
+                    <tr>
+                        <td>{{ r.date }}</td>
+                        <td>{{ r.account_name }}</td>
+                        <td>{{ "{:,.0f}".format(r.releve_balance) }} FCFA</td>
+                        <td>{{ "{:,.0f}".format(r.comptable_balance) }} FCFA</td>
+                        <td>{{ "{:,.0f}".format(r.ecart) }} FCFA</td>
+                        <td><span class="badge badge-{{ r.statut }}">{{ r.statut }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="padding:2rem;text-align:center;color:var(--text-secondary)">Aucun rapprochement effectué.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

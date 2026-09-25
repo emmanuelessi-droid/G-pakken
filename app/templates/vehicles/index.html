@@ -1,94 +1,173 @@
-{% extends "base.html" %}
-{% block title %}Vehicules{% endblock %}
-{% block page_title %}Vehicules{% endblock %}
+﻿{% extends "base.html" %}
+{% block title %}Tableau de bord - Véhicules{% endblock %}
+{% block page_title %}Tableau de bord - Véhicules{% endblock %}
 {% block content %}
-<div class="surface-card">
+{% include 'vehicles/subnav.html' %}
+
+{% if expiring_vehicles or expiring_docs or preventive %}
+<div class="surface-card" style="margin-bottom:1rem;border-left:4px solid #dc2626">
+    <div class="surface-body" style="padding:0.75rem 1rem">
+        <strong style="color:#dc2626;font-size:0.85rem"><i data-lucide="alert-triangle" width="14" height="14"></i> Alertes de la flotte</strong>
+        <div style="margin-top:0.4rem;font-size:0.82rem">
+            {% for e in expiring_vehicles[:6] %}
+            <a href="{{ url_for('vehicles.detail', vehicle_id=e.vehicle.id) }}" style="display:inline-block;margin-right:1rem;color:inherit;text-decoration:none"><span class="badge {{ e.cls }}">{{ e.vehicle.vehicle_number }} - {{ e.label }}</span> {{ e.msg }}</a>
+            {% endfor %}
+            {% for e in expiring_docs[:4] %}
+            <a href="{{ url_for('vehicles.documents') }}" style="display:inline-block;margin-right:1rem;color:inherit;text-decoration:none"><span class="badge {{ e.cls }}">{{ e.doc.doc_type }}</span> {{ e.doc.vehicle_number or e.doc.driver_name }}: {{ e.label }}</a>
+            {% endfor %}
+            {% for p in preventive[:6] %}
+            <a href="{{ url_for('vehicles.maintenance') }}" style="display:inline-block;margin-right:1rem;color:inherit;text-decoration:none"><span class="badge {{ p.cls }}">{{ p.vehicle.vehicle_number }}</span> {{ p.msg }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="stats-grid-4">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="bus" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ status_counts.get('active', 0) }} en service</strong>
+            <span>{{ vehicles|length }} véhicules au total</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="wrench" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ status_counts.get('maintenance', 0) }} en entretien</strong>
+            <span>{{ status_counts.get('out_of_service', 0) }} hors service</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="fuel" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ '{:,}'.format(fuel_month.cost|round|int).replace(',', ' ') }} FCFA</strong>
+            <span>Carburant ce mois ({{ fuel_month.liters|round(1) }} L)</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="wrench" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ '{:,}'.format(maint_month.cost|round|int).replace(',', ' ') }} FCFA</strong>
+            <span>Entretien ce mois ({{ maint_month.count }} interventions)</span>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid-4" style="margin-top:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="route" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ circuits_active }}</strong><span>Circuits actifs</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="users" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ enrolled }}</strong><span>Élèves transportes</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="book-open" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ trips_count }}</strong><span>Trajets ce mois</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="truck" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ type_counts.get('bus', 0) }}</strong><span>Bus ({{ type_counts.get('minibus', 0) }} minibus / {{ type_counts.get('car', 0) }} voitures)</span></div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-top:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Dépenses carburant / entretien (6 mois)</span></div>
+        <div class="surface-body"><canvas id="monthlyChart" height="110"></canvas></div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="pie-chart" width="16" height="16"></i> Entretien par type</span></div>
+        <div class="surface-body"><canvas id="maintChart" height="110"></canvas></div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="calendar-clock" width="16" height="16"></i> Expirations a venir</span>
+            <a class="btn btn-xs btn-primary" href="{{ url_for('vehicles.documents') }}">Documents</a>
+        </div>
+        <div class="surface-body">
+            {% if expiring_vehicles or expiring_docs %}
+            <table class="table">
+                <thead><tr><th>Objet</th><th>Type</th><th>Échéance</th></tr></thead>
+                <tbody>
+                {% for e in expiring_vehicles[:8] %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.detail', vehicle_id=e.vehicle.id) }}">{{ e.vehicle.vehicle_number }} ({{ e.vehicle.plate }})</a></td>
+                    <td>{{ e.label }}</td>
+                    <td><span class="badge {{ e.cls }}">{{ e.msg }}</span></td>
+                </tr>
+                {% endfor %}
+                {% for e in expiring_docs[:6] %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.documents') }}">{{ e.doc.vehicle_number or e.doc.driver_name }}</a></td>
+                    <td>{{ doc_type_labels.get(e.doc.doc_type, e.doc.doc_type) }}</td>
+                    <td><span class="badge {{ e.cls }}">{{ e.label }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state"><div class="empty-state-icon"><i data-lucide="check-circle" width="32" height="32"></i></div><h3>Aucune expiration</h3><p>Tous les documents sont a jour.</p></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="gauge" width="16" height="16"></i> Entretien préventif (km)</span>
+            <a class="btn btn-xs" href="{{ url_for('vehicles.maintenance') }}">Entretien</a>
+        </div>
+        <div class="surface-body">
+            {% if preventive %}
+            <table class="table">
+                <thead><tr><th>Véhicule</th><th>Intervention</th><th>Échéance</th></tr></thead>
+                <tbody>
+                {% for p in preventive %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.detail', vehicle_id=p.vehicle.id) }}">{{ p.vehicle.vehicle_number }}</a></td>
+                    <td>{{ p.label }}</td>
+                    <td><span class="badge {{ p.cls }}">{{ p.msg }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state"><div class="empty-state-icon"><i data-lucide="check-circle" width="32" height="32"></i></div><h3>Aucune échéance</h3><p>Les maintenances a intervalles sont a jour.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1rem">
     <div class="surface-head">
-        <span><i data-lucide="truck" width="16" height="16"></i> Vehicules</span>
-        <div style="display:flex;gap:6px">
-            <a class="btn btn-sm" href="/vehicles/dashboard">Depenses</a>
-            <a class="btn btn-sm btn-primary" href="/vehicles/add">+ Ajouter</a>
+        <span><i data-lucide="activity" width="16" height="16"></i> Activité récente</span>
+        <div style="display:flex;gap:6px;align-items:center">
+            {% set table_selector = '#recent-activity-table' %}{% set export_name = 'activite_vehicules' %}{% include 'components/export_buttons.html' %}
+            <a class="btn btn-xs" href="{{ url_for('vehicles.reports') }}">Rapports</a>
         </div>
     </div>
     <div class="surface-body">
-        <div class="table-toolbar">
-            <div class="table-toolbar-left">
-                <div class="search-bar search-bar-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" data-search-target="#vehicles-table" placeholder="Rechercher..." autocomplete="off">
-                </div>
-            </div>
-            <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#vehicles-table', 'vehicules.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
-            </div>
-        </div>
-
-        {% if vehicles %}
-        <div class="table-wrap">
-            <table class="table sortable-table" id="vehicles-table">
-                <thead>
-                    <tr>
-                        <th class="sortable">N° Vehicule <span class="sort-icon">&#8597;</span></th>
-                        <th class="sortable">Plaque <span class="sort-icon">&#8597;</span></th>
-                        <th>Capacite</th>
-                        <th>Chauffeur</th>
-                        <th>Contact chauffeur</th>
-                        <th>Accompagnatrice</th>
-                        <th>Assurance</th>
-                        <th class="sortable">Etat <span class="sort-icon">&#8597;</span></th>
-                        <th style="width:180px">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for v in vehicles %}
-                    <tr>
-                        <td><strong>{{ v.vehicle_number }}</strong></td>
-                        <td><code>{{ v.plate }}</code></td>
-                        <td>{{ v.capacity }} pers.</td>
-                        <td>
-                            <strong>{{ v.driver_name or '-' }}</strong>
-                            {% if v.driver_license %}<br><span style="font-size:0.75rem;color:var(--muted)">Permis: {{ v.driver_license }}</span>{% endif %}
-                        </td>
-                        <td style="font-size:0.82rem">
-                            {% if v.driver_phone %}<span>{{ v.driver_phone }}</span>{% endif %}
-                            {% if v.driver_id_card %}<br><span style="color:var(--muted)">CNI: {{ v.driver_id_card }}</span>{% endif %}
-                            {% if not v.driver_phone and not v.driver_id_card %}-{% endif %}
-                        </td>
-                        <td>{{ v.escort_name or '-' }}</td>
-                        <td>{% if v.insurance_info %}<span class="badge badge-active">{{ v.insurance_info[:30] }}</span>{% else %}-{% endif %}</td>
-                        <td>
-                            {% if v.status == 'active' %}<span class="badge badge-available">Actif</span>
-                            {% elif v.status == 'maintenance' %}<span class="badge badge-late">Entretien</span>
-                            {% else %}<span class="badge badge-unavailable">Hors service</span>{% endif %}
-                        </td>
-                        <td>
-                            <div class="action-cell">
-                                <a class="btn btn-xs" href="/vehicles/{{ v.id }}/detail">Fiche</a>
-                                <a class="btn btn-xs" href="/vehicles/{{ v.id }}/fuel">Carburant</a>
-                                <a class="btn btn-xs" href="/vehicles/{{ v.id }}/maintenance">Entretien</a>
-                                <a class="btn btn-xs" href="/vehicles/edit/{{ v.id }}">Modifier</a>
-                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer le vehicule {{ v.vehicle_number }} ({{ v.plate }}) ?" data-modal-type="danger" data-modal-action="/vehicles/delete/{{ v.id }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="pagination" id="vehicles-pagination">
-            <span class="pagination-info">1-{{ [vehicles|length, 10]|min }} sur {{ vehicles|length }}</span>
-            <div class="pagination-pages"></div>
-        </div>
+        {% if recent %}
+        <table class="table" id="recent-activity-table">
+            <thead><tr><th>Date</th><th>Véhicule</th><th>Type</th><th>Detail</th><th>Coût</th></tr></thead>
+            <tbody>
+            {% for r in recent %}
+            <tr>
+                <td>{{ r.date }}</td>
+                <td>{{ r.vehicle_number }}</td>
+                <td>
+                    {% if r.type == 'Carburant' %}<span class="badge badge-available">Carburant</span>
+                    {% elif r.type == 'Trajet' %}<span class="badge badge-active">Trajet</span>
+                    {% else %}<span class="badge badge-warning">{{ maintenance_type_labels.get(r.type, r.type) }}</span>{% endif %}
+                </td>
+                <td>{% if r.liters %}{{ r.liters }} L{% else %}{{ r.notes or '-' }}{% endif %}</td>
+                <td>{% if r.cost %}{{ '{:,}'.format(r.cost|round|int).replace(',', ' ') }} FCFA{% else %}-{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
         {% else %}
         <div class="empty-state">
             <div class="empty-state-icon"><i data-lucide="truck" width="32" height="32"></i></div>
-            <h3>Aucun vehicule</h3>
-            <p>Ajoutez le premier vehicule de la flotte.</p>
-            <a class="btn btn-primary" href="/vehicles/add">Ajouter un vehicule</a>
+            <h3>Bienvenue dans le module véhicules</h3>
+            <p>Ajoutez votre premier véhicule, puis enregistrez carburant, entretiens et trajets.</p>
+            <div style="display:flex;gap:8px;justify-content:center;margin-top:0.75rem;flex-wrap:wrap">
+                <a class="btn btn-sm btn-primary" href="{{ url_for('vehicles.add_vehicle') }}">Ajouter un véhicule</a>
+                <a class="btn btn-sm" href="{{ url_for('vehicles.add_driver') }}">Ajouter un chauffeur</a>
+                <a class="btn btn-sm" href="{{ url_for('vehicles.add_trip') }}">Nouveau trajet</a>
+            </div>
         </div>
         {% endif %}
     </div>
@@ -96,13 +175,30 @@
 {% endblock %}
 
 {% block scripts %}
-{% if vehicles %}
+{% if monthly %}
 <script>
-App.Pagination.init({
-    container: document.getElementById('vehicles-pagination'),
-    items: document.querySelectorAll('#vehicles-table tbody tr'),
-    perPage: 10,
-});
+(function(){
+    var months = {{ monthly|map(attribute='label')|list|tojson }};
+    var fuel = {{ monthly|map(attribute='fuel')|list|tojson }};
+    var maint = {{ monthly|map(attribute='maint')|list|tojson }};
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: { labels: months, datasets: [
+            { label: 'Carburant', data: fuel, backgroundColor: '#0EA5E9', borderRadius: 6 },
+            { label: 'Entretien', data: maint, backgroundColor: '#f59e0b', borderRadius: 6 }
+        ]},
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+    });
+    var mt = {{ maintenance_by_type|tojson }};
+    var labels = mt.map(function(m){ return {{ maintenance_type_labels|tojson }}[m.maintenance_type] || m.maintenance_type; });
+    var values = mt.map(function(m){ return m.total; });
+    var colors = ['#0EA5E9','#f59e0b','#ef4444','#10b981','#8b5cf6','#ec4899','#14b8a6','#64748b'];
+    new Chart(document.getElementById('maintChart'), {
+        type: 'doughnut',
+        data: { labels: labels, datasets: [{ data: values, backgroundColor: colors.slice(0, labels.length), borderWidth: 0 }]},
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+})();
 </script>
 {% endif %}
 {% endblock %}

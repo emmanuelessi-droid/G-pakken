@@ -1,7 +1,8 @@
 import os
+import time
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from werkzeug.utils import secure_filename
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from helpers import notify_deletion
 import config
@@ -10,11 +11,13 @@ planning_bp = Blueprint('planning', __name__)
 
 @planning_bp.route('/planning-activites')
 @login_required
+@permission_required('planning.view')
 def index():
     return render_template('planning/index.html', **get_common("Planning et activites"))
 
 @planning_bp.route('/planning')
 @login_required
+@permission_required('planning.view')
 def planning():
     conn = get_db()
     items = conn.execute("SELECT * FROM planning WHERE school_id = ? ORDER BY day_of_week, time_start", (session['user']['school_id'],)).fetchall()
@@ -22,6 +25,7 @@ def planning():
 
 @planning_bp.route('/planning/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('planning.manage')
 def add_planning():
     user = session['user']
     school_id = user['school_id']
@@ -62,6 +66,7 @@ def add_planning():
 
 @planning_bp.route('/activities')
 @login_required
+@permission_required('planning.view')
 def activities():
     conn = get_db()
     items = conn.execute("SELECT * FROM activities WHERE school_id = ? ORDER BY date DESC", (session['user']['school_id'],)).fetchall()
@@ -69,6 +74,7 @@ def activities():
 
 @planning_bp.route('/activities/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('planning.manage')
 def add_activity():
     user = session['user']
     school_id = user['school_id']
@@ -93,7 +99,7 @@ def add_activity():
                 return redirect(url_for('planning.add_activity'))
             upload_dir = config.UPLOADS_DIR / 'activities'
             os.makedirs(upload_dir, exist_ok=True)
-            filename = secure_filename(f"activity_{school_id}_{int(__import__('time').time())}{ext}")
+            filename = secure_filename(f"activity_{school_id}_{int(time.time())}{ext}")
             photo.save(os.path.join(upload_dir, filename))
             image_url = '/static/uploads/activities/' + filename
 
@@ -112,6 +118,7 @@ def add_activity():
 
 @planning_bp.route('/activities/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('planning.manage')
 def edit_activity(id):
     user = session['user']
     school_id = user['school_id']
@@ -145,7 +152,7 @@ def edit_activity(id):
                 return redirect(url_for('planning.edit_activity', id=id))
             upload_dir = config.UPLOADS_DIR / 'activities'
             os.makedirs(upload_dir, exist_ok=True)
-            filename = secure_filename(f"activity_{school_id}_{int(__import__('time').time())}{ext}")
+            filename = secure_filename(f"activity_{school_id}_{int(time.time())}{ext}")
             photo.save(os.path.join(upload_dir, filename))
             image_url = '/static/uploads/activities/' + filename
 
@@ -164,6 +171,7 @@ def edit_activity(id):
 
 @planning_bp.route('/activities/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('planning.manage')
 def delete_activity(id):
     conn = get_db()
     item = conn.execute("SELECT * FROM activities WHERE id = ? AND school_id = ?", (id, session['user']['school_id'])).fetchone()

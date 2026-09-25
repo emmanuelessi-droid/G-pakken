@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Exercices{% endblock %}
 {% block page_title %}Espace exercices{% endblock %}
 {% block content %}
@@ -14,12 +14,16 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     <input type="text" data-search-target="#exercices-table" placeholder="Rechercher..." autocomplete="off">
                 </div>
-            </div>
+            
+        <div class="table-toolbar-right">
+        {% set table_selector = 'exercices-table' %}{% set export_name = 'exercices' %}{% include 'components/export_buttons.html' %}
+        </div>
+        </div>
         </div>
 
         {% if items %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="exercices-table">
+            <table class="table datatable sortable-table" id="exercices-table">
                 <thead>
                     <tr>
                         <th class="sortable">Titre <span class="sort-icon">&#8597;</span></th>
@@ -81,3 +85,4 @@ App.Pagination.init({
 </script>
 {% endif %}
 {% endblock %}
+

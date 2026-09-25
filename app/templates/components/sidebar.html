@@ -1,4 +1,4 @@
-<div class="brand-block">
+﻿<div class="brand-block">
     <img class="brand-logo" src="/static/maison.png" alt="Logo">
     <div>
         <div class="brand-name">{{ settings.school_name }}</div>
@@ -13,7 +13,7 @@
     </a>
     <a class="nav-item {% if request.path == '/parents-space/messages' %}active{% endif %}" href="/parents-space/messages">
         <i data-lucide="mail" width="18" height="18"></i>Messagerie
-        {% if unread_messages and unread_messages > 0 %}<span class="nav-badge" style="background:#16a34a">{{ unread_messages }}</span>{% endif %}
+        <span class="nav-badge" id="sb-msg-badge" style="background:#16a34a{% if not (unread_messages and unread_messages > 0) %};display:none{% endif %}">{{ unread_messages or 0 }}</span>
     </a>
     <a class="nav-item {% if request.path == '/parents-space/appointments' %}active{% endif %}" href="/parents-space/appointments">
         <i data-lucide="calendar" width="18" height="18"></i>Rendez-vous
@@ -32,21 +32,27 @@
     </a>
     <a class="nav-item {% if request.path == '/staff-space/messages' %}active{% endif %}" href="/staff-space/messages">
         <i data-lucide="mail" width="18" height="18"></i>Messagerie
-        {% if unread_messages and unread_messages > 0 %}<span class="nav-badge" style="background:#16a34a">{{ unread_messages }}</span>{% endif %}
+        <span class="nav-badge" id="sb-msg-badge" style="background:#16a34a{% if not (unread_messages and unread_messages > 0) %};display:none{% endif %}">{{ unread_messages or 0 }}</span>
+    </a>
+    <a class="nav-item {% if request.path == '/staff-space/documents' %}active{% endif %}" href="/staff-space/documents">
+        <i data-lucide="folder-open" width="18" height="18"></i>Mes documents
+    </a>
+    <a class="nav-item {% if request.path.startswith('/staff-space/bulletins') %}active{% endif %}" href="/staff-space/bulletins">
+        <i data-lucide="receipt" width="18" height="18"></i>Mes bulletins
+    </a>
+    <a class="nav-item {% if request.path.startswith('/staff-space/besoins') %}active{% endif %}" href="/staff-space/besoins">
+        <i data-lucide="package" width="18" height="18"></i>Besoins & stock
     </a>
     <a class="nav-item" href="/logout">
         <i data-lucide="log-out" width="18" height="18"></i>Deconnexion
     </a>
 {% else %}
-    <div class="nav-section-label">Navigation</div>
+    <div class="nav-section-label">Tableau de bord</div>
     <a class="nav-item {% if request.path == '/dashboard' %}active{% endif %}" href="/dashboard">
         <i data-lucide="layout-dashboard" width="18" height="18"></i>Tableau de bord
     </a>
-    <a class="nav-item {% if request.path == '/staff-space' %}active{% endif %}" href="/staff-space">
-        <i data-lucide="briefcase" width="18" height="18"></i>Espace personnel
-    </a>
 
-    <div class="nav-section-label">Gestion</div>
+    <div class="nav-section-label">Personnes</div>
     <a class="nav-item {% if request.path == '/admissions' %}active{% endif %}" href="/admissions">
         <i data-lucide="user-plus" width="18" height="18"></i>Inscriptions
     </a>
@@ -56,81 +62,159 @@
     <a class="nav-item {% if request.path == '/students' %}active{% endif %}" href="/students">
         <i data-lucide="graduation-cap" width="18" height="18"></i>Enfants
     </a>
+    <div class="nav-group {% if request.path.startswith('/sirh') or request.path.startswith('/staff') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="briefcase" width="18" height="18"></i>Ressources humaines
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
+        <div class="nav-submenu">
+            <a class="nav-item {% if request.path == '/sirh' %}active{% endif %}" href="/sirh"><i data-lucide="layout-dashboard" width="15" height="15"></i>Tableau de bord RH</a>
+            <a class="nav-item {% if request.path == '/staff' %}active{% endif %}" href="/staff"><i data-lucide="users" width="15" height="15"></i>Employes</a>
+            <a class="nav-item {% if request.path == '/sirh/organigramme' %}active{% endif %}" href="/sirh/organigramme"><i data-lucide="hierarchy" width="15" height="15"></i>Organigramme</a>
+            <a class="nav-item {% if request.path == '/sirh/contrats' %}active{% endif %}" href="/sirh/contrats"><i data-lucide="file-text" width="15" height="15"></i>Contrats</a>
+            <a class="nav-item {% if request.path == '/sirh/conges' %}active{% endif %}" href="/sirh/conges"><i data-lucide="umbrella" width="15" height="15"></i>Conges</a>
+            <a class="nav-item {% if request.path == '/sirh/formations' %}active{% endif %}" href="/sirh/formations"><i data-lucide="graduation-cap" width="15" height="15"></i>Formations</a>
+            <a class="nav-item {% if request.path == '/sirh/carrieres' %}active{% endif %}" href="/sirh/carrieres"><i data-lucide="trending-up" width="15" height="15"></i>Carrieres</a>
+            <a class="nav-item {% if request.path == '/sirh/discipline' %}active{% endif %}" href="/sirh/discipline"><i data-lucide="shield-alert" width="15" height="15"></i>Discipline</a>
+            <a class="nav-item {% if request.path == '/sirh/documents' %}active{% endif %}" href="/sirh/documents"><i data-lucide="folder-open" width="15" height="15"></i>Documents RH</a>
+            <a class="nav-item {% if request.path == '/sirh/recrutement' %}active{% endif %}" href="/sirh/recrutement"><i data-lucide="user-plus" width="15" height="15"></i>Recrutement</a>
+            <a class="nav-item {% if request.path == '/staff/evaluations' %}active{% endif %}" href="/staff/evaluations"><i data-lucide="clipboard-check" width="15" height="15"></i>Evaluations</a>
+            <a class="nav-item {% if request.path == '/staff/pointage' %}active{% endif %}" href="/staff/pointage"><i data-lucide="clock" width="15" height="15"></i>Pointage</a>
+            <a class="nav-item {% if request.path.startswith('/biometrie') %}active{% endif %}" href="/biometrie"><i data-lucide="fingerprint" width="15" height="15"></i>Biometrie</a>
+            <a class="nav-item {% if request.path == '/staff/permissions' %}active{% endif %}" href="/staff/permissions"><i data-lucide="shield-check" width="15" height="15"></i>Absences</a>
+            <a class="nav-item {% if request.path == '/sirh/primes' %}active{% endif %}" href="/sirh/primes"><i data-lucide="gift" width="15" height="15"></i>Primes</a>
+            <a class="nav-item {% if request.path.startswith('/sirh/paie') %}active{% endif %}" href="/sirh/paie"><i data-lucide="receipt" width="15" height="15"></i>Paie</a>
+            <a class="nav-item {% if request.path == '/sirh/objectifs' %}active{% endif %}" href="/sirh/objectifs"><i data-lucide="target" width="15" height="15"></i>Objectifs</a>
+            <a class="nav-item {% if request.path == '/sirh/entretiens' %}active{% endif %}" href="/sirh/entretiens"><i data-lucide="message-square" width="15" height="15"></i>Entretiens</a>
+            <a class="nav-item {% if request.path == '/sirh/integration' %}active{% endif %}" href="/sirh/integration"><i data-lucide="user-check" width="15" height="15"></i>Integration</a>
+            <a class="nav-item {% if request.path == '/sirh/horaires' %}active{% endif %}" href="/sirh/horaires"><i data-lucide="clock" width="15" height="15"></i>Horaires</a>
+            <a class="nav-item {% if request.path == '/sirh/permanences' %}active{% endif %}" href="/sirh/permanences"><i data-lucide="calendar-range" width="15" height="15"></i>Permanences</a>
+            <a class="nav-item {% if request.path == '/staff/bilan-hebdo' %}active{% endif %}" href="/staff/bilan-hebdo"><i data-lucide="clipboard-list" width="15" height="15"></i>Bilans hebdo</a>
+            <a class="nav-item {% if request.path == '/sirh/rapports' %}active{% endif %}" href="/sirh/rapports"><i data-lucide="bar-chart-3" width="15" height="15"></i>Rapports RH</a>
+            <a class="nav-item {% if request.path == '/sirh/parametres' %}active{% endif %}" href="/sirh/parametres"><i data-lucide="settings" width="15" height="15"></i>Parametres RH</a>
+        </div>
+    </div>
+    <div class="nav-section-label">Ecole</div>
+    <div class="nav-group {% if request.path.startswith('/accounting') or request.path.startswith('/payroll') or request.path.startswith('/paiements') or request.path.startswith('/tarifs') or request.path.startswith('/billing') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="landmark" width="18" height="18"></i>Comptabilite & Finance
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
+        <div class="nav-submenu">
+            <a class="nav-item {% if request.path == '/accounting' %}active{% endif %}" href="/accounting"><i data-lucide="layout-dashboard" width="15" height="15"></i>Tableau de bord</a>
+            <a class="nav-item {% if request.path == '/accounting/revenues' or request.path.startswith('/accounting/revenues/') %}active{% endif %}" href="/accounting/revenues"><i data-lucide="trending-up" width="15" height="15"></i>Revenus</a>
+            <a class="nav-item {% if request.path == '/accounting/expenses' %}active{% endif %}" href="/accounting/expenses"><i data-lucide="trending-down" width="15" height="15"></i>Dépenses</a>
+            <a class="nav-item {% if request.path == '/accounting/supplier-invoices' %}active{% endif %}" href="/accounting/supplier-invoices"><i data-lucide="file-text" width="15" height="15"></i>Factures fournisseurs</a>
+            <a class="nav-item {% if request.path == '/accounting/cash' %}active{% endif %}" href="/accounting/cash"><i data-lucide="wallet" width="15" height="15"></i>Caisse</a>
+            <a class="nav-item {% if request.path == '/accounting/bank' %}active{% endif %}" href="/accounting/bank"><i data-lucide="landmark" width="15" height="15"></i>Banque</a>
+            <a class="nav-item {% if request.path == '/accounting/budget' %}active{% endif %}" href="/accounting/budget"><i data-lucide="bar-chart-3" width="15" height="15"></i>Budget</a>
+            <a class="nav-item {% if request.path == '/accounting/assets' %}active{% endif %}" href="/accounting/assets"><i data-lucide="building-2" width="15" height="15"></i>Immobilisations</a>
+            <a class="nav-item {% if request.path == '/payroll' %}active{% endif %}" href="/payroll"><i data-lucide="wallet" width="15" height="15"></i>Salaires</a>
+            <a class="nav-item {% if request.path == '/accounting/reports' %}active{% endif %}" href="/accounting/reports"><i data-lucide="file-bar-chart" width="15" height="15"></i>Rapports</a>
+            <a class="nav-item {% if request.path == '/accounting/audit' %}active{% endif %}" href="/accounting/audit"><i data-lucide="history" width="15" height="15"></i>Audit</a>
+            <a class="nav-item {% if request.path == '/tarifs' %}active{% endif %}" href="/tarifs"><i data-lucide="banknote" width="15" height="15"></i>Tarifs</a>
+            <a class="nav-item {% if request.path == '/paiements' %}active{% endif %}" href="/paiements"><i data-lucide="globe" width="15" height="15"></i>Paiements en ligne</a>
+                        <a class="nav-item {% if request.path == '/billing/dashboard' %}active{% endif %}" href="/billing/dashboard"><i data-lucide="badge-euro" width="15" height="15"></i>Suivi des paiements</a>
+  <a class="nav-item {% if request.path == '/billing/enfants' %}active{% endif %}" href="/billing/enfants"><i data-lucide="users" width="15" height="15"></i>Enfants & echeanciers</a>
+  <a class="nav-item {% if request.path == '/billing/paiements' %}active{% endif %}" href="/billing/paiements"><i data-lucide="receipt" width="15" height="15"></i>Paiements scolaires</a>
+            <a class="nav-item {% if request.path == '/billing/receipts' %}active{% endif %}" href="/billing/receipts"><i data-lucide="file-check" width="15" height="15"></i>Recus & factures</a><a class="nav-item {% if request.path == '/paiements/transactions' %}active{% endif %}" href="/paiements/transactions"><i data-lucide="list" width="15" height="15"></i>Transactions</a>
+            <a class="nav-item {% if request.path == '/paiements/requetes' %}active{% endif %}" href="/paiements/requetes"><i data-lucide="inbox" width="15" height="15"></i>Demandes</a>
+        </div>
+    </div>
+    <div class="nav-group {% if request.path.startswith('/pedagogie') or request.path.startswith('/cantine') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="book-open" width="18" height="18"></i>Pedagogie
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
+        <div class="nav-submenu">
+            <a class="nav-item {% if request.path == '/pedagogie' %}active{% endif %}" href="/pedagogie"><i data-lucide="layout-dashboard" width="15" height="15"></i>Tableau de bord</a>
+            <div class="nav-subsection-label">Enseignement</div>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/programmes') %}active{% endif %}" href="/pedagogie/programmes"><i data-lucide="book" width="15" height="15"></i>Programmes</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/progression') %}active{% endif %}" href="/pedagogie/progression"><i data-lucide="trending-up" width="15" height="15"></i>Progression</a>
+            <a class="nav-item {% if request.path == '/pedagogie/normale' %}active{% endif %}" href="/pedagogie/normale"><i data-lucide="book-open" width="15" height="15"></i>Enseignement général</a>
+            <a class="nav-item {% if request.path == '/pedagogie/specialisee' %}active{% endif %}" href="/pedagogie/specialisee"><i data-lucide="puzzle" width="15" height="15"></i>Enseignement spécialisé</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/cahier-textes') %}active{% endif %}" href="/pedagogie/cahier-textes"><i data-lucide="notebook-pen" width="15" height="15"></i>Cahier de textes</a>
+            <div class="nav-subsection-label">Competences & evaluation</div>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/competences') %}active{% endif %}" href="/pedagogie/competences"><i data-lucide="star" width="15" height="15"></i>Competences</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/suivi') %}active{% endif %}" href="/pedagogie/suivi"><i data-lucide="user-check" width="15" height="15"></i>Suivi individuel</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/ide') %}active{% endif %}" href="/pedagogie/ide"><i data-lucide="brain" width="15" height="15"></i>IDE</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/bulletin') %}active{% endif %}" href="/pedagogie/bulletins"><i data-lucide="clipboard-list" width="15" height="15"></i>Bulletins</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/notes') %}active{% endif %}" href="/pedagogie/notes"><i data-lucide="list-checks" width="15" height="15"></i>Notes</a>
+            <div class="nav-subsection-label">Activites & portfolio</div>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/activites') %}active{% endif %}" href="/pedagogie/activites"><i data-lucide="palette" width="15" height="15"></i>Activites & clubs</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/portfolio') %}active{% endif %}" href="/pedagogie/portfolio"><i data-lucide="image" width="15" height="15"></i>Portfolio de l'enfant</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/partenariat') %}active{% endif %}" href="/pedagogie/partenariat"><i data-lucide="handshake" width="15" height="15"></i>Ecole-Parents</a>
+            <div class="nav-subsection-label">Ressources & rapports</div>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/exercices') %}active{% endif %}" href="/pedagogie/exercices"><i data-lucide="file-text" width="15" height="15"></i>Exercices & devoirs</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/procedures') %}active{% endif %}" href="/pedagogie/procedures"><i data-lucide="folder-cog" width="15" height="15"></i>Procedures</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/rapports') %}active{% endif %}" href="/pedagogie/rapports"><i data-lucide="bar-chart-3" width="15" height="15"></i>Rapports</a>
+            <a class="nav-item {% if request.path == '/ai' %}active{% endif %}" href="/ai"><i data-lucide="sparkles" width="15" height="15"></i>IA pedagogique</a>
+            <div class="nav-subsection-label">Vie scolaire</div>
+            <a class="nav-item {% if request.path.startswith('/cantine') %}active{% endif %}" href="/cantine"><i data-lucide="utensils" width="15" height="15"></i>Cantine</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/dossiers') %}active{% endif %}" href="/pedagogie/dossiers"><i data-lucide="folder-open" width="15" height="15"></i>Dossiers inscription</a>
+            <a class="nav-item {% if request.path.startswith('/pedagogie/medical') %}active{% endif %}" href="/pedagogie/medical"><i data-lucide="heart-pulse" width="15" height="15"></i>Dossiers medicaux</a>
+        </div>
+    </div>
+    <a class="nav-item {% if request.path == '/library' %}active{% endif %}" href="/library">
+        <i data-lucide="library" width="18" height="18"></i>Bibliotheque
+    </a>
+    <a class="nav-item {% if request.path.startswith('/stock') %}active{% endif %}" href="/stock">
+        <i data-lucide="package" width="18" height="18"></i>Stock
+    </a>
+    <a class="nav-item {% if request.path.startswith('/staff-space/besoins') %}active{% endif %}" href="/staff-space/besoins">
+        <i data-lucide="clipboard-list" width="18" height="18"></i>Besoins & stock
+    </a>
+    <div class="nav-group {% if request.path.startswith('/vehicles') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="truck" width="18" height="18"></i>Véhicules
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
+        <div class="nav-submenu">
+            <a class="nav-item {% if request.path == '/vehicles' %}active{% endif %}" href="/vehicles"><i data-lucide="layout-dashboard" width="15" height="15"></i>Tableau de bord</a>
+            <a class="nav-item {% if '/vehicles/fleet' in request.path %}active{% endif %}" href="/vehicles/fleet"><i data-lucide="bus" width="15" height="15"></i>Parc automobile</a>
+            <a class="nav-item {% if '/vehicles/drivers' in request.path %}active{% endif %}" href="/vehicles/drivers"><i data-lucide="user-round" width="15" height="15"></i>Chauffeurs</a>
+            <a class="nav-item {% if '/vehicles/assignments' in request.path %}active{% endif %}" href="/vehicles/assignments"><i data-lucide="link" width="15" height="15"></i>Affectations</a>
+            <a class="nav-item {% if '/vehicles/transport' in request.path %}active{% endif %}" href="/vehicles/transport"><i data-lucide="school" width="15" height="15"></i>Transport scolaire</a>
+            <a class="nav-item {% if '/vehicles/transport/trips' in request.path %}active{% endif %}" href="/vehicles/transport/trips"><i data-lucide="book-open" width="15" height="15"></i>Carnet de bord</a>
+            <a class="nav-item {% if '/vehicles/fuel' in request.path %}active{% endif %}" href="/vehicles/fuel"><i data-lucide="fuel" width="15" height="15"></i>Carburant</a>
+            <a class="nav-item {% if '/vehicles/maintenance' in request.path %}active{% endif %}" href="/vehicles/maintenance"><i data-lucide="wrench" width="15" height="15"></i>Entretien</a>
+            <a class="nav-item {% if '/vehicles/documents' in request.path %}active{% endif %}" href="/vehicles/documents"><i data-lucide="file-text" width="15" height="15"></i>Assurance</a>
+            <a class="nav-item {% if '/vehicles/inspections' in request.path %}active{% endif %}" href="/vehicles/inspections"><i data-lucide="clipboard-check" width="15" height="15"></i>Contrôles</a>
+            <a class="nav-item {% if '/vehicles/incidents' in request.path %}active{% endif %}" href="/vehicles/incidents"><i data-lucide="alert-triangle" width="15" height="15"></i>Incidents</a>
+            <a class="nav-item {% if '/vehicles/gps' in request.path %}active{% endif %}" href="/vehicles/gps"><i data-lucide="map-pin" width="15" height="15"></i>Géolocalisation</a>
+            <a class="nav-item {% if '/vehicles/reports' in request.path %}active{% endif %}" href="/vehicles/reports"><i data-lucide="bar-chart-3" width="15" height="15"></i>Rapports</a>
+        </div>
+    </div>
+    <a class="nav-item {% if request.path == '/gallery' %}active{% endif %}" href="/gallery">
+        <i data-lucide="image" width="18" height="18"></i>Galerie
+    </a>
+    <div class="nav-group {% if request.path.startswith('/association') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="handshake" width="18" height="18"></i>Association
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
+        <div class="nav-submenu">
+            <a class="nav-item {% if request.path == '/association' %}active{% endif %}" href="/association"><i data-lucide="layout-dashboard" width="15" height="15"></i>Tableau de bord</a>
+            <a class="nav-item {% if request.path == '/association/members' %}active{% endif %}" href="/association/members"><i data-lucide="users" width="15" height="15"></i>Adherents</a>
+            <a class="nav-item {% if request.path == '/association/subscriptions' %}active{% endif %}" href="/association/subscriptions"><i data-lucide="credit-card" width="15" height="15"></i>Cotisations</a>
+            <a class="nav-item {% if request.path == '/association/activities' %}active{% endif %}" href="/association/activities"><i data-lucide="calendar-check" width="15" height="15"></i>Activites</a>
+            <a class="nav-item {% if request.path == '/association/clubs' %}active{% endif %}" href="/association/clubs"><i data-lucide="layers" width="15" height="15"></i>Clubs</a>
+            <a class="nav-item {% if request.path == '/association/events' %}active{% endif %}" href="/association/events"><i data-lucide="party-popper" width="15" height="15"></i>Evenements</a>
+            <a class="nav-item {% if request.path == '/association/volunteers' %}active{% endif %}" href="/association/volunteers"><i data-lucide="heart-handshake" width="15" height="15"></i>Benevoles</a>
+            <a class="nav-item {% if request.path == '/association/documents' %}active{% endif %}" href="/association/documents"><i data-lucide="folder-open" width="15" height="15"></i>Documents</a>
+            <a class="nav-item {% if request.path == '/association/finances' %}active{% endif %}" href="/association/finances"><i data-lucide="landmark" width="15" height="15"></i>Finances</a>
+            <a class="nav-item {% if request.path == '/association/communications' %}active{% endif %}" href="/association/communications"><i data-lucide="message-square" width="15" height="15"></i>Communications</a>
+            <a class="nav-item {% if request.path == '/association/rapports' %}active{% endif %}" href="/association/rapports"><i data-lucide="bar-chart-3" width="15" height="15"></i>Rapports</a>
+            <a class="nav-item {% if request.path == '/association/parametres' %}active{% endif %}" href="/association/parametres"><i data-lucide="settings" width="15" height="15"></i>Parametres</a>
+        </div>
+    </div>
     {% if user.role == 'superadmin' %}
     <a class="nav-item {% if request.path == '/schools' %}active{% endif %}" href="/schools">
         <i data-lucide="building-2" width="18" height="18"></i>Ecoles
     </a>
     {% endif %}
 
-    <div class="nav-section-label">Ressources humaines</div>
-    <div class="nav-group {% if request.path.startswith('/staff') %}open{% endif %}">
-        <div class="nav-group-header">
-            <i data-lucide="briefcase" width="18" height="18"></i>Personnel
-            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
-        </div>
-        <div class="nav-submenu">
-            <a class="nav-item {% if request.path == '/staff' %}active{% endif %}" href="/staff"><i data-lucide="users" width="15" height="15"></i>Liste du personnel</a>
-            <a class="nav-item {% if request.path == '/staff/evaluations' %}active{% endif %}" href="/staff/evaluations"><i data-lucide="clipboard-check" width="15" height="15"></i>Evaluations</a>
-            <a class="nav-item {% if request.path == '/staff/pointage' %}active{% endif %}" href="/staff/pointage"><i data-lucide="clock" width="15" height="15"></i>Feuille de pointage</a>
-            <a class="nav-item {% if request.path.startswith('/biometrie') %}active{% endif %}" href="/biometrie"><i data-lucide="fingerprint" width="15" height="15"></i>Pointage biométrique</a>
-            <a class="nav-item {% if request.path == '/staff/permissions' %}active{% endif %}" href="/staff/permissions"><i data-lucide="shield-check" width="15" height="15"></i>Gestion absences</a>
-            <a class="nav-item {% if request.path.startswith('/staff/bilan-hebdo') %}active{% endif %}" href="/staff/bilan-hebdo"><i data-lucide="clipboard-list" width="15" height="15"></i>Bilans hebdo</a>
-        </div>
-    </div>
-
-    <div class="nav-section-label">Services</div>
-    <a class="nav-item {% if request.path == '/library' %}active{% endif %}" href="/library">
-        <i data-lucide="library" width="18" height="18"></i>Bibliotheque
-    </a>
-    <a class="nav-item {% if request.path == '/stock' %}active{% endif %}" href="/stock">
-        <i data-lucide="package" width="18" height="18"></i>Stock
-    </a>
-    <div class="nav-group {% if request.path.startswith('/vehicles') %}open{% endif %}">
-        <div class="nav-group-header">
-            <i data-lucide="truck" width="18" height="18"></i>Vehicules
-            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
-        </div>
-        <div class="nav-submenu">
-            <a class="nav-item {% if request.path == '/vehicles' %}active{% endif %}" href="/vehicles"><i data-lucide="list" width="15" height="15"></i>Liste des vehicules</a>
-            <a class="nav-item {% if request.path == '/vehicles/dashboard' %}active{% endif %}" href="/vehicles/dashboard"><i data-lucide="bar-chart-3" width="15" height="15"></i>Depenses</a>
-        </div>
-    </div>
-
-    <div class="nav-group {% if request.path.startswith('/accounting') or request.path.startswith('/billing') or request.path.startswith('/payroll') or request.path.startswith('/paiements') %}open{% endif %}">
-        <div class="nav-group-header">
-            <i data-lucide="landmark" width="18" height="18"></i>Comptabilite
-            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
-        </div>
-        <div class="nav-submenu">
-            <a class="nav-item {% if request.path == '/accounting' %}active{% endif %}" href="/accounting"><i data-lucide="bar-chart-3" width="15" height="15"></i>Tableau de bord</a>
-            <a class="nav-item {% if request.path == '/billing' %}active{% endif %}" href="/billing"><i data-lucide="credit-card" width="15" height="15"></i>Facturation</a>
-            <a class="nav-item {% if request.path == '/paiements' %}active{% endif %}" href="/paiements"><i data-lucide="globe" width="15" height="15"></i>Paiements en ligne</a>
-            <a class="nav-item {% if request.path == '/paiements/transactions' %}active{% endif %}" href="/paiements/transactions"><i data-lucide="list" width="15" height="15"></i>Transactions</a>
-            <a class="nav-item {% if request.path == '/paiements/requetes' %}active{% endif %}" href="/paiements/requetes"><i data-lucide="inbox" width="15" height="15"></i>Demandes</a>
-            <a class="nav-item {% if request.path == '/payroll' %}active{% endif %}" href="/payroll"><i data-lucide="wallet" width="15" height="15"></i>Paie</a>
-        </div>
-    </div>
-
-    <a class="nav-item {% if request.path == '/gallery' %}active{% endif %}" href="/gallery">
-        <i data-lucide="image" width="18" height="18"></i>Galerie
-    </a>
-    <a class="nav-item {% if request.path == '/communications' %}active{% endif %}" href="/communications">
-        <i data-lucide="message-square" width="18" height="18"></i>Communications
-    </a>
-    <a class="nav-item {% if request.path == '/messaging' or request.path.startswith('/messaging/staff') %}active{% endif %}" href="/messaging">
-        <i data-lucide="mail" width="18" height="18"></i>Messagerie
-        {% if unread_messages and unread_messages > 0 %}<span class="nav-badge" style="background:#16a34a">{{ unread_messages }}</span>{% endif %}
-        {% if unread_staff_messages and unread_staff_messages > 0 %}<span class="nav-badge" style="background:#7c3aed">{{ unread_staff_messages }}</span>{% endif %}
-    </a>
-    <a class="nav-item {% if request.path == '/appointments' %}active{% endif %}" href="/appointments">
-        <i data-lucide="calendar" width="18" height="18"></i>Rendez-vous
-        {% if unread_appointments and unread_appointments > 0 %}<span class="nav-badge" style="background:#e65100">{{ unread_appointments }}</span>{% endif %}
-    </a>
-    <a class="nav-item {% if request.path == '/suggestions' %}active{% endif %}" href="/suggestions">
-        <i data-lucide="lightbulb" width="18" height="18"></i>Suggestions
-    </a>
-
-    <div class="nav-section-label">Planning</div>
+    <div class="nav-section-label">Activites</div>
     <div class="nav-group {% if request.path.startswith('/planning') or request.path.startswith('/activities') %}open{% endif %}">
         <div class="nav-group-header">
             <i data-lucide="calendar" width="18" height="18"></i>Planning & activites
@@ -141,47 +225,50 @@
             <a class="nav-item {% if request.path == '/activities' %}active{% endif %}" href="/activities"><i data-lucide="sparkles" width="15" height="15"></i>Activites</a>
         </div>
     </div>
-
     <a class="nav-item {% if request.path == '/pakken-event' %}active{% endif %}" href="/pakken-event">
         <i data-lucide="party-popper" width="18" height="18"></i>Pakken Event
     </a>
+    <a class="nav-item {% if request.path == '/events' %}active{% endif %}" href="/events">
+        <i data-lucide="calendar-check" width="18" height="18"></i>Evenements
+    </a>
 
-    <div class="nav-section-label">Pedagogie</div>
-    <div class="nav-group {% if request.path.startswith('/pedagogie') %}open{% endif %}">
-        <div class="nav-group-header">
-            <i data-lucide="book-open" width="18" height="18"></i>Pedagogie
-            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
-        </div>
-        <div class="nav-submenu">
-            <a class="nav-item {% if request.path == '/pedagogie/normale' %}active{% endif %}" href="/pedagogie/normale"><i data-lucide="book" width="15" height="15"></i>Enseignement normal</a>
-            <a class="nav-item {% if request.path == '/pedagogie/specialisee' %}active{% endif %}" href="/pedagogie/specialisee"><i data-lucide="puzzle" width="15" height="15"></i>Enseignement specialise</a>
-            <a class="nav-item {% if request.path == '/pedagogie/bilan' %}active{% endif %}" href="/pedagogie/bilan"><i data-lucide="bar-chart-3" width="15" height="15"></i>Bilan des competences</a>
-            <a class="nav-item {% if request.path == '/pedagogie/notes' %}active{% endif %}" href="/pedagogie/notes"><i data-lucide="clipboard-list" width="15" height="15"></i>Notes</a>
-            <a class="nav-item {% if request.path == '/pedagogie/exercices' %}active{% endif %}" href="/pedagogie/exercices"><i data-lucide="file-text" width="15" height="15"></i>Espace exercices</a>
-            <a class="nav-item {% if request.path == '/pedagogie/procedures' %}active{% endif %}" href="/pedagogie/procedures"><i data-lucide="list-checks" width="15" height="15"></i>Procedures</a>
-            <a class="nav-item {% if request.path == '/pedagogie/cantine' %}active{% endif %}" href="/pedagogie/cantine"><i data-lucide="utensils" width="15" height="15"></i>Cantine</a>
-            <a class="nav-item {% if request.path == '/pedagogie/tarifs' %}active{% endif %}" href="/pedagogie/tarifs"><i data-lucide="banknote" width="15" height="15"></i>Tarifs</a>
-            <a class="nav-item {% if request.path == '/pedagogie/dossiers' %}active{% endif %}" href="/pedagogie/dossiers"><i data-lucide="folder-open" width="15" height="15"></i>Documents d'inscription</a>
-            <a class="nav-item {% if request.path == '/pedagogie/medical' %}active{% endif %}" href="/pedagogie/medical"><i data-lucide="heart-pulse" width="15" height="15"></i>Dossiers medicaux</a>
-            <a class="nav-item {% if request.path == '/pedagogie/cahier' %}active{% endif %}" href="/pedagogie/cahier"><i data-lucide="book-open" width="15" height="15"></i>Cahier numerique</a>
-        </div>
-    </div>
+    <div class="nav-section-label">Communications</div>
+    <a class="nav-item {% if request.path == '/messaging' or request.path.startswith('/messaging/staff') %}active{% endif %}" href="/messaging">
+        <i data-lucide="mail" width="18" height="18"></i>Messagerie
+        <span class="nav-badge" id="sb-msg-badge" style="background:#16a34a{% if not (unread_messages and unread_messages > 0) %};display:none{% endif %}">{{ unread_messages or 0 }}</span>
+        <span class="nav-badge" id="sb-msg-staff-badge" style="background:#7c3aed{% if not (unread_staff_messages and unread_staff_messages > 0) %};display:none{% endif %}">{{ unread_staff_messages or 0 }}</span>
+    </a>
+    <a class="nav-item {% if request.path == '/communications' %}active{% endif %}" href="/communications">
+        <i data-lucide="message-square" width="18" height="18"></i>Communications
+    </a>
+    <a class="nav-item {% if request.path == '/appointments' %}active{% endif %}" href="/appointments">
+        <i data-lucide="calendar" width="18" height="18"></i>Rendez-vous
+        {% if unread_appointments and unread_appointments > 0 %}<span class="nav-badge" style="background:#e65100">{{ unread_appointments }}</span>{% endif %}
+    </a>
+    <a class="nav-item {% if request.path == '/suggestions' %}active{% endif %}" href="/suggestions">
+        <i data-lucide="lightbulb" width="18" height="18"></i>Suggestions
+    </a>
 
     <div class="nav-section-label">Systeme</div>
-    <a class="nav-item {% if request.path.startswith('/users') %}active{% endif %}" href="/users">
-        <i data-lucide="users" width="18" height="18"></i>Utilisateurs
-    </a>
     <a class="nav-item {% if request.path == '/manuel' %}active{% endif %}" href="/manuel">
         <i data-lucide="book-open" width="18" height="18"></i>Manuel
     </a>
-    <a class="nav-item {% if request.path == '/settings' %}active{% endif %}" href="/settings">
-        <i data-lucide="settings" width="18" height="18"></i>Parametres
-    </a>
+    <div class="nav-group {% if request.path == '/settings' or request.path.startswith('/users') or request.path.startswith('/roles') %}open{% endif %}">
+        <div class="nav-group-header">
+            <i data-lucide="settings" width="18" height="18"></i>Parametres
+            <i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i>
+        </div>
+        <div class="nav-submenu">
+            <a class="nav-item {% if request.path == '/settings' %}active{% endif %}" href="/settings"><i data-lucide="sliders-horizontal" width="15" height="15"></i>Parametres</a>
+            <a class="nav-item {% if request.path.startswith('/users') %}active{% endif %}" href="/users"><i data-lucide="users" width="15" height="15"></i>Utilisateurs</a>
+            <a class="nav-item {% if request.path.startswith('/roles') %}active{% endif %}" href="/roles"><i data-lucide="shield" width="15" height="15"></i>Roles & permissions</a>
+        </div>
+    </div>
     <a class="nav-item" href="/logout">
         <i data-lucide="log-out" width="18" height="18"></i>Deconnexion
     </a>
 {% endif %}
 </nav>
 <div class="sidebar-note">
-    <p>Annee scolaire {{ settings.school_year }}</p>
+    <p>Année scolaire {{ settings.school_year }}</p>
 </div>

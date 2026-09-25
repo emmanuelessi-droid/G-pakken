@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Nouveau mouvement{% endblock %}
+{% block page_title %}Nouveau mouvement{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:700px">
+    <div class="surface-head"><span><i data-lucide="git-branch" width="16" height="16"></i> Enregistrer un mouvement</span></div>
+    <div class="surface-body">
+        <form method="POST">
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Type de mouvement</label>
+                <select name="type" class="form-control">
+                    <option value="promotion">Promotion</option>
+                    <option value="mutation">Mutation</option>
+                    <option value="affectation">Affectation</option>
+                    <option value="titularisation">Titularisation</option>
+                    <option value="retraite">Retraite</option>
+                </select>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Poste avant</label>
+                    <input type="text" name="poste_avant" class="form-control" placeholder="Ex: Enseignant">
+                </div>
+                <div class="form-group">
+                    <label>Poste apres</label>
+                    <input type="text" name="poste_apres" class="form-control" placeholder="Ex: Coordinateur pedagogique">
+                    <small style="color:#94a3b8">Le poste de l'employe sera mis a jour automatiquement</small>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Date du mouvement *</label>
+                    <input type="date" name="date_mouvement" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Motif</label>
+                    <input type="text" name="motif" class="form-control" placeholder="Ex: Excellent resultats, anciennete...">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('sirh.carrieres_mouvements') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

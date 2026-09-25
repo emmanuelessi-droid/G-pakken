@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Assurance & documents{% endblock %}
+{% block page_title %}Assurance & documents{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="file-text" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_count }}</strong><span>Documents</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="shield-check" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ ok_count }}</strong><span>A jour</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="alert-triangle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ expiring_count }}</strong><span>A renouveler</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="calendar" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ no_date_count }}</strong><span>Sans échéance</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="file-text" width="16" height="16"></i> Documents (assurance, carte grise, visite technique, permis)</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('vehicles.add_document') }}">+ Ajouter un document</a>
+    </div>
+    <div class="surface-body">
+        {% if expiring_count %}
+        <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:0.7rem 1rem;margin-bottom:1rem;font-size:0.88rem;display:flex;align-items:center;gap:0.6rem">
+            <i data-lucide="alert-triangle" width="18" height="18" style="color:#e65100"></i>
+            <span><strong>{{ expiring_count }} document(s)</strong> arrivent à expiration prochainement ou sont déjà expirés.</span>
+        </div>
+        {% endif %}
+
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="doc-search" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#doc-table' %}{% set export_name = 'assurance_vehicules' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if docs %}
+        <div class="table-wrap">
+            <table class="table" id="doc-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Titre</th>
+                        <th>Véhicule / Chauffeur</th>
+                        <th>Échéance</th>
+                        <th>Statut</th>
+                        <th>Fichier</th>
+                        <th style="width:130px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in docs %}
+                    <tr>
+                        <td><span class="badge badge-active">{{ doc_type_labels.get(d.doc_type, d.doc_type) }}</span></td>
+                        <td>{{ d.title or '-' }}</td>
+                        <td>{% if d.vehicle_number %}{{ d.vehicle_number }} <code>{{ d.plate }}</code>{% elif d.driver_name %}{{ d.driver_name }}{% else %}-{% endif %}</td>
+                        <td>{{ d.expires_at or '-' }}</td>
+                        <td><span class="badge {{ d.expiry_cls }}">{{ d.expiry_label or 'Sans échéance' }}</span></td>
+                        <td>{% if d.file_path %}<a class="btn btn-xs" href="{{ url_for('vehicles.download_document', id=d.id) }}">Telecharger</a>{% else %}<span style="color:var(--muted)">-</span>{% endif %}</td>
+                        <td>
+                            <div class="action-cell">
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer ce document ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_document', id=d.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="file-text" width="32" height="32"></i></div>
+            <h3>Aucun document</h3>
+            <p>Ajoutez les assurances, cartes grises et autres documents des véhicules.</p>
+            <a class="btn btn-primary" href="{{ url_for('vehicles.add_document') }}">Ajouter un document</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if docs %}
+<script>
+$(document).ready(function () {
+    const table = $('#doc-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        order: [[3, 'asc']],
+        pageLength: 15,
+        dom: 'tip',
+    });
+    $('#doc-search').on('keyup', function () { table.search(this.value).draw(); });
+});
+</script>
+{% endif %}
+{% endblock %}

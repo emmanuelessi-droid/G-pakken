@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Modifier{% else %}Ajouter{% endif %} un document{% endblock %}
+{% block page_title %}{% if item %}Modifier{% else %}Ajouter{% endif %} un document{% endblock %}
+{% block content %}
+<div class="subnav-horizontal">
+    <a class="subnav-item {% if request.path == '/admissions' %}active{% endif %}" href="/admissions">
+        <i data-lucide="user-plus" width="15" height="15"></i>Inscriptions
+    </a>
+    <a class="subnav-item {% if '/admissions/documents' in request.path %}active{% endif %}" href="{{ url_for('admissions.dossiers') }}">
+        <i data-lucide="folder-open" width="15" height="15"></i>Documents d'inscription
+    </a>
+</div>
+
+<div class="surface-card" style="max-width:600px">
+    <div class="surface-head">
+        <span><i data-lucide="folder-open" width="16" height="16"></i> {% if item %}Modifier{% else %}Ajouter{% endif %} un document</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-group">
+                <div class="floating-group">
+                    <input type="text" name="document_name" id="document_name" value="{{ item.document_name if item else '' }}" placeholder=" " required>
+                    <label for="document_name">Nom du document</label>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <select name="category" required>
+                            <option value="" {% if not item %}selected{% endif %} disabled></option>
+                            <option value="Identite" {% if item and item.category == 'Identite' %}selected{% endif %}>Identite</option>
+                            <option value="Photos" {% if item and item.category == 'Photos' %}selected{% endif %}>Photos</option>
+                            <option value="Residence" {% if item and item.category == 'Residence' %}selected{% endif %}>Residence</option>
+                            <option value="Medical" {% if item and item.category == 'Medical' %}selected{% endif %}>Medical</option>
+                            <option value="Financier" {% if item and item.category == 'Financier' %}selected{% endif %}>Financier</option>
+                            <option value="Scolarite" {% if item and item.category == 'Scolarite' %}selected{% endif %}>Scolarite</option>
+                            <option value="General" {% if item and item.category == 'General' %}selected{% endif %}>General</option>
+                        </select>
+                        <label for="category">Categorie</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="number" name="order_index" id="order_index" value="{{ item.order_index if item else '0' }}" placeholder=" " min="0">
+                        <label for="order_index">Ordre</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <textarea name="description" id="description" rows="2" placeholder=" ">{{ item.description if item else '' }}</textarea>
+                    <label for="description">Description</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <textarea name="notes" id="notes" rows="2" placeholder=" ">{{ item.notes if item else '' }}</textarea>
+                    <label for="notes">Notes</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="is_required" value="1" {% if not item or item.is_required %}checked{% endif %}>
+                    <span>Document obligatoire</span>
+                </label>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="{{ url_for('admissions.dossiers') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

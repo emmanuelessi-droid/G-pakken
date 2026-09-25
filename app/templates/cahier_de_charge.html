@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr" class="light-mode">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>Cahier des charges | {{ settings.school_name if settings and settings.school_name else 'Gestion scolaire' }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/components.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+:root {
+    --cahier-primary: #1e293b;
+    --cahier-accent: #0EA5E9;
+    --cahier-border: #e2e8f0;
+    --cahier-muted: #64748b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    line-height: 1.6;
+}
+.cahier-header {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    color: #fff;
+    padding: 24px 32px;
+}
+.cahier-header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em; }
+.cahier-header p { color: #94a3b8; font-size: 0.85rem; margin-top: 4px; }
+.cahier-wrap { max-width: 900px; margin: 24px auto; padding: 0 20px; }
+.cahier-card {
+    background: #fff;
+    border: 1px solid var(--cahier-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+}
+.cahier-card h2 {
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--cahier-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--cahier-border);
+}
+.cahier-card h3 { font-size: 0.92rem; font-weight: 600; margin: 14px 0 6px; color: var(--cahier-primary); }
+.cahier-card p, .cahier-card li { font-size: 0.88rem; color: #475569; }
+.cahier-card ul, .cahier-card ol { padding-left: 22px; }
+.cahier-card li { margin-bottom: 4px; }
+.cahier-card table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+.cahier-card th, .cahier-card td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--cahier-border); }
+.cahier-card th { background: #f8fafc; font-weight: 600; color: var(--cahier-primary); }
+.tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    background: #e0f2fe;
+    color: #0369a1;
+    margin-right: 6px;
+}
+.cahier-footer { text-align: center; color: #94a3b8; font-size: 0.78rem; padding: 16px 0 32px; }
+.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.meta-grid div { background: #f8fafc; border: 1px solid var(--cahier-border); border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; }
+.meta-grid strong { color: var(--cahier-primary); }
+    </style>
+</head>
+<body>
+    <div class="cahier-header">
+        <h1>📋 Cahier des charges</h1>
+        <p>{{ settings.school_name if settings and settings.school_name else 'Plateforme de gestion scolaire' }} — Édité le {{ today }}</p>
+    </div>
+
+    <div class="cahier-wrap">
+        <div class="cahier-card">
+            <h2><i data-lucide="info" width="16" height="16"></i> Présentation du document</h2>
+            <p>Ce cahier des charges décrit les besoins couverts par la plateforme de gestion et organise les exigences fonctionnelles de l'établissement.</p>
+            <div class="meta-grid">
+                <div><strong>Établissement :</strong> {{ settings.school_name if settings and settings.school_name else 'Maison Pakken' }}</div>
+                <div><strong>Version :</strong> 1.0</div>
+                <div><strong>Date d'édition :</strong> {{ today }}</div>
+                <div><strong>Modules couverts :</strong> 8</div>
+            </div>
+        </div>
+
+        <div class="cahier-card">
+            <h2><i data-lucide="target" width="16" height="16"></i> 1. Objectifs</h2>
+            <ul>
+                <li>Centraliser la gestion des élèves, parents et personnels.</li>
+                <li>Digitaliser les inscriptions, paiements et le suivi pédagogique.</li>
+                <li>Automatiser les communications (messagerie, notifications, cahier de liaison).</li>
+                <li>Suivre les présences, la cantine, le transport et la biométrie.</li>
+            </ul>
+        </div>
+
+        <div class="cahier-card">
+            <h2><i data-lucide="layers" width="16" height="16"></i> 2. Modules fonctionnels</h2>
+            <table>
+                <thead>
+                    <tr><th>Module</th><th>Description</th><th>Priorité</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Personnes</td><td>Élèves, parents, personnel, utilisateurs &amp; rôles</td><td><span class="tag">Haute</span></td></tr>
+                    <tr><td>École</td><td>Comptabilité, paiements, tarifs, salaires, budget</td><td><span class="tag">Haute</span></td></tr>
+                    <tr><td>Activités</td><td>Pédagogie, cantine, transports, bibliothèque, événements</td><td><span class="tag">Haute</span></td></tr>
+                    <tr><td>Communications</td><td>Messagerie, annonces, cahier de liaison, notifications</td><td><span class="tag">Moyenne</span></td></tr>
+                    <tr><td>RH</td><td>Présences, congés, contrats, recrutement, évaluations</td><td><span class="tag">Moyenne</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="cahier-card">
+            <h2><i data-lucide="check-circle" width="16" height="16"></i> 3. Exigences transverses</h2>
+            <ul>
+                <li>Sécurité : mots de passe hachés, sessions protégées, CSRF, permissions par rôle.</li>
+                <li>Fiabilité : sauvegardes de la base, migrations versionnées.</li>
+                <li>Accessibilité : interface monolingue (français), responsive.</li>
+                <li>Traçabilité : journal d'audit des opérations sensibles.</li>
+            </ul>
+        </div>
+
+        <div class="cahier-card">
+            <h2><i data-lucide="flag" width="16" height="16"></i> 4. Périmètre hors-ligne</h2>
+            <p>Les éléments suivants font l'objet d'une évolution ultérieure :</p>
+            <ul>
+                <li>Application mobile native (hors API mobile embarquée).</li>
+                <li>Intégration bancaire automatique avancée.</li>
+                <li>Module de catalogue / preuve de paiement automatisée.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="cahier-footer">Document généré par la plateforme — {{ settings.school_name if settings and settings.school_name else 'Maison Pakken' }} · {{ today }}</div>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

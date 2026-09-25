@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Progression pedagogique{% endblock %}
+{% block page_title %}Progression pedagogique{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div class="stats-grid-3" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="trending-up" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ avg_total }}%</strong><span>Progression moyenne</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="layers" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ rows|length }}</strong><span>Matieres suivees</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="school" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ by_level|length }}</strong><span>Classes suivies</span></div>
+    </div>
+</div>
+
+<p style="font-size:.85rem;color:#64748b;margin:-.5rem 0 1rem">Répond à la question : <strong>où en est chaque classe dans le programme ?</strong> Cliquez sur les + / - pour ajuster.</p>
+
+<div class="grid-2">
+    {% for l, l_rows in by_level.items() %}
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="school" width="16" height="16"></i> {{ l }}</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Matiere</th><th>Progression</th><th>Maj</th></tr></thead>
+                <tbody>
+                    {% for r in l_rows %}
+                    <tr>
+                        <td><strong>{{ r.subject }}</strong></td>
+                        <td style="min-width:180px">
+                            <div style="display:flex;align-items:center;gap:.5rem">
+                                <div style="flex:1;background:#e2e8f0;border-radius:4px;height:9px;overflow:hidden">
+                                    <div style="height:100%;background:{{ '#22c55e' if r.progression >= 100 else ('#e8600a' if r.progression >= 50 else '#f59e0b') }};width:{{ r.progression }}%"></div>
+                                </div>
+                                <span style="font-size:.8rem;font-weight:700;width:38px">{{ r.progression }}%</span>
+                            </div>
+                        </td>
+                        <td style="white-space:nowrap">
+                            <form method="POST" action="{{ url_for('pedagogie.update_progression') }}" style="display:flex;gap:.2rem">
+                                <input type="hidden" name="level" value="{{ l }}">
+                                <input type="hidden" name="subject" value="{{ r.subject }}">
+                                <button type="submit" name="value" value="{{ r.progression - 10 }}" class="btn btn-xs">-10</button>
+                                <button type="submit" name="value" value="{{ r.progression + 10 }}" class="btn btn-xs">+10</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="surface-card" style="grid-column:1/-1">
+        <div class="surface-body" style="padding:2rem;text-align:center;color:#64748b">Aucune progression renseignee. Utilisez le formulaire ci-dessous.</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="surface-card" style="margin-top:1.5rem">
+    <div class="surface-head"><span><i data-lucide="plus" width="16" height="16"></i> Mettre a jour une progression</span></div>
+    <div class="surface-body">
+        <form method="POST" action="{{ url_for('pedagogie.update_progression') }}" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+            <select name="level" class="form-control" style="width:auto">
+                {% for l in levels %}<option value="{{ l }}" {% if level_filter == l %}selected{% endif %}>{{ l }}</option>{% endfor %}
+            </select>
+            <select name="subject" class="form-control" style="width:auto">
+                {% for s in subjects %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+            <input type="number" name="value" min="0" max="100" value="50" class="form-control" style="width:90px">
+            <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

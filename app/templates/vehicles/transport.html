@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Transport scolaire{% endblock %}
+{% block page_title %}Transport scolaire{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="route" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ circuits|length }}</strong><span>Circuits</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ circuits_active }}</strong><span>Circuits actifs</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="map-pin" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_stops }}</strong><span>Arrêts</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="users" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_enrolled }}</strong><span>Élèves inscrits</span></div></div>
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
+    <a class="btn btn-sm btn-primary" href="{{ url_for('vehicles.add_circuit') }}"><i data-lucide="plus" width="14" height="14"></i> Nouveau circuit</a>
+    <a class="btn btn-sm" href="{{ url_for('vehicles.add_enrollment') }}"><i data-lucide="user-plus" width="14" height="14"></i> Inscrire un élève</a>
+    <a class="btn btn-sm" href="{{ url_for('vehicles.add_trip') }}"><i data-lucide="book-open" width="14" height="14"></i> Nouveau trajet</a>
+</div>
+
+<div class="surface-card" style="margin-bottom:1rem">
+    <div class="surface-head"><span><i data-lucide="route" width="16" height="16"></i> Circuits</span></div>
+    <div class="surface-body">
+        {% if circuits %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Circuit</th><th>Véhicule</th><th>Chauffeur</th><th>Horaires</th><th>Arrêts</th><th>Élèves</th><th>Statut</th><th style="width:150px">Actions</th></tr></thead>
+                <tbody>
+                {% for c in circuits %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.circuit_detail', id=c.id) }}" style="font-weight:600;color:inherit;text-decoration:none">{{ c.name }}</a></td>
+                    <td>{{ c.vehicle_number or '<span class="badge badge-warning">Aucun</span>'|safe }}</td>
+                    <td>{{ c.driver_name or '-' }}</td>
+                    <td>{{ c.start_time or '-' }} -> {{ c.end_time or '-' }}</td>
+                    <td>{{ c.stops_count }}</td>
+                    <td>{{ c.enrolled_count }}</td>
+                    <td>{% if c.active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-unavailable">Inactif</span>{% endif %}</td>
+                    <td>
+                        <div class="action-cell">
+                            <a class="btn btn-xs" href="{{ url_for('vehicles.circuit_detail', id=c.id) }}">Voir</a>
+                            <a class="btn btn-xs" href="{{ url_for('vehicles.edit_circuit', id=c.id) }}">Modifier</a>
+                            <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer le circuit {{ c.name }} et ses inscriptions ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_circuit', id=c.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="route" width="32" height="32"></i></div>
+            <h3>Aucun circuit</h3>
+            <p>Creez votre premier circuit de transport scolaire.</p>
+            <a class="btn btn-primary" href="{{ url_for('vehicles.add_circuit') }}">Nouveau circuit</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="users" width="16" height="16"></i> Élèves inscrits au transport</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('vehicles.add_enrollment') }}">+ Inscrire</a>
+    </div>
+    <div class="surface-body">
+        {% if enrollments %}
+        <div class="table-wrap">
+            <table class="table" id="enrollments-table">
+                <thead><tr><th>Élève</th><th>Circuit</th><th>Arrêt départ</th><th>Heure</th><th>Arrêt arrivée</th><th></th></tr></thead>
+                <tbody>
+                {% for e in enrollments %}
+                <tr>
+                    <td><strong>{{ e.full_name }}</strong></td>
+                    <td><span class="badge badge-active">{{ e.circuit_name }}</span></td>
+                    <td>{{ e.stop_name or '-' }}</td>
+                    <td>{{ e.pickup_time or '-' }}</td>
+                    <td>{{ e.dropoff_name or 'Ecole' }}</td>
+                    <td><button class="btn btn-xs btn-danger" data-modal-title="Desinscrire" data-modal-message="Retirer {{ e.full_name }} du transport ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_enrollment', id=e.id) }}" onclick="App.Safe.modalConfirm(this)">Retirer</button></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color:var(--muted);font-size:0.85rem">Aucun élève inscrit au transport.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if enrollments %}
+<script>
+$(document).ready(function () {
+    $('#enrollments-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        order: [[0, 'asc']],
+        pageLength: 15,
+        dom: 'tip',
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

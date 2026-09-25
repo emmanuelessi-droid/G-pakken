@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:560px">
+    <div class="surface-head">
+        <span><i data-lucide="banknote" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-xs btn-outline" href="/tarifs">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="floating-group">
+                <select name="category" id="category" required>
+                    <option value="">-- Sélectionner --</option>
+                    {% for c in categories %}
+                    <option value="{{ c }}" {% if item and item.category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+                <label for="category">Catégorie</label>
+            </div>
+            <div class="floating-group">
+                <input type="text" name="label" id="label" value="{{ item.label if item else '' }}" required>
+                <label for="label">Libellé</label>
+            </div>
+            <div class="floating-group">
+                <input type="number" name="amount" id="amount" step="1" value="{{ item.amount if item else '0' }}" required>
+                <label for="amount">Montant (FCFA)</label>
+            </div>
+            <div class="floating-group">
+                <select name="period" id="period">
+                    <option value="annuel" {% if item and item.period == 'annuel' %}selected{% endif %}>Annuel</option>
+                    <option value="mensuel" {% if item and item.period == 'mensuel' %}selected{% endif %}>Mensuel</option>
+                    <option value="trimestriel" {% if item and item.period == 'trimestriel' %}selected{% endif %}>Trimestriel</option>
+                    <option value="semestriel" {% if item and item.period == 'semestriel' %}selected{% endif %}>Semestriel</option>
+                    <option value="jour" {% if item and item.period == 'jour' %}selected{% endif %}>Jour</option>
+                    <option value="semaine" {% if item and item.period == 'semaine' %}selected{% endif %}>Semaine</option>
+                    <option value="ponctuel" {% if item and item.period == 'ponctuel' %}selected{% endif %}>Ponctuel</option>
+                </select>
+                <label for="period">Période</label>
+            </div>
+            <div class="floating-group">
+                <textarea name="description" id="description" rows="3">{{ item.description if item else '' }}</textarea>
+                <label for="description">Description (optionnelle)</label>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary">Enregistrer</button>
+                <a class="btn btn-outline" href="/tarifs">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

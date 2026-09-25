@@ -1,0 +1,42 @@
+{% if user.role in ('parent', 'staff') %}{% else %}
+<div class="sirh-subnav-wrapper">
+  <nav class="sirh-subnav">
+    <a href="{{ url_for('messaging.dashboard') }}" class="subnav-item {% if active_page == 'dashboard' %}active{% endif %}">
+      <span class="subnav-icon">📊</span>
+      <span class="subnav-label">Tableau de bord</span>
+    </a>
+    <a href="{{ url_for('messaging.inbox') }}" class="subnav-item {% if active_page == 'inbox' %}active{% endif %}">
+      <span class="subnav-icon">📥</span>
+      <span class="subnav-label">Boite de reception</span>
+    </a>
+    <a href="{{ url_for('messaging.sent') }}" class="subnav-item {% if active_page == 'sent' %}active{% endif %}">
+      <span class="subnav-icon">📤</span>
+      <span class="subnav-label">Envoyes</span>
+    </a>
+    <a href="{{ url_for('messaging.drafts') }}" class="subnav-item {% if active_page == 'drafts' %}active{% endif %}">
+      <span class="subnav-icon">📝</span>
+      <span class="subnav-label">Brouillons</span>
+    </a>
+    <a href="{{ url_for('messaging.archives') }}" class="subnav-item {% if active_page == 'archives' %}active{% endif %}">
+      <span class="subnav-icon">🗄️</span>
+      <span class="subnav-label">Archives</span>
+    </a>
+    <a href="{{ url_for('messaging.children') }}" class="subnav-item {% if active_page == 'children' %}active{% endif %}">
+      <span class="subnav-icon">📒</span>
+      <span class="subnav-label">Cahier de liaison</span>
+    </a>
+    <a href="{{ url_for('messaging.announcements') }}" class="subnav-item {% if active_page == 'announcements' %}active{% endif %}">
+      <span class="subnav-icon">📢</span>
+      <span class="subnav-label">Annonces</span>
+    </a>
+    <a href="{{ url_for('messaging.attachments') }}" class="subnav-item {% if active_page == 'attachments' %}active{% endif %}">
+      <span class="subnav-icon">📎</span>
+      <span class="subnav-label">Pieces jointes</span>
+    </a>
+    <a href="{{ url_for('messaging.settings') }}" class="subnav-item {% if active_page == 'settings' %}active{% endif %}">
+      <span class="subnav-icon">⚙️</span>
+      <span class="subnav-label">Parametres</span>
+    </a>
+  </nav>
+</div>
+{% endif %}

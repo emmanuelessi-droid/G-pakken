@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Archives{% endblock %}
+{% block page_title %}Archives{% endblock %}
+{% block content %}
+{% include 'messaging/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="archive" width="16" height="16"></i> Conversations parents archivees</span></div>
+    <div class="surface-body">
+        {% if parents %}
+        <table class="table datatable" id="archives-parent-table">
+            <thead><tr><th>Parent</th><th>Dernier message</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for c in parents %}
+            <tr>
+                <td>{{ c.parent_name }}</td>
+                <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{% if c.subject %}<strong>{{ c.subject }}</strong> &mdash; {% endif %}{{ (c.body or '')[:80] }}</td>
+                <td>{% if c.created_at %}{{ c.created_at[:16] }}{% endif %}</td>
+                <td style="white-space:nowrap">
+                    <form method="POST" action="{{ url_for('messaging.restore_conversation', parent_id=c.parent_id) }}" style="display:inline">
+                        <button class="btn btn-xs" type="submit">Restaurer</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('messaging.delete_conversation', parent_id=c.parent_id) }}" style="display:inline">
+                        <button class="btn btn-xs btn-danger" type="submit" data-confirm="Supprimer definitivement ?">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="archive" width="32" height="32"></i></div><h3>Aucune archive</h3><p>Les conversations archivees apparaitront ici.</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="archive" width="16" height="16"></i> Conversations personnel archivees</span></div>
+    <div class="surface-body">
+        {% if team %}
+        <table class="table datatable" id="archives-staff-table">
+            <thead><tr><th>Employe</th><th>Dernier message</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for c in team %}
+            <tr>
+                <td>{{ c.staff_name }}{% if c.position %} <span style="color:var(--muted);font-size:0.8rem">({{ c.position }})</span>{% endif %}</td>
+                <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{% if c.subject %}<strong>{{ c.subject }}</strong> &mdash; {% endif %}{{ (c.body or '')[:80] }}</td>
+                <td>{% if c.created_at %}{{ c.created_at[:16] }}{% endif %}</td>
+                <td style="white-space:nowrap">
+                    <form method="POST" action="{{ url_for('messaging.restore_staff_conversation', staff_id=c.staff_id) }}" style="display:inline">
+                        <button class="btn btn-xs" type="submit">Restaurer</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('messaging.delete_staff_conversation', staff_id=c.staff_id) }}" style="display:inline">
+                        <button class="btn btn-xs btn-danger" type="submit" data-confirm="Supprimer definitivement ?">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="users" width="32" height="32"></i></div><h3>Aucune archive</h3></div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

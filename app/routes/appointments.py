@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, session, redirect, url_for, flash, request
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from app.push import send_to_user
 
@@ -7,6 +7,7 @@ appointments_bp = Blueprint('appointments', __name__)
 
 @appointments_bp.route('/appointments')
 @login_required
+@permission_required('planning.view')
 def list_appointments():
     user = session['user']
     if user['role'] in ('parent', 'staff'):
@@ -42,6 +43,7 @@ def list_appointments():
 
 @appointments_bp.route('/appointments/<int:id>/status', methods=['POST'])
 @login_required
+@permission_required('planning.manage')
 def update_status(id):
     user = session['user']
     if user['role'] in ('parent', 'staff'):

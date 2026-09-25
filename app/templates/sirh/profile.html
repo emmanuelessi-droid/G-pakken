@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}{{ staff.full_name }}{% endblock %}
+{% block page_title %}{{ staff.full_name }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="grid-2" style="margin-bottom:1.5rem">
+    <div class="surface-card">
+        <div class="surface-body" style="display:flex;align-items:center;gap:1rem;padding:1.5rem">
+            {% if staff.photo_url %}
+            <img src="{{ staff.photo_url }}" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover">
+            {% else %}
+            <div style="width:80px;height:80px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700">{{ staff.full_name[:2]|upper }}</div>
+            {% endif %}
+            <div>
+                <h2 style="margin:0 0 0.25rem">{{ staff.full_name }}</h2>
+                <p style="margin:0;color:var(--text-secondary)">{{ staff.position or 'Poste non defini' }}</p>
+                <p style="margin:0.25rem 0 0;color:var(--text-secondary);font-size:0.85rem">{{ staff.department or '' }}</p>
+                <div style="margin-top:0.5rem">
+                    {% if staff.phone %}<span class="badge badge-info">📞 {{ staff.phone }}</span>{% endif %}
+                    {% if staff.email %}<span class="badge badge-info">✉️ {{ staff.email }}</span>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-body" style="display:flex;align-items:center;gap:1rem;padding:1.5rem;justify-content:center">
+            <div style="text-align:center">
+                <div style="font-size:2.5rem;font-weight:700;color:#6366f1">{{ ipp }}/100</div>
+                <div style="color:var(--text-secondary);font-size:0.85rem">Indice de Performance</div>
+                {% if ipp >= 80 %}
+                <span class="badge badge-success" style="margin-top:0.5rem;display:inline-block">Excellent</span>
+                {% elif ipp >= 60 %}
+                <span class="badge badge-info" style="margin-top:0.5rem;display:inline-block">Bon</span>
+                {% elif ipp >= 40 %}
+                <span class="badge badge-warning" style="margin-top:0.5rem;display:inline-block">Moyen</span>
+                {% else %}
+                <span class="badge badge-danger" style="margin-top:0.5rem;display:inline-block">A ameliorer</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="tabs" style="margin-bottom:1.5rem">
+    <button class="tab active" data-tab="contracts">Contrats</button>
+    <button class="tab" data-tab="pointage">Pointage</button>
+    <button class="tab" data-tab="permissions">Permissions</button>
+    <button class="tab" data-tab="evaluations">Evaluations</button>
+    <button class="tab" data-tab="payroll">Salaire</button>
+    <button class="tab" data-tab="trainings">Formations</button>
+    <button class="tab" data-tab="documents">Documents</button>
+</div>
+
+<div id="contracts" class="tab-content active">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Contrats</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Type</th><th>Debut</th><th>Fin</th><th>Statut</th></tr></thead>
+                <tbody>
+                    {% for c in contracts %}
+                    <tr>
+                        <td>{{ c.type }}</td>
+                        <td>{{ c.start_date }}</td>
+                        <td>{{ c.end_date or 'Indetermine' }}</td>
+                        <td>
+                            {% if c.status == 'actif' %}<span class="badge badge-success">Actif</span>
+                            {% elif c.status == 'expire' %}<span class="badge badge-danger">Expire</span>
+                            {% else %}<span class="badge badge-warning">{{ c.status }}</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="4" class="text-center text-muted">Aucun contrat</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="pointage" class="tab-content">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="clock" width="16" height="16"></i> Pointage (30 derniers jours)</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Arrivee</th><th>Depart</th><th>Statut</th></tr></thead>
+                <tbody>
+                    {% for p in pointage %}
+                    <tr>
+                        <td>{{ p.date }}</td>
+                        <td>{{ p.check_in or '-' }}</td>
+                        <td>{{ p.check_out or '-' }}</td>
+                        <td>
+                            {% if p.status == 'present' %}<span class="badge badge-success">Present</span>
+                            {% elif p.status == 'absent' %}<span class="badge badge-danger">Absent</span>
+                            {% elif p.status == 'late' %}<span class="badge badge-warning">Retard</span>
+                            {% else %}<span class="badge badge-info">{{ p.status }}</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="4" class="text-center text-muted">Aucun pointage</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="permissions" class="tab-content">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="calendar" width="16" height="16"></i> Permissions & Conges</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Type</th><th>Date debut</th><th>Date fin</th><th>Motif</th><th>Statut</th></tr></thead>
+                <tbody>
+                    {% for p in permissions %}
+                    <tr>
+                        <td>{{ p.type or 'Permission' }}</td>
+                        <td>{{ p.date_start or p.start_date or '-' }}</td>
+                        <td>{{ p.date_end or p.end_date or '-' }}</td>
+                        <td>{{ p.reason or p.motif or '-' }}</td>
+                        <td>
+                            {% if p.status == 'approved' %}<span class="badge badge-success">Approuve</span>
+                            {% elif p.status == 'rejected' %}<span class="badge badge-danger">Rejete</span>
+                            {% else %}<span class="badge badge-warning">En attente</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="5" class="text-center text-muted">Aucune permission</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="evaluations" class="tab-content">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="star" width="16" height="16"></i> Evaluations</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Note</th><th>Commentaire</th></tr></thead>
+                <tbody>
+                    {% for e in evaluations %}
+                    <tr>
+                        <td>{{ e.created_at[:10] }}</td>
+                        <td><strong>{{ e.total_score }}/20</strong></td>
+                        <td>{{ e.commentaire or '-' }}</td>
+                    </tr>
+                    {% else %}<tr><td colspan="3" class="text-center text-muted">Aucune evaluation</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="payroll" class="tab-content">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="dollar-sign" width="16" height="16"></i> Fiches de paie</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Mois</th><th>Salaire brut</th><th>Net</th><th>Statut</th></tr></thead>
+                <tbody>
+                    {% for p in payroll_items %}
+                    <tr>
+                        <td>{{ p.month }}</td>
+                        <td>{{ "{:,.0f}".format(p.gross_salary or p.brut or 0) }} FCFA</td>
+                        <td><strong>{{ "{:,.0f}".format(p.net_salary or p.net or 0) }} FCFA</strong></td>
+                        <td><span class="badge badge-success">{{ p.status or 'Paye' }}</span></td>
+                    </tr>
+                    {% else %}<tr><td colspan="4" class="text-center text-muted">Aucune fiche de paie</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="trainings" class="tab-content">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="book-open" width="16" height="16"></i> Formations</span>
+            <a href="{{ url_for('sirh.add_formation') }}?staff_id={{ staff.id }}" class="btn btn-sm btn-primary"><i data-lucide="plus" width="14" height="14"></i> Ajouter</a>
+        </div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Formation</th><th>Debut</th><th>Fin</th><th>Statut</th></tr></thead>
+                <tbody>
+                    {% for t in trainings %}
+                    <tr>
+                        <td>{{ t.training_name or t.nom or t.titre or '-' }}</td>
+                        <td>{{ t.start_date or t.date_debut or '-' }}</td>
+                        <td>{{ t.end_date or t.date_fin or '-' }}</td>
+                        <td>
+                            {% if (t.status or t.statut or '') == 'termine' %}<span class="badge badge-success">Termine</span>
+                            {% elif (t.status or t.statut or '') == 'en_cours' %}<span class="badge badge-info">En cours</span>
+                            {% else %}<span class="badge badge-warning">{{ t.status or t.statut or '-' }}</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="4" class="text-center text-muted">Aucune formation</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="documents" class="tab-content">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="file" width="16" height="16"></i> Documents</span>
+            <a href="{{ url_for('sirh.add_document') }}?staff_id={{ staff.id }}" class="btn btn-sm btn-primary"><i data-lucide="plus" width="14" height="14"></i> Ajouter</a>
+        </div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Document</th><th>Type</th><th>Version</th><th>Expiration</th><th>Date</th><th></th></tr></thead>
+                <tbody>
+                    {% for d in documents %}
+                    <tr>
+                        <td>{{ d.original_name or d.file_name }}</td>
+                        <td>{{ d.document_type.replace('_',' ')|title }}</td>
+                        <td>v{{ d.version }}{% if d.is_current %} <span class="badge badge-success">courante</span>{% endif %}</td>
+                        <td>
+                            {% if d.expires_at %}
+                                {% if d.expires_at < now %}<span class="badge badge-danger">{{ d.expires_at }}</span>
+                                {% else %}<span class="badge badge-secondary">{{ d.expires_at }}</span>{% endif %}
+                            {% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
+                        <td>{{ d.created_at[:10] }}</td>
+                        <td>
+                            <a href="{{ url_for('sirh.download_document', id=d.id) }}" class="btn btn-xs" title="Telecharger"><i data-lucide="download" width="12" height="12"></i></a>
+                            {% if not d.is_archived %}
+                            <a href="{{ url_for('sirh.edit_document', id=d.id) }}" class="btn btn-xs" title="Modifier"><i data-lucide="pencil" width="12" height="12"></i></a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="6" class="text-center text-muted">Aucun document</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+.tabs {display:flex;gap:0.25rem;flex-wrap:wrap;}
+.tab{padding:0.5rem 1rem;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:500;color:#475569;transition:all 0.15s;}
+.tab:hover{background:#e2e8f0;}
+.tab.active{background:#6366f1;color:#fff;border-color:#6366f1;}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+    document.querySelectorAll('.tab').forEach(tab=>{
+        tab.addEventListener('click',function(){
+            document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+            this.classList.add('active');
+            document.getElementById(this.dataset.tab).classList.add('active');
+        });
+    });
+});
+</script>
+{% endblock %}

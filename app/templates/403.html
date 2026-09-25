@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Acces interdit{% endblock %}
+{% block page_title %}Acces interdit{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:500px;margin:60px auto;text-align:center">
+    <div style="font-size:4rem;margin-bottom:16px;opacity:.3">403</div>
+    <h2 style="margin:0 0 8px">Acces interdit</h2>
+    <p style="color:var(--text-secondary);margin:0 0 24px">Vous n'avez pas les permissions necessaires pour acceder a cette page.</p>
+    <a class="btn" href="/dashboard">Retour au tableau de bord</a>
+</div>
+{% endblock %}

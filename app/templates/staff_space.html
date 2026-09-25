@@ -9,6 +9,40 @@
     </div>
 </div>
 
+{% if user.role in ('superadmin', 'admin', 'director') %}
+<a class="surface-card btn-besoins" href="{{ url_for('staff_space.besoins_index') }}" style="text-decoration:none;margin-bottom:1rem;display:flex;align-items:center;gap:0.9rem;padding:0.9rem 1rem;border-left:4px solid #f59e0b">
+    <div style="width:44px;height:44px;border-radius:12px;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i data-lucide="package" width="22" height="22"></i></div>
+    <div style="flex:1">
+        <strong style="display:block;color:var(--ink)">Besoins & stock</strong>
+        <span style="font-size:0.78rem;color:#64748b">Fiches de recueil des besoins — validation responsable, direction, suivi des sorties de stock</span>
+    </div>
+    <span style="color:#b45309" aria-hidden="true"><i data-lucide="chevron-right" width="20" height="20"></i></span>
+</a>
+{% endif %}
+
+{% if user.role == 'staff' %}
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <a href="{{ url_for('staff_space.besoins_new') }}" class="surface-card" style="text-decoration:none;border-left:4px solid #f59e0b">
+        <div class="surface-body" style="display:flex;gap:0.7rem;align-items:center">
+            <div style="width:40px;height:40px;border-radius:10px;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center"><i data-lucide="file-plus" width="19" height="19"></i></div>
+            <div><strong style="display:block;color:var(--ink);font-size:0.9rem">Nouvelle fiche de besoin</strong><span style="font-size:0.75rem;color:#64748b">Recueil des besoins de votre service</span></div>
+        </div>
+    </a>
+    <a href="{{ url_for('staff_space.besoins_mine') }}" class="surface-card" style="text-decoration:none;border-left:4px solid #6366f1">
+        <div class="surface-body" style="display:flex;gap:0.7rem;align-items:center">
+            <div style="width:40px;height:40px;border-radius:10px;background:#eef2ff;color:#6366f1;display:flex;align-items:center;justify-content:center"><i data-lucide="clipboard-list" width="19" height="19"></i></div>
+            <div><strong style="display:block;color:var(--ink);font-size:0.9rem">Mes demandes</strong><span style="font-size:0.75rem;color:#64748b">Suivre l'etat de mes fiches</span></div>
+        </div>
+    </a>
+    <a href="{{ url_for('staff_space.bulletins') }}" class="surface-card" style="text-decoration:none;border-left:4px solid #16a34a">
+        <div class="surface-body" style="display:flex;gap:0.7rem;align-items:center">
+            <div style="width:40px;height:40px;border-radius:10px;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center"><i data-lucide="receipt" width="19" height="19"></i></div>
+            <div><strong style="display:block;color:var(--ink);font-size:0.9rem">Mes bulletins de paie</strong><span style="font-size:0.75rem;color:#64748b">Consulter, imprimer ou telecharger vos bulletins</span></div>
+        </div>
+    </a>
+</div>
+{% endif %}
+
 <div class="surface-card">
     <div class="surface-head">
         <span><i data-lucide="user" width="16" height="16"></i> Mon profil</span>
@@ -199,7 +233,7 @@
         <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th>Type</th><th>Date debut</th><th>Date fin</th><th>Statut</th></tr>
+                    <tr><th>Type</th><th>Date debut</th><th>Date fin</th><th>Statut</th><th>Actions</th></tr>
                 </thead>
                 <tbody>
                     {% for p in permissions %}
@@ -212,6 +246,22 @@
                             {% elif p.status == 'pending' %}<span class="badge" style="background:#fff3e0;color:#e65100">En attente</span>
                             {% elif p.status == 'rejected' %}<span class="badge" style="background:#ffebee;color:#c62828">Rejetee</span>
                             {% else %}{{ p.status }}{% endif %}
+                            {% if p.proposed_start_date and p.status == 'pending' %}
+                            <div class="badge badge-info" style="margin-top:6px;white-space:normal;text-align:left">
+                                Proposition : {{ p.proposed_start_date }}{% if p.proposed_end_date %} → {{ p.proposed_end_date }}{% endif %}
+                                {% if p.admin_message %}<div style="font-weight:400;margin-top:3px"><i data-lucide="message-square" width="12" height="12" style="vertical-align:-2px"></i> {{ p.admin_message }}</div>{% endif %}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p.proposed_start_date and p.status == 'pending' %}
+                            <form method="POST" action="{{ url_for('staff_space.accept_permission_proposal', perm_id=p.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-xs btn-success">Accepter</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('staff_space.decline_permission_proposal', perm_id=p.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-xs btn-danger">Refuser</button>
+                            </form>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
@@ -227,6 +277,45 @@
         {% endif %}
     </div>
 </div>
+
+{% if onboards %}
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head"><span><i data-lucide="user-check" width="16" height="16"></i> Mon integration</span></div>
+    <div class="surface-body">
+        {% for ob in onboards %}
+        <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:0.5rem">
+                <strong style="font-size:0.9rem">Integration depuis le {{ ob.date_debut }}</strong>
+                <span class="badge" style="background:{% if ob.statut == 'termine' %}#e8f5e9;color:#2e7d32{% else %}#fff3e0;color:#e65100{% endif %}">{{ 'Terminee' if ob.statut == 'termine' else 'En cours' }}</span>
+            </div>
+            {% if ob.checklist_total %}
+            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:8px">
+                <div style="flex:1;background:var(--border);border-radius:4px;height:8px;overflow:hidden">
+                    <div style="height:100%;background:#22c55e;width:{{ ob.checklist_pct }}%"></div>
+                </div>
+                <span style="font-size:0.75rem;font-weight:600">{{ ob.checklist_done }}/{{ ob.checklist_total }}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+                {% for i in ob.checklist_items %}
+                <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.82rem">
+                    {% if i.done %}
+                    <i data-lucide="check-circle-2" width="15" height="15" style="color:#22c55e"></i>
+                    <span style="text-decoration:line-through;color:var(--muted)">{{ i.t }}</span>
+                    {% else %}
+                    <i data-lucide="circle" width="15" height="15" style="color:var(--muted)"></i>
+                    <span>{{ i.t }}</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="font-size:0.82rem;color:var(--muted);margin:0">Votre checklist d'integration sera affichee ici.</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
 
 {% if pointages %}
 <div class="surface-card" style="margin-top:16px">
@@ -257,7 +346,7 @@
 </div>
 {% endif %}
 
-{% if not evaluations and not permissions and not pointages %}
+{% if not evaluations and not permissions and not pointages and not onboards %}
 <div class="surface-card" style="margin-top:16px">
     <div class="surface-body">
         <div class="empty-state">

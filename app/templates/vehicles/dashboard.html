@@ -1,18 +1,18 @@
-{% extends "base.html" %}
-{% block title %}Depenses vehicules{% endblock %}
-{% block page_title %}Tableau de bord des depenses{% endblock %}
+﻿{% extends "base.html" %}
+{% block title %}Dépenses véhicules{% endblock %}
+{% block page_title %}Tableau de bord des dépenses{% endblock %}
 {% block content %}
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem">
     <div class="surface-card">
         <div class="surface-body" style="text-align:center;padding:1.25rem">
-            <div style="font-size:1.6rem;font-weight:700;color:#2563EB">{{ total_fuel.total_liters|int }} L</div>
+            <div style="font-size:1.6rem;font-weight:700;color:#0EA5E9">{{ total_fuel.total_liters|int }} L</div>
             <div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem">Total carburant</div>
         </div>
     </div>
     <div class="surface-card">
         <div class="surface-body" style="text-align:center;padding:1.25rem">
             <div style="font-size:1.6rem;font-weight:700;color:#dc2626">{{ total_fuel.total|int }} FCFA</div>
-            <div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem">Cout carburant</div>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem">Coût carburant</div>
         </div>
     </div>
     <div class="surface-card">
@@ -26,7 +26,7 @@
     <div class="surface-card">
         <div class="surface-body" style="text-align:center;padding:1.25rem">
             <div style="font-size:1.6rem;font-weight:700;color:#9333EA">{{ (total_fuel.total + maint_total)|int }} FCFA</div>
-            <div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem">Depenses totales</div>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem">Dépenses totales</div>
         </div>
     </div>
 </div>
@@ -40,7 +40,7 @@
     </div>
     <div class="surface-body">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem">
-            {% set types = {'oil_change': 'Vidange', 'repair': 'Reparations', 'tires': 'Pneus', 'insurance': 'Assurance', 'other': 'Autre'} %}
+            {% set types = {'oil_change': 'Vidange', 'repair': 'Réparations', 'tires': 'Pneus', 'insurance': 'Assurance', 'other': 'Autre'} %}
             {% for t in ['oil_change', 'repair', 'tires', 'insurance', 'other'] %}
             {% set found = maintenance_by_type|selectattr('maintenance_type', 'equalto', t)|first %}
             <div class="surface-card" style="box-shadow:none;border:1.5px solid var(--line)">
@@ -56,13 +56,13 @@
 
 <div class="surface-card" style="margin-bottom:1.5rem">
     <div class="surface-head">
-        <span><i data-lucide="truck" width="16" height="16"></i> Depenses par vehicule</span>
+        <span><i data-lucide="truck" width="16" height="16"></i> Dépenses par véhicule</span>
     </div>
     <div class="surface-body">
         {% if per_vehicle %}
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>Vehicule</th><th>Plaque</th><th>Carburant</th><th>Entretien</th><th>Total</th></tr></thead>
+                <thead><tr><th>Véhicule</th><th>Plaque</th><th>Carburant</th><th>Entretien</th><th>Total</th></tr></thead>
                 <tbody>
                     {% for v in per_vehicle %}
                     <tr>
@@ -77,26 +77,26 @@
             </table>
         </div>
         {% else %}
-        <p class="text-muted">Aucune depense enregistree.</p>
+        <p class="text-muted">Aucune dépense enregistrée.</p>
         {% endif %}
     </div>
 </div>
 
 <div class="surface-card">
     <div class="surface-head">
-        <span><i data-lucide="list" width="16" height="16"></i> Toutes les depenses</span>
+        <span><i data-lucide="list" width="16" height="16"></i> Toutes les dépenses</span>
     </div>
     <div class="surface-body">
         {% if recent %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="expenses-table">
+            <table class="table datatable sortable-table" id="expenses-table">
                 <thead>
                     <tr>
                         <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
-                        <th class="sortable">Vehicule <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Véhicule <span class="sort-icon">&#8597;</span></th>
                         <th class="sortable">Type <span class="sort-icon">&#8597;</span></th>
                         <th>Detail</th>
-                        <th class="sortable">Cout <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Coût <span class="sort-icon">&#8597;</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -108,7 +108,7 @@
                             {% if r.type == 'Carburant' %}
                             <span class="badge badge-available">Carburant</span>
                             {% elif r.type == 'oil_change' %}<span class="badge">Vidange</span>
-                            {% elif r.type == 'repair' %}<span class="badge badge-late">Reparation</span>
+                            {% elif r.type == 'repair' %}<span class="badge badge-late">Réparation</span>
                             {% elif r.type == 'tires' %}<span class="badge">Pneus</span>
                             {% elif r.type == 'insurance' %}<span class="badge badge-active">Assurance</span>
                             {% else %}<span class="badge">Autre</span>{% endif %}
@@ -127,10 +127,10 @@
         {% else %}
         <div class="empty-state">
             <div class="empty-state-icon"><i data-lucide="bar-chart-3" width="32" height="32"></i></div>
-            <h3>Aucune depense</h3>
-            <p>Enregistrez du carburant ou des entretiens pour voir les depenses ici.</p>
+            <h3>Aucune dépense</h3>
+            <p>Enregistrez du carburant ou des entretiens pour voir les dépenses ici.</p>
             <div style="display:flex;gap:8px;justify-content:center;margin-top:0.75rem">
-                <a class="btn btn-sm" href="/vehicles">Aller aux vehicules</a>
+                <a class="btn btn-sm" href="/vehicles">Aller aux véhicules</a>
             </div>
         </div>
         {% endif %}
@@ -149,3 +149,5 @@ App.Pagination.init({
 </script>
 {% endif %}
 {% endblock %}
+
+

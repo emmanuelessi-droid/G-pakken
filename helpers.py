@@ -134,8 +134,8 @@ def nav_links(role: str, current_path: str):
             <div class="nav-group">
                 <a class="nav-item" href="/pedagogie"><i data-lucide="book-open" width="18" height="18"></i>Pedagogie<i data-lucide="chevron-down" width="14" height="14" class="nav-chevron"></i></a>
                 <div class="nav-submenu">
-                    <a class="nav-item {active_normale}" href="/pedagogie/normale"><i data-lucide="book" width="15" height="15"></i>Enseignement normal</a>
-                    <a class="nav-item {active_specialisee}" href="/pedagogie/specialisee"><i data-lucide="puzzle" width="15" height="15"></i>Enseignement specialise</a>
+                    <a class="nav-item {active_normale}" href="/pedagogie/normale"><i data-lucide="book" width="15" height="15"></i>Enseignement général</a>
+                    <a class="nav-item {active_specialisee}" href="/pedagogie/specialisee"><i data-lucide="puzzle" width="15" height="15"></i>Enseignement spécialisé</a>
                     <a class="nav-item {active_bilan}" href="/pedagogie/bilan"><i data-lucide="bar-chart-3" width="15" height="15"></i>Bilan des competences</a>
                     <a class="nav-item {active_exercices}" href="/pedagogie/exercices"><i data-lucide="file-text" width="15" height="15"></i>Espace exercices</a>
                     <a class="nav-item {"active" if current_path == "/pedagogie/procedures" else ""}" href="/pedagogie/procedures"><i data-lucide="list-checks" width="15" height="15"></i>Procedures</a>

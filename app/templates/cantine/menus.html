@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Menus de la cantine{% endblock %}
+{% block page_title %}Menus de la cantine{% endblock %}
+{% block content %}
+{% include 'cantine/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="utensils" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Menus au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="calendar-range" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.semaine }}</strong><span>Menus cette semaine</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="sun" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.ajd }}</strong><span>Menus aujourd'hui</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="book-check" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Types : petit-dej / dejeuner / gouter</span></div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body">
+        <form method="GET" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:0.75rem">
+            <div class="form-group" style="margin:0;min-width:150px">
+                <label>Date</label>
+                <input type="date" name="date" class="form-control" value="{{ date_filter }}" onchange="this.form.submit()">
+            </div>
+            <div class="form-group" style="margin:0;min-width:170px">
+                <label>Type de repas</label>
+                <select name="type" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    {% for k, v in type_labels.items() %}
+                    <option value="{{ k }}" {% if type_filter == k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if date_filter or type_filter %}
+            <a href="{{ url_for('cantine.menus') }}" class="btn">Reinitialiser</a>
+            {% endif %}
+            <div style="flex:1"></div>
+            <a href="{{ url_for('cantine.add_menu') }}" class="btn btn-primary">
+                <i data-lucide="plus" width="15" height="15"></i> Ajouter un menu
+            </a>
+        </form>
+        {% set table_selector = '#menusTable' %}
+        {% set export_name = 'Menus cantine' %}
+        {% include 'components/export_buttons.html' %}
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="utensils" width="16" height="16"></i> Liste des menus</span></div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" id="menusTable">
+                <thead>
+                    <tr><th>Date</th><th>Repas</th><th>Entree</th><th>Plat principal</th><th>Accompagnement</th><th>Dessert</th><th>Notes</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for m in items %}
+                    <tr>
+                        <td style="white-space:nowrap">
+                            <strong>{{ m.menu_date }}</strong>
+                            {% if m.menu_date == today %}<span class="badge badge-primary" style="margin-left:.3rem">Aujourd'hui</span>{% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {{ 'badge-warning' if m.menu_type == 'petit_dejeuner' else ('badge-primary' if m.menu_type == 'dejeuner' else 'badge-secondary') }}">{{ m.type_label }}</span>
+                        </td>
+                        <td>{{ m.entree or '-' }}</td>
+                        <td><strong>{{ m.plat_principal }}</strong></td>
+                        <td>{{ m.accompagnement or '-' }}</td>
+                        <td>{{ m.dessert or '-' }}</td>
+                        <td>{{ m.notes or '-' }}</td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+                                <a href="{{ url_for('cantine.edit_menu', id=m.id) }}" class="btn btn-xs" title="Modifier"><i data-lucide="pencil" width="12" height="12"></i></a>
+                                <form method="POST" action="{{ url_for('cantine.delete_menu', id=m.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce menu et ses reservations ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer"><i data-lucide="trash-2" width="12" height="12"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="8" class="text-center text-muted">Aucun menu</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#menusTable').DataTable({language:datatable_lang,pageLength:25,order:[[0,'desc']]});});</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:700px">
+    <div class="surface-head"><span><i data-lucide="target" width="16" height="16"></i> {{ page_title }}</span></div>
+    <div class="surface-body">
+        <form method="POST">
+            {% if not plan %}
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Poste actuel</label>
+                    <input type="text" name="poste_actuel" class="form-control" value="{{ plan.poste_actuel if plan and plan.poste_actuel else '' }}">
+                    <small style="color:#94a3b8">Rempli automatiquement si vide</small>
+                </div>
+                <div class="form-group">
+                    <label>Poste souhaite *</label>
+                    <input type="text" name="poste_souhaite" class="form-control" value="{{ plan.poste_souhaite if plan else '' }}" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Competences requises</label>
+                <textarea name="competences_requises" class="form-control" rows="3" style="resize:vertical">{{ plan.competences_requises if plan and plan.competences_requises else '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Actions a mener</label>
+                <textarea name="actions" class="form-control" rows="3" style="resize:vertical">{{ plan.actions if plan and plan.actions else '' }}</textarea>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Echeance</label>
+                    <input type="date" name="echeance" class="form-control" value="{{ plan.echeance if plan and plan.echeance else '' }}">
+                </div>
+                {% if plan %}
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="statut" class="form-control">
+                        <option value="en_cours" {% if plan.statut == 'en_cours' %}selected{% endif %}>En cours</option>
+                        <option value="atteint" {% if plan.statut == 'atteint' %}selected{% endif %}>Atteint</option>
+                        <option value="abandonne" {% if plan.statut == 'abandonne' %}selected{% endif %}>Abandonne</option>
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('sirh.carrieres') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

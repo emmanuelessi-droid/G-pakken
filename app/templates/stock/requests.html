@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Demandes de materiel{% endblock %}
+{% block page_title %}Demandes de materiel{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="clock" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ counts.pending }}</strong><span>En attente</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="check-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ counts.approved }}</strong><span>Approuvees</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="package-check" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ counts.delivered }}</strong><span>Livrees</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="x-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ counts.rejected }}</strong><span>Rejetees</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="clipboard-list" width="16" height="16"></i> Demandes de materiel</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('stock.add_request') }}">+ Nouvelle demande</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="req-search" placeholder="Rechercher..." autocomplete="off">
+                </div>
+                <select id="status-filter" style="margin-left:0.5rem;max-width:200px">
+                    <option value="">Tous les statuts</option>
+                    <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>En attente</option>
+                    <option value="approved" {% if current_status == 'approved' %}selected{% endif %}>Approuvees</option>
+                    <option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>Rejetees</option>
+                    <option value="delivered" {% if current_status == 'delivered' %}selected{% endif %}>Livrees</option>
+                </select>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#requests-table' %}{% set export_name = 'demandes_materiel' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if requests %}
+        <div class="table-wrap">
+            <table class="table" id="requests-table">
+                <thead>
+                    <tr>
+                        <th>Reference</th><th>Date</th><th>Demandeur</th><th>Articles</th><th>Statut</th><th>Valide par</th><th style="width:150px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in requests %}
+                    <tr>
+                        <td><a href="{{ url_for('stock.request_detail', id=r.id) }}" style="font-weight:600;color:inherit;text-decoration:none">{{ r.reference }}</a></td>
+                        <td>{{ r.created_at[:16] }}</td>
+                        <td>{{ r.requested_by }}</td>
+                        <td>{{ r.item_names or '-' }}</td>
+                        <td>
+                            {% if r.status == 'pending' %}<span class="badge badge-warning">En attente</span>
+                            {% elif r.status == 'approved' %}<span class="badge badge-available">Approuvee</span>
+                            {% elif r.status == 'rejected' %}<span class="badge badge-unavailable">Rejetee</span>
+                            {% else %}<span class="badge badge-active">Livree</span>{% endif %}
+                        </td>
+                        <td>{{ r.validated_by or '-' }}</td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="{{ url_for('stock.request_detail', id=r.id) }}">Voir</a>
+                                {% if r.status == 'pending' %}
+                                <form method="POST" action="{{ url_for('stock.update_request_status', id=r.id) }}" style="display:inline">
+                                    <button class="btn btn-xs" name="action" value="approve">Approuver</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="clipboard-list" width="32" height="32"></i></div>
+            <h3>Aucune demande</h3>
+            <p>Les enseignants et le personnel peuvent demander du materiel.</p>
+            <a class="btn btn-primary" href="{{ url_for('stock.add_request') }}">+ Nouvelle demande</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if requests %}
+<script>
+$(document).ready(function () {
+    const table = $('#requests-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        order: [[1, 'desc']],
+        pageLength: 15,
+        dom: 'tip',
+    });
+    $('#req-search').on('keyup', function () { table.search(this.value).draw(); });
+    $('#status-filter').on('change', function () {
+        const v = this.value;
+        if (v) window.location.href = '{{ url_for("stock.requests") }}?status=' + v;
+        else window.location.href = '{{ url_for("stock.requests") }}';
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

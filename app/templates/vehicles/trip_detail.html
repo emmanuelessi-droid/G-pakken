@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Trajet du {{ trip.trip_date }}{% endblock %}
+{% block page_title %}Trajet du {{ trip.trip_date }} - Carnet de bord{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+    <a class="btn" href="{{ url_for('vehicles.trips') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Carnet de bord</a>
+    <a class="btn" href="{{ url_for('vehicles.edit_trip', id=trip.id) }}"><i data-lucide="pencil" width="16" height="16"></i> Modifier</a>
+    <button class="btn btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer ce trajet du carnet de bord ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_trip', id=trip.id) }}" onclick="App.Safe.modalConfirm(this)">Supprimer</button>
+</div>
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="route" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ trip.km_driven|round|int }} km</strong><span>Kilomètres</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="users" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ students|length }}</strong><span>Enfants a bord</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="fuel" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ trip.estimated_fuel or 0 }} L</strong><span>Carburant estimé</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="check-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ trip_status_labels.get(trip.status, trip.status) }}</strong><span>Statut</span></div></div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1rem">
+    <div class="surface-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.5rem;font-size:0.88rem">
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Véhicule</span><strong>{{ trip.vehicle_number }}</strong> <code>{{ trip.plate }}</code></div>
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Chauffeur</span><strong>{{ trip.driver_name or 'Non renseigne' }}</strong></div>
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Circuit</span><strong>{{ trip.circuit_name or 'Non renseigne' }}</strong></div>
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Horaires</span><strong>{{ trip.departure_time or '-' }} -> {{ trip.arrival_time or '-' }}</strong></div>
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Kilométrage</span><strong>{{ trip.km_start|round|int }} -> {{ trip.km_end|round|int }} km</strong></div>
+        </div>
+        {% if trip.notes %}<p style="margin-top:0.8rem;font-size:0.88rem;color:var(--muted)"><strong>Notes :</strong> {{ trip.notes }}</p>{% endif %}
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="users" width="16" height="16"></i> Enfants transportes</span></div>
+        <div class="surface-body">
+            {% if students %}
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>#</th><th>Élève</th><th>Classe</th></tr></thead>
+                    <tbody>
+                    {% for s in students %}
+                    <tr><td>{{ loop.index }}</td><td><strong>{{ s.full_name }}</strong></td><td>{{ s.class_name or '-' }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun enfant selectionne pour ce trajet.</p>{% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="fuel" width="16" height="16"></i> Relevés de carburant du véhicule</span></div>
+        <div class="surface-body">
+            {% if fuel_costs %}
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Date</th><th>Litres</th><th>Coût</th><th>Station</th></tr></thead>
+                    <tbody>
+                    {% for f in fuel_costs %}
+                    <tr>
+                        <td>{{ f.date }}</td>
+                        <td>{{ f.liters }} L</td>
+                        <td>{{ f.cost }} FCFA</td>
+                        <td>{{ f.station or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun relevé de carburant pour ce véhicule.</p>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

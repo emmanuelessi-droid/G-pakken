@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Mes bulletins de paie{% endblock %}
+{% block page_title %}Mes bulletins de paie{% endblock %}
+{% block content %}
+
+<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem">
+    <div class="stat-mini" style="flex:1;min-width:150px;background:#eef2ff;border-radius:12px;padding:1rem">
+        <div style="font-size:0.75rem;color:#64748b">Bulletins</div>
+        <strong style="font-size:1.4rem">{{ stats.total }}</strong>
+    </div>
+    <div class="stat-mini" style="flex:1;min-width:150px;background:#dcfce7;border-radius:12px;padding:1rem">
+        <div style="font-size:0.75rem;color:#64748b">Payes</div>
+        <strong style="font-size:1.4rem">{{ stats.paye }}</strong>
+    </div>
+    <div class="stat-mini" style="flex:1;min-width:150px;background:#fef9c3;border-radius:12px;padding:1rem">
+        <div style="font-size:0.75rem;color:#64748b">En attente</div>
+        <strong style="font-size:1.4rem">{{ stats.en_attente }}</strong>
+    </div>
+    <div class="stat-mini" style="flex:1;min-width:150px;background:#e0f2fe;border-radius:12px;padding:1rem">
+        <div style="font-size:0.75rem;color:#64748b">Net cumule</div>
+        <strong style="font-size:1.4rem">{{ "{:,.0f}".format(stats.total_net) }} F</strong>
+    </div>
+</div>
+
+{% for year, items_year in years %}
+<div class="surface-card" style="margin-bottom:1.25rem">
+    <div class="surface-head">
+        <span><i data-lucide="calendar" width="16" height="16"></i> Annee {{ year }}</span>
+        <span class="badge badge-info">{{ items_year|length }} bulletin(s)</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Periode</th>
+                        <th>Poste</th>
+                        <th>Salaire brut</th>
+                        <th>Retenues</th>
+                        <th>Net a payer</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in items_year %}
+                    <tr>
+                        <td><strong>{{ b.month_label }}</strong></td>
+                        <td>{{ b.position or '-' }}</td>
+                        <td>{{ "{:,.0f}".format((b.base_salary or 0) + (b.bonuses or 0)) }} F</td>
+                        <td>{{ "{:,.0f}".format(b.deductions or 0) }} F</td>
+                        <td><strong style="color:#16a34a">{{ "{:,.0f}".format(b.net_salary or 0) }} F</strong></td>
+                        <td><span class="badge {{ paie_status_colors.get(b.status, 'badge-secondary') }}">{{ paie_status_labels.get(b.status, b.status) }}</span></td>
+                        <td>
+                            <a href="{{ url_for('staff_space.bulletin_detail', id=b.id) }}" class="btn btn-xs btn-primary" title="Voir"><i data-lucide="eye" width="12" height="12"></i> Voir</a>
+                            <a href="{{ url_for('staff_space.bulletin_print', id=b.id) }}" class="btn btn-xs" title="Imprimer" target="_blank"><i data-lucide="printer" width="12" height="12"></i></a>
+                            <a href="{{ url_for('staff_space.bulletin_pdf', id=b.id) }}" class="btn btn-xs" title="Telecharger le PDF"><i data-lucide="file-down" width="12" height="12"></i></a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted">Aucun bulletin pour cette annee.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon"><i data-lucide="file-text" width="32" height="32"></i></div>
+    <h3>Aucun bulletin de paie</h3>
+    <p>Vos bulletins seront disponibles ici une fois edites par l'administration.</p>
+</div>
+{% endfor %}
+
+{% endblock %}

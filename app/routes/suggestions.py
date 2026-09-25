@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from helpers import notify_deletion
 
@@ -7,6 +7,7 @@ suggestions_bp = Blueprint('suggestions', __name__)
 
 @suggestions_bp.route('/suggestions')
 @login_required
+@permission_required('communications.view')
 def index():
     user = session['user']
     school_id = user['school_id']
@@ -22,6 +23,7 @@ def index():
 
 @suggestions_bp.route('/suggestions/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('communications.manage')
 def delete_suggestion(id):
     user = session['user']
     school_id = user['school_id']

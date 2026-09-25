@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Alertes de stock{% endblock %}
+{% block page_title %}Alertes de stock{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+
+<div class="stats-grid-3" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="x-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ counts.rupture }}</strong><span>En rupture</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="alert-octagon" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ counts.critique }}</strong><span>Critiques</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="alert-triangle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ counts.faible }}</strong><span>Stock faible</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="bell" width="16" height="16"></i> Articles a surveiller</span></div>
+    <div class="surface-body">
+        {% if alerts %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Article</th><th>Categorie</th><th>Stock</th><th>Seuil</th><th>Statut</th><th>Consommation</th><th>Rupture prevue</th><th>Commander</th></tr></thead>
+                <tbody>
+                    {% for a in alerts %}
+                    <tr>
+                        <td><a href="{{ url_for('stock.product_detail', id=a.id) }}" style="font-weight:600;color:inherit;text-decoration:none">{{ a.name }}</a>{% if a.supplier_name %}<br><small style="color:var(--muted)">{{ a.supplier_name }}</small>{% endif %}</td>
+                        <td>{{ a.category or '-' }}</td>
+                        <td><strong>{{ a.quantity|round(1) }}</strong> <small style="color:var(--muted)">{{ a.unit }}</small></td>
+                        <td>{{ (a.min_stock or a.alert_threshold or 0)|round(1) }}</td>
+                        <td>
+                            {% if a.status == 'rupture' %}<span class="badge badge-unavailable">Rupture</span>
+                            {% elif a.status == 'critique' %}<span class="badge badge-unavailable">Critique</span>
+                            {% else %}<span class="badge badge-warning">Faible</span>{% endif %}
+                        </td>
+                        <td>{% if a.forecast.avg_daily %}{{ a.forecast.avg_daily }} {{ a.unit }}/j{% else %}-{% endif %}</td>
+                        <td>{% if a.forecast.days_left is not none %}<span class="badge badge-warning">{{ a.forecast.days_left }} jours</span>{% else %}<span class="badge badge-unavailable">Immediat</span>{% endif %}</td>
+                        <td>{% if a.forecast.reorder > 0 %}<a class="btn btn-xs btn-primary" href="{{ url_for('stock.add_entry') }}">{{ a.forecast.reorder }} {{ a.unit }}</a>{% else %}-{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="check-circle" width="32" height="32"></i></div><h3>Aucune alerte</h3><p>Tous les articles sont au-dessus de leur seuil.</p></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

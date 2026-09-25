@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="puzzle" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="/pedagogie/specialisee">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-group">
+                <label>Titre *</label>
+                <input type="text" name="title" required placeholder="Ex: Orthophonie" value="{{ item.title if item else '' }}">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Type</label>
+                    <input type="text" name="type" placeholder="Ex: Soutien" value="{{ item.type if item else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Niveau</label>
+                    <input type="text" name="level" placeholder="Ex: MS" value="{{ item.level if item else '' }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="3" placeholder="Description de l'enseignement spécialisé">{{ item.description if item else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Statut</label>
+                <select name="status">
+                    <option value="active" {% if item and item.status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if item and item.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                    <option value="archive" {% if item and item.status == 'archive' %}selected{% endif %}>Archive</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/pedagogie/specialisee">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

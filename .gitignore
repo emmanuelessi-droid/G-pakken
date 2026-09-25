@@ -2,11 +2,13 @@
 .env
 __pycache__/
 *.pyc
+*.pyo
 
 # Base de donnees (local)
 data/*.db
 data/*.db-journal
 data/*.db-wal
+data/*.db-shm
 
 # Fichiers uploads (local)
 static/uploads/*
@@ -17,19 +19,50 @@ static/uploads/*
 server_debug.log
 server_err.txt
 server_log.txt
+*.err
+*.out
+data/*.db-*
+data/*.db.*
 
-# IDE
+# IDE / Editeur
 .vscode/
 .idea/
 *.swp
-
-# OS
+*.swo
+*~
 .DS_Store
 Thumbs.db
 
-# Python venv
+# Python
 .venv/
+venv/
+.python-version
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
 
-# Runtime
+# Runtime / Build
 cloudflared.exe
 *.spec
+__pycache__/
+
+# Docker
+.dockerignore (already tracked — ignore local overrides)
+
+# Scripts de diagnostic / fumee (developpement local uniquement)
+smoke_*.py
+*_smoke*
+verify_*.py
+_debug*
+_tb_*
+_tc_*
+_perm_check.py
+
+# Sauvegardes et fichiers parasites
+*.bak
+/*.db
+/%s
+

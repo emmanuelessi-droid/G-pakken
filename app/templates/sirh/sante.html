@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Sante & Securite{% endblock %}
+{% block page_title %}Sante & Securite{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="stats-grid-3" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="heart" width="22" height="22"></i></div><div class="stat-copy"><strong>0</strong><span>Visites medicales</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="shield" width="22" height="22"></i></div><div class="stat-copy"><strong>0</strong><span>Incidents declares</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="alert-triangle" width="22" height="22"></i></div><div class="stat-copy"><strong>0</strong><span>Risques identifies</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="heart" width="16" height="16"></i> Sante & Securite au travail</span></div>
+    <div class="surface-body">
+        <p style="color:var(--text-secondary)">Module Sante & Securite en cours de construction.</p>
+        <p style="font-size:0.85rem;color:var(--text-secondary)">Fonctionnalites prevues : visites medicales, declarations d'incidents, evaluation des risques, formations secourisme, registre de securite.</p>
+    </div>
+</div>
+{% endblock %}

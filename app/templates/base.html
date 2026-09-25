@@ -7,8 +7,13 @@
     <title>{% block title %}Accueil{% endblock %} | {{ settings.school_name }}</title>
     <link rel="stylesheet" href="/static/style.css">
     <link rel="stylesheet" href="/static/components.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.dataTables.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.2.0/css/buttons.dataTables.css">
+    <link rel="stylesheet" href="/static/datatable-theme.css">
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="/static/app.js"></script>
 <script>
 // Safe DOM helpers — prevents XSS in inline event handlers
@@ -74,6 +79,17 @@ document.addEventListener('submit', function(e) {
         <header class="topbar">
             {% include 'components/topbar.html' %}
         </header>
+
+        <div id="search-overlay" class="search-overlay" onclick="if(event.target===this)this.classList.remove('active')">
+            <div class="search-overlay-content">
+                <form action="/recherche" method="GET" autocomplete="off">
+                    <i class="fas fa-search search-overlay-icon"></i>
+                    <input type="text" name="q" placeholder="Rechercher eleves, parents, personnel..." autofocus>
+                    <button type="button" class="search-overlay-close" onclick="document.getElementById('search-overlay').classList.remove('active')"><i class="fas fa-times"></i></button>
+                </form>
+            </div>
+        </div>
+
         <section class="content">
             {% include 'components/flash.html' %}
             {% block content %}{% endblock %}
@@ -83,7 +99,42 @@ document.addEventListener('submit', function(e) {
 
 {% include 'components/bottom-nav.html' %}
 {% endif %}
+<script>
+// DataTables 2 ne supporte pas les lignes colspan dans le tbody (ex: etats vides
+// "Aucun element"). On eclate ces lignes en une cellule par colonne avant toute
+// initialisation DataTables pour eviter "Requested unknown parameter 'N'".
+document.addEventListener('DOMContentLoaded', function(){
+    document.querySelectorAll('table').forEach(function(t){
+        var ths = t.querySelectorAll('thead th').length;
+        if(!ths) return;
+        t.querySelectorAll('tbody tr').forEach(function(tr){
+            var tds = tr.querySelectorAll('td');
+            if(tds.length >= ths) return;
+            if(tds.length !== 1) return;
+            var span = parseInt(tds[0].getAttribute('colspan'), 10) || 1;
+            if(span < ths) return;
+            var cls = tds[0].className;
+            var html = tds[0].innerHTML;
+            tds[0].removeAttribute('colspan');
+            tds[0].innerHTML = html;
+            for(var i = 1; i < ths; i++){
+                var td = document.createElement('td');
+                if(cls) td.className = cls;
+                tr.appendChild(td);
+            }
+        });
+    });
+});
+</script>
 {% block scripts %}{% endblock %}
+<script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.0/js/dataTables.buttons.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.0/js/buttons.html5.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.0/js/buttons.print.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.12/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.12/vfs_fonts.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="/static/datatable-init.js"></script>
 {% if user %}
 <script>
 // Auto-inject CSRF token into all POST forms
@@ -101,6 +152,35 @@ document.addEventListener('submit', function(e) {
                 form.appendChild(input);
             }
         }
+    });
+})();
+</script>
+<script>
+// Poll unread message counts for topbar/sidebar badges
+(function() {
+    function setBadge(id, count) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (count > 0) {
+            el.textContent = count > 99 ? '99+' : count;
+            el.style.display = '';
+        } else {
+            el.style.display = 'none';
+        }
+    }
+    function poll() {
+        fetch('/messaging/api/unread', {credentials: 'same-origin'})
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                setBadge('tb-msg-badge', d.unread_messages || 0);
+                setBadge('sb-msg-badge', d.unread_messages || 0);
+                setBadge('sb-msg-staff-badge', d.unread_staff_messages || 0);
+            })
+            .catch(function() {});
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        poll();
+        setInterval(poll, 30000);
     });
 })();
 </script>

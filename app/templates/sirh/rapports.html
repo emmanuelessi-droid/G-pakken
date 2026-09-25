@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Rapports RH{% endblock %}
+{% block page_title %}Rapports RH{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="tabs" style="margin-bottom:1.5rem">
+    <a href="?type=masse_salariale" class="tab {% if report_type == 'masse_salariale' %}active{% endif %}">Masse salariale</a>
+    <a href="?type=absences" class="tab {% if report_type == 'absences' %}active{% endif %}">Absences</a>
+    <a href="?type=effectifs" class="tab {% if report_type == 'effectifs' %}active{% endif %}">Effectifs</a>
+</div>
+
+{% if report_type == 'masse_salariale' %}
+<div class="stats-grid-3" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="dollar-sign" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ "{:,.0f}".format(payroll_total) }} FCFA</strong><span>Masse salariale totale</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="users" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ staff_count }}</strong><span>Employes</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="trending-up" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ "{:,.0f}".format(payroll_total / staff_count) if staff_count > 0 else 0 }} FCFA</strong><span>Salaire moyen</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Evolution mensuelle</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table">
+            <thead><tr><th>Mois</th><th>Employes</th><th>Total</th></tr></thead>
+            <tbody>
+                {% for m in monthly_payroll %}
+                <tr>
+                    <td><strong>{{ m.month }}</strong></td>
+                    <td>{{ m.staff_count }}</td>
+                    <td><strong>{{ "{:,.0f}".format(m.total) }} FCFA</strong></td>
+                </tr>
+                {% else %}<tr><td colspan="3" class="text-center text-muted">Aucune donnee</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% elif report_type == 'absences' %}
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="calendar-x" width="16" height="16"></i> Absences declarees</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table">
+            <thead><tr><th>Employe</th><th>Poste</th><th>Debut</th><th>Fin</th><th>Motif</th></tr></thead>
+            <tbody>
+                {% for a in absences %}
+                <tr>
+                    <td><strong>{{ a.full_name }}</strong></td>
+                    <td>{{ a.position or '-' }}</td>
+                    <td>{{ a.date_debut }}</td>
+                    <td>{{ a.date_fin or '-' }}</td>
+                    <td>{{ a.motif or '-' }}</td>
+                </tr>
+                {% else %}<tr><td colspan="5" class="text-center text-muted">Aucune absence declaree</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% elif report_type == 'effectifs' %}
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="users" width="16" height="16"></i> Repartition des effectifs</span></div>
+    <div class="surface-body">
+        <p style="color:var(--text-secondary)">Rapport des effectifs en cours de construction.</p>
+    </div>
+</div>
+{% endif %}
+
+<style>
+.tabs {display:flex;gap:0.25rem;flex-wrap:wrap;}
+.tab{padding:0.5rem 1rem;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:500;color:#475569;text-decoration:none;transition:all 0.15s;}
+.tab:hover{background:#e2e8f0;}
+.tab.active{background:#6366f1;color:#fff;border-color:#6366f1;}
+</style>
+{% endblock %}

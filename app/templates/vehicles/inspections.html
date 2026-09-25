@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Contrôles techniques{% endblock %}
+{% block page_title %}Contrôles techniques{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="clipboard-check" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_count }}</strong><span>Contrôles</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ ok_count }}</strong><span>Favorables</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="x-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ fail_count }}</strong><span>Defavorables</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="clock" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ expiring_count }}</strong><span>Échéances proches</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="clipboard-check" width="16" height="16"></i> Journal des contrôles</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('vehicles.add_inspection') }}">+ Nouveau contrôle</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="insp-search" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#insp-table' %}{% set export_name = 'controles_techniques' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if inspections %}
+        <div class="table-wrap">
+            <table class="table" id="insp-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Véhicule</th>
+                        <th>Centre</th>
+                        <th>Résultat</th>
+                        <th>Coût</th>
+                        <th>Prochaine échéance</th>
+                        <th style="width:130px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in inspections %}
+                    <tr>
+                        <td>{{ i.date }}</td>
+                        <td><a href="{{ url_for('vehicles.detail', vehicle_id=i.vehicle_id) }}" style="text-decoration:none;color:inherit;font-weight:600">{{ i.vehicle_number }}</a></td>
+                        <td>{{ i.station or '-' }}</td>
+                        <td>
+                            {% if i.result == 'ok' %}<span class="badge badge-available">Favorable</span>
+                            {% elif i.result == 'fail' %}<span class="badge badge-unavailable">Défavorable</span>
+                            {% else %}<span class="badge badge-warning">En attente</span>{% endif %}
+                        </td>
+                        <td>{{ i.cost }} FCFA</td>
+                        <td><span class="badge {{ i.next_cls }}">{{ i.next_label or i.next_due or 'Sans date' }}</span></td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="{{ url_for('vehicles.edit_inspection', id=i.id) }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer ce contrôle du {{ i.date }} ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_inspection', id=i.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="clipboard-check" width="32" height="32"></i></div>
+            <h3>Aucun contrôle</h3>
+            <p>Enregistrez le premier contrôle technique de la flotte.</p>
+            <a class="btn btn-primary" href="{{ url_for('vehicles.add_inspection') }}">Nouveau contrôle</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if inspections %}
+<script>
+$(document).ready(function () {
+    const table = $('#insp-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        order: [[0, 'desc']],
+        pageLength: 15,
+        dom: 'tip',
+    });
+    $('#insp-search').on('keyup', function () { table.search(this.value).draw(); });
+});
+</script>
+{% endif %}
+{% endblock %}

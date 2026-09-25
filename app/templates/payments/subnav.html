@@ -1,0 +1,11 @@
+<div class="card mb-3">
+    <div class="card-body py-2 px-3">
+        <nav class="d-flex flex-wrap gap-2 align-items-center subnav-module">
+            <span class="subnav-module-title me-1"><i class="bi bi-cash-coin"></i> FACTURATION &amp; PAIEMENTS</span>
+            <a href="{{ url_for('payments.billing_dashboard') }}" class="btn btn-sm {{ 'btn-warning' if active=='dashboard' else 'btn-outline-secondary' }}"><i class="bi bi-speedometer2"></i> Tableau de bord</a>
+            <a href="{{ url_for('payments.billing_children') }}" class="btn btn-sm {{ 'btn-warning' if active=='children' else 'btn-outline-secondary' }}"><i class="bi bi-people"></i> Enfants</a>
+            <a href="{{ url_for('payments.billing_payments') }}" class="btn btn-sm {{ 'btn-warning' if active=='paiements' else 'btn-outline-secondary' }}"><i class="bi bi-credit-card"></i> Paiements</a>
+            <a href="{{ url_for('payments.billing_receipts') }}" class="btn btn-sm {{ 'btn-warning' if active=='receipts' else 'btn-outline-secondary' }}"><i class="bi bi-receipt"></i> Reçus</a>
+        </nav>
+    </div>
+</div>

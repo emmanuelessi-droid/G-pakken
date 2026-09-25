@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from auth import hash_password
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from app.helpers import validate_password
 from helpers import notify_deletion
@@ -9,6 +9,7 @@ parents_bp = Blueprint('parents', __name__)
 
 @parents_bp.route('/parents')
 @login_required
+@permission_required('parents.view')
 def list_parents():
     user = session['user']
     school_id = user['school_id']
@@ -27,6 +28,7 @@ def list_parents():
 
 @parents_bp.route('/parents/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('parents.manage')
 def add_parent():
     user = session['user']
     school_id = user['school_id']
@@ -80,6 +82,7 @@ def add_parent():
 
 @parents_bp.route('/parents/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('parents.manage')
 def edit_parent(id):
     user = session['user']
     school_id = user['school_id']
@@ -161,6 +164,7 @@ def edit_parent(id):
 
 @parents_bp.route('/parents/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('parents.manage')
 def delete_parent(id):
     user = session['user']
     school_id = user['school_id']

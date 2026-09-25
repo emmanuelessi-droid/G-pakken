@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Cantine{% endblock %}
+{% block page_title %}Cantine{% endblock %}
+{% block content %}
+{% include 'cantine/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="calendar-range" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.menus_week }}</strong><span>Menus cette semaine</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="sun" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.menus_today }}</strong><span>Menus aujourd'hui</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="utensils" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Menus au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="layers" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.by_type|length }}</strong><span>Types de repas actifs</span></div>
+    </div>
+</div>
+
+{% if stats.by_type %}
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body" style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center">
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="utensils" width="14" height="14"></i> Repartition des menus de la semaine</span>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap">
+            {% for t in stats.by_type %}
+            <span style="font-size:0.8rem"><span class="badge badge-secondary">{{ t.type }}</span> {{ t.n }}</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head"><span><i data-lucide="calendar" width="16" height="16"></i> Menus de la semaine</span></div>
+    <div class="surface-body" style="padding:0">
+        {% if menus_by_day %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Jour</th><th>Repas</th><th>Menu</th><th>Dessert</th></tr></thead>
+                <tbody>
+                    {% for day, menus in menus_by_day.items() %}
+                    {% for m in menus %}
+                    <tr>
+                        <td style="white-space:nowrap">{{ day }}{% if day == today_str %}<span class="badge badge-primary" style="margin-left:.35rem">Aujourd'hui</span>{% endif %}</td>
+                        <td><span class="badge {{ 'badge-warning' if m.menu_type == 'petit_dejeuner' else ('badge-primary' if m.menu_type == 'dejeuner' else 'badge-secondary') }}">{{ m.type_label }}</span></td>
+                        <td>
+                            <strong>{{ m.plat_principal }}</strong>
+                            {% if m.entree %}<div style="font-size:0.75rem;color:#94a3b8">Entree : {{ m.entree }}</div>{% endif %}
+                            {% if m.accompagnement %}<div style="font-size:0.75rem;color:#94a3b8">Accompagnement : {{ m.accompagnement }}</div>{% endif %}
+                        </td>
+                        <td>{{ m.dessert or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:2rem">
+            <div class="empty-state-icon"><i data-lucide="utensils" width="32" height="32"></i></div>
+            <h3>Aucun menu cette semaine</h3>
+            <p>Ajoutez des menus pour la semaine du {{ week_start }} au {{ week_end }}.</p>
+            <a class="btn btn-primary" href="{{ url_for('cantine.add_menu') }}"><i data-lucide="plus" width="15" height="15"></i> Ajouter un menu</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

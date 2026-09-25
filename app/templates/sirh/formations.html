@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Formations{% endblock %}
+{% block page_title %}Formations{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="book-open" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Formations au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="calendar-clock" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.planifiees }}</strong><span>Planifiees</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="play-circle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.en_cours }}</strong><span>En cours</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="check-circle-2" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.terminees }}</strong><span>Terminees</span></div>
+    </div>
+</div>
+
+{% if stats.cout_total or stats.certifs %}
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body" style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center">
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="wallet" width="14" height="14"></i> Cout total (hors annulees) : <strong>{{ stats.cout_total|int }} FCFA</strong></span>
+        <span style="font-size:0.85rem;color:var(--text-secondary,#64748b)"><i data-lucide="award" width="14" height="14"></i> Avec certification : <strong>{{ stats.certifs }}</strong></span>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-left:auto">
+            {% for k, v in type_labels.items() %}
+            <span style="font-size:0.8rem"><span class="badge badge-secondary">{{ v }}</span> <span>{{ items|selectattr('type','equalto',k)|list|length }}</span></span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Filters + actions -->
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body">
+        <form method="GET" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:0.75rem">
+            <div class="form-group" style="margin:0;min-width:170px;flex:1">
+                <label>Employe</label>
+                <select name="staff_id" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous les employes</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}" {% if staff_filter|string == s.id|string %}selected{% endif %}>{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:140px">
+                <label>Type</label>
+                <select name="type" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    {% for k, v in type_labels.items() %}
+                    <option value="{{ k }}" {% if type_filter == k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:130px">
+                <label>Statut</label>
+                <select name="statut" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    {% for k, v in statut_labels.items() %}
+                    <option value="{{ k }}" {% if statut_filter == k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if staff_filter or type_filter or statut_filter %}
+            <a href="{{ url_for('sirh.formations') }}" class="btn">Reinitialiser</a>
+            {% endif %}
+            <div style="flex:1"></div>
+            <a href="{{ url_for('sirh.add_formation') }}" class="btn btn-primary">
+                <i data-lucide="plus" width="15" height="15"></i> Nouvelle formation
+            </a>
+        </form>
+        {% set table_selector = '#formationsTable' %}
+        {% set export_name = 'Formations' %}
+        {% include 'components/export_buttons.html' %}
+    </div>
+</div>
+
+<!-- Table -->
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="book-open" width="16" height="16"></i> Liste des formations</span></div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" id="formationsTable">
+                <thead>
+                    <tr><th>Employe</th><th>Formation</th><th>Debut</th><th>Fin</th><th>Type</th><th>Cout</th><th>Statut</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for t in items %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                <div style="width:28px;height:28px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:600">{{ t.full_name[:2]|upper }}</div>
+                                <strong style="font-size:0.85rem">{{ t.full_name }}</strong>
+                            </div>
+                        </td>
+                        <td>
+                            <strong>{{ t.titre }}</strong>
+                            {% if t.certification %}<div style="font-size:0.7rem;color:#7b1fa2"><i data-lucide="award" width="11" height="11"></i> {{ t.certification }}</div>{% endif %}
+                        </td>
+                        <td style="white-space:nowrap">{{ t.start_date or '-' }}</td>
+                        <td style="white-space:nowrap">{{ t.end_date or '-' }}</td>
+                        <td><span class="badge badge-secondary">{{ t.type_label }}</span></td>
+                        <td>{{ t.cout|int if t.cout else 0 }} FCFA</td>
+                        <td>
+                            <span class="badge {{ 'badge-warning' if t.statut == 'planifie' else ('badge-info' if t.statut == 'en_cours' else ('badge-success' if t.statut == 'termine' else 'badge-danger')) }}">{{ t.statut_label }}</span>
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+                                <a href="{{ url_for('sirh.edit_formation', id=t.id) }}" class="btn btn-xs" title="Modifier"><i data-lucide="pencil" width="12" height="12"></i></a>
+                                <form method="POST" action="{{ url_for('sirh.delete_formation', id=t.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette formation ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer"><i data-lucide="trash-2" width="12" height="12"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="8" class="text-center text-muted">Aucune formation</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#formationsTable').DataTable({language:datatable_lang,pageLength:25,order:[[2,'desc']]});});</script>
+{% endblock %}

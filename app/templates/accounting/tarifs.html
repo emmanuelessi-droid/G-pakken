@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Tarifs{% endblock %}
+{% block page_title %}Gestion des tarifs{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="banknote" width="16" height="16"></i> Tarifs</span>
+        <a class="btn btn-primary btn-sm" href="/tarifs/add">+ Ajouter un tarif</a>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#tarifs-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#tarifs-table' %}{% set export_name = 'tarifs' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+        {% if items %}
+        <div class="table-wrap">
+            <table class="table datatable" id="tarifs-table">
+                <thead>
+                    <tr>
+                        <th>Catégorie</th>
+                        <th>Libellé</th>
+                        <th style="text-align:right">Montant</th>
+                        <th>Période</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td><span class="badge">{{ item.category }}</span></td>
+                        <td><strong>{{ item.label }}</strong></td>
+                        <td style="text-align:right">{{ "{:,.0f}".format(item.amount) }} FCFA</td>
+                        <td>{{ item.period }}</td>
+                        <td>{{ item.description or '-' }}</td>
+                        <td>
+                            <a class="btn btn-xs btn-outline" href="{{ url_for('accounting.echeancier_form', from_tarif=item.id) }}" title="Ajouter les dates de paiement (échéancier)" style="white-space:nowrap">Échéancier</a>
+                            <a class="btn btn-xs btn-outline" href="/tarifs/edit/{{ item.id }}">Modifier</a>
+                            <form method="POST" action="/tarifs/delete/{{ item.id }}" style="display:inline" onsubmit="return confirm('Supprimer ce tarif ?')">
+                                <button class="btn btn-xs btn-danger">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="tarifs-pagination">
+            <span class="pagination-info">1-{{ [items|length, 10]|min }} sur {{ items|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="banknote" width="32" height="32"></i></div>
+            <h3>Aucun tarif</h3>
+            <p>Commencez par ajouter un tarif.</p>
+            <a class="btn btn-primary" href="/tarifs/add">Ajouter un tarif</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if items %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('tarifs-pagination'),
+    items: document.querySelectorAll('#tarifs-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

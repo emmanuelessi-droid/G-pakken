@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Fiche {{ fiche.numero }}{% endblock %}
+{% block page_title %}Fiche de recueil des besoins{% endblock %}
+{% block content %}
+{% include 'staff_space_besoins/subnav.html' %}
+
+<div class="hero-dashboard">
+    <div>
+        <h1><i data-lucide="file-text" width="26" height="26"></i> {{ fiche.numero }}</h1>
+        <p style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-top:0.35rem">
+            <span class="badge badge-{{ status_colors[fiche.statut] }}">{{ status_labels[fiche.statut] }}</span>
+            <span style="color:#64748b">{{ fiche.annee_scolaire }} · Demandee le {{ fiche.date_demande }}</span>
+        </p>
+    </div>
+    <a href="{{ url_for('staff_space.besoins_print', id=fiche.id) }}" class="btn" target="_blank">
+        <i data-lucide="printer" width="15" height="15"></i> Imprimer / PDF
+    </a>
+</div>
+
+<!-- Workflow -->
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body">
+        <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;justify-content:space-between">
+            {% for st in workflow %}
+            <div style="display:flex;align-items:center;gap:0.4rem;flex:1;min-width:110px">
+                {% set reached = step is not none and workflow.index(st) <= step %}
+                <div style="width:14px;height:14px;border-radius:50%;flex-shrink:0;{{ 'background:#22c55e' if reached else ('background:#cbd5e1' if fiche.statut != 'refusee' else 'background:#ef4444') }}"></div>
+                <span style="font-size:0.72rem;font-weight:600;color:{{ '#166534' if reached else '#94a3b8' }}">{{ status_labels[st] }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% if fiche.statut == 'refusee' %}
+        <div class="alert alert-error" style="margin-top:1rem">
+            <strong>Fiche refusee :</strong> {{ fiche.refus_motif or 'Refus sans motif precise.' }}
+        </div>
+        {% elif fiche.statut == 'retournee' %}
+        <div class="alert alert-warning" style="margin-top:1rem">
+            <strong>Fiche retournee :</strong> {{ fiche.refus_motif or fiche.responsable_observation or fiche.direction_observation or 'Des ajustements sont demandes.' }}
+            {% if can_edit %}<div style="margin-top:0.4rem"><a href="{{ url_for('staff_space.besoins_edit', id=fiche.id) }}" class="btn btn-sm btn-primary">Modifier et resoumettre</a></div>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem">
+    <div>
+        <div class="surface-card" style="margin-bottom:1.5rem">
+            <div class="surface-head"><span><i data-lucide="user" width="16" height="16"></i> Demandeur</span></div>
+            <div class="surface-body">
+                <dl style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:0.4rem 1rem;font-size:0.86rem">
+                    <dt style="color:#64748b">Nom</dt><dd style="margin:0"><strong>{{ fiche.staff_name or '-' }}</strong></dd>
+                    <dt style="color:#64748b">Service</dt><dd style="margin:0">{{ fiche.service }}</dd>
+                    <dt style="color:#64748b">Periode</dt><dd style="margin:0">{{ fiche.periode }}</dd>
+                    <dt style="color:#64748b">Priorite</dt>
+                    <dd style="margin:0"><span class="badge {{ 'badge-danger' if fiche.priorite == 'Urgent' else ('badge-secondary' if fiche.priorite == 'Normal' else 'badge-info') }}">{{ fiche.priorite }}</span></dd>
+                    <dt style="color:#64748b">Motif</dt><dd style="margin:0">{{ fiche.motif or '-' }}</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="surface-card">
+            <div class="surface-head"><span><i data-lucide="history" width="16" height="16"></i> Historique de validation</span></div>
+            <div class="surface-body">
+                <div style="font-size:0.85rem;display:flex;flex-direction:column;gap:0.7rem">
+                    {% if fiche.responsable_name %}
+                    <div style="display:flex;gap:0.6rem;align-items:flex-start">
+                        <div style="width:30px;height:30px;border-radius:50%;background:#ffedd5;color:#c2410c;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i data-lucide="user-check" width="15" height="15"></i></div>
+                        <div><strong>Responsable :</strong> {{ fiche.responsable_name }} <span style="color:#94a3b8">le {{ fiche.responsable_date }}</span>
+                            {% if fiche.responsable_observation %}<div style="color:#64748b;font-size:0.8rem">{{ fiche.responsable_observation }}</div>{% endif %}</div>
+                    </div>
+                    {% endif %}
+                    {% if fiche.direction_name %}
+                    <div style="display:flex;gap:0.6rem;align-items:flex-start">
+                        <div style="width:30px;height:30px;border-radius:50%;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i data-lucide="building-2" width="15" height="15"></i></div>
+                        <div><strong>Direction :</strong> {{ fiche.direction_name }} <span style="color:#94a3b8">le {{ fiche.direction_date }}</span>
+                            {% if fiche.direction_observation %}<div style="color:#64748b;font-size:0.8rem">{{ fiche.direction_observation }}</div>{% endif %}</div>
+                    </div>
+                    {% endif %}
+                    {% if not fiche.responsable_name and not fiche.direction_name %}
+                    <div style="color:#94a3b8">Aucune validation enregistree pour le moment.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="min-width:0">
+        <div class="surface-card" style="margin-bottom:1.5rem">
+            <div class="surface-head">
+                <span><i data-lucide="shopping-cart" width="16" height="16"></i> Articles demandes
+                <span style="margin-left:0.75rem;font-size:0.72rem;color:#64748b">Demandees : <strong>{{ total_demande }}</strong> · Accordees : <strong>{{ total_accorde }}</strong></span></span>
+            </div>
+            <div class="surface-body" style="padding:0">
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr>
+                            <th>#</th><th>Designation</th><th>Unite</th>
+                            {% if fiche.statut == 'soumise' and is_dir %}<th>Accorder</th><th>Qte accordee</th><th>Observation ligne</th>
+                            {% else %}<th style="width:90px">Stock dispo</th><th style="width:110px">Demandee</th><th style="width:110px">Accordee</th>{% endif %}
+                        </tr></thead>
+                        <tbody>
+                            {% for it in items %}
+                            <tr>
+                                <td>{{ it.ligne }}</td>
+                                <td><div style="max-width:230px"><strong>{{ it.designation }}</strong>
+                                    {% if it.observation and fiche.statut != 'soumise' %}<div style="font-size:0.72rem;color:#64748b">{{ it.observation }}</div>{% endif %}</div></td>
+                                <td>{{ it.unite }}</td>
+                                {% if fiche.statut == 'soumise' and is_dir %}
+                                <td><input type="checkbox" name="accorde_{{ it.id }}" id="acc_{{ it.id }}" data-qte="{{ it.qte_demandee }}" {{ 'checked' if (it.qte_accorde or 0) > 0 }}></td>
+                                <td><input type="number" name="qte_accorde_{{ it.id }}" class="form-control" min="0" style="width:90px" value="{{ it.qte_accorde if it.qte_accorde is not none else it.qte_demandee }}"></td>
+                                <td><input type="text" name="item_obs_{{ it.id }}" class="form-control" style="min-width:140px" value="{{ it.observation or '' }}" placeholder="Observation"></td>
+                                {% else %}
+                                <td>{{ (it.stock_dispo if it.stock_dispo is not none and it.stock_dispo != '' else '-') }}</td>
+                                <td><strong>{{ it.qte_demandee }}</strong></td>
+                                <td>{{ it.qte_accorde if it.qte_accorde is not none else '-' }}</td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {% if can_edit and fiche.statut in ('brouillon', 'retournee') %}
+        <div class="surface-card" style="margin-bottom:1.5rem;border-left:4px solid #6366f1">
+            <div class="surface-body" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center">
+                <a href="{{ url_for('staff_space.besoins_edit', id=fiche.id) }}" class="btn btn-primary"><i data-lucide="pencil" width="14" height="14"></i> Modifier la fiche</a>
+                {% if fiche.statut == 'brouillon' %}
+                <form method="POST" action="{{ url_for('staff_space.besoins_submit', id=fiche.id) }}" style="display:inline" onsubmit="return confirm('Soumettre la fiche pour validation ?')">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-success"><i data-lucide="send" width="14" height="14"></i> Soumettre pour validation</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if fiche.statut == 'soumise' and is_dir %}
+        <div class="surface-card" style="margin-bottom:1.5rem;border-left:4px solid #f59e0b">
+            <div class="surface-head"><span><i data-lucide="user-check" width="16" height="16"></i> Validation responsable</span></div>
+            <div class="surface-body">
+                <form method="POST" action="{{ url_for('staff_space.besoins_responsable', id=fiche.id) }}" onsubmit="return validateStage(this, 'responsable')">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" id="stage_action" value="">
+                    <div class="form-group">
+                        <label>Observation du responsable (facultative)</label>
+                        <textarea name="observation" class="form-control" rows="2" placeholder="Ex. : quantites ajustees, livraison prevue..."></textarea>
+                    </div>
+                    <div class="form-group" id="refus-group" style="display:none">
+                        <label>Motif du refus *</label>
+                        <textarea name="refus_motif" class="form-control" rows="2" placeholder="Motif obligatoire pour un refus"></textarea>
+                    </div>
+                    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.6rem">
+                        <button type="submit" class="btn btn-success" onclick="document.getElementById('stage_action').value='valider'"><i data-lucide="check" width="14" height="14"></i> Valider en tant que responsable</button>
+                        <button type="submit" class="btn btn-warning" onclick="document.getElementById('stage_action').value='retourner'"><i data-lucide="undo-2" width="14" height="14"></i> Retourner au demandeur</button>
+                        <button type="submit" class="btn btn-danger" onclick="document.getElementById('stage_action').value='rejeter'; return true"><i data-lucide="x" width="14" height="14"></i> Refuser la fiche</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if fiche.statut == 'validee_responsable' and is_dir %}
+        <div class="surface-card" style="margin-bottom:1.5rem;border-left:4px solid #8b5cf6">
+            <div class="surface-head"><span><i data-lucide="building-2" width="16" height="16"></i> Validation direction</span></div>
+            <div class="surface-body">
+                <form method="POST" action="{{ url_for('staff_space.besoins_direction', id=fiche.id) }}" onsubmit="return validateStage(this, 'direction')">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" id="dir_action" value="">
+                    <div class="form-group">
+                        <label>Observation de la direction (facultative)</label>
+                        <textarea name="observation" class="form-control" rows="2" placeholder="Ex. : bon pour approvisionnement..."></textarea>
+                    </div>
+                    <div class="form-group" id="dir-refus-group" style="display:none">
+                        <label>Motif du refus *</label>
+                        <textarea name="refus_motif" class="form-control" rows="2" placeholder="Motif obligatoire pour un refus"></textarea>
+                    </div>
+                    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.6rem">
+                        <button type="submit" class="btn btn-success" onclick="document.getElementById('dir_action').value='approuver'"><i data-lucide="badge-check" width="14" height="14"></i> Approuver la fiche</button>
+                        <button type="submit" class="btn btn-warning" onclick="document.getElementById('dir_action').value='retourner'"><i data-lucide="undo-2" width="14" height="14"></i> Retourner au demandeur</button>
+                        <button type="submit" class="btn btn-danger" onclick="document.getElementById('dir_action').value='rejeter'"><i data-lucide="x" width="14" height="14"></i> Refuser la fiche</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if fiche.statut == 'approuvee' and is_dir %}
+        <div class="surface-card" style="margin-bottom:1.5rem;border-left:4px solid #16a34a">
+            <div class="surface-body">
+                <p style="font-size:0.88rem;color:#64748b">La fiche est approuvee. La cloture enregistre les sorties de stock pour les articles accordes presentes dans le stock (mise a jour des quantites + mouvements).</p>
+                <form method="POST" action="{{ url_for('staff_space.besoins_cloture', id=fiche.id) }}" onsubmit="return confirm('Cloturer la fiche et appliquer les sorties de stock ?')">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-success"><i data-lucide="package-check" width="14" height="14"></i> Cloturer (traiter le stock)</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function validateStage(form, stage){
+    var action = stage === 'responsable' ? document.getElementById('stage_action').value : document.getElementById('dir_action').value;
+    var refusGroup = stage === 'responsable' ? document.getElementById('refus-group') : document.getElementById('dir-refus-group');
+    if (action === 'rejeter') {
+        if (!form.querySelector('textarea[name="refus_motif"]').value.trim()) {
+            alert('Le motif de refus est obligatoire.');
+            return false;
+        }
+    }
+    if (action === 'retourner') {
+        var motif = form.querySelector('textarea[name="refus_motif"]').value.trim();
+        if (!motif && !form.querySelector('textarea[name="observation"]').value.trim()) {
+            alert('Merci de preciser le motif de retour ou une observation.');
+            return false;
+        }
+    }
+    return confirm(stage === 'responsable'
+        ? ('Confirmer la validation responsable (' + action + ') ?')
+        : ('Confirmer la validation direction (' + action + ') ?'));
+}
+</script>
+{% endblock %}

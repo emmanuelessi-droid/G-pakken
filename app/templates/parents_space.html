@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Espace parents{% endblock %}
 {% block page_title %}Espace Parents{% endblock %}
 {% block content %}
@@ -129,6 +129,31 @@
                         {% if c.medical.notes %}<tr><td style="padding:2px 8px 2px 0;color:var(--text-secondary);white-space:nowrap">Notes</td><td><strong>{{ c.medical.notes[:100] }}{% if c.medical.notes|length > 100 %}...{% endif %}</strong></td></tr>{% endif %}
                     </table>
                 </div>
+            </div>
+        </div>
+        {% endif %}
+        {% if c.transport %}
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+            <h4 style="margin:0 0 8px;font-size:0.9rem"><i data-lucide="bus" width="14" height="14"></i> Transport scolaire</h4>
+            <div style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border-radius:12px;padding:12px 14px;font-size:0.85rem">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                    <span class="badge badge-active" style="font-size:0.78rem">{{ c.transport.circuit_name }}</span>
+                    {% if c.transport.vehicle_number %}<code style="font-size:0.78rem">{{ c.transport.vehicle_number }}</code>{% endif %}
+                    {% if c.transport.driver_name %}<span style="color:var(--text-secondary)"><i data-lucide="user" width="12" height="12"></i> {{ c.transport.driver_name }}</span>{% endif %}
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+                    <div>
+                        <span style="color:var(--text-secondary);font-size:0.72rem;display:block">Depart</span>
+                        <strong style="font-size:0.85rem">{{ c.transport.pickup_stop or '-' }} <span style="color:#0284c7">({{ c.transport.pickup_time or c.transport.start_time or '--:--' }})</span></strong>
+                    </div>
+                    <div>
+                        <span style="color:var(--text-secondary);font-size:0.72rem;display:block">Arrivee</span>
+                        <strong style="font-size:0.85rem">{{ c.transport.dropoff_stop or 'Ecole' }}</strong>
+                    </div>
+                </div>
+                {% if c.transport.end_time %}
+                <div style="margin-top:6px;font-size:0.78rem;color:#0369a1"><i data-lucide="clock" width="12" height="12"></i> Retour prevu vers {{ c.transport.end_time }}</div>
+                {% endif %}
             </div>
         </div>
         {% endif %}
@@ -365,7 +390,7 @@
     <div class="surface-head"><span><i data-lucide="banknote" width="16" height="16"></i> Tarifs scolaires</span></div>
     <div class="surface-body">
         <div class="table-wrap">
-            <table class="table sortable-table" id="tarifs-table">
+            <table class="table datatable sortable-table" id="tarifs-table">
                 <thead>
                     <tr>
                         <th class="sortable">Categorie <span class="sort-icon">&#8597;</span></th>
@@ -395,7 +420,7 @@
     <div class="surface-head"><span><i data-lucide="folder-open" width="16" height="16"></i> Documents d'inscription</span></div>
     <div class="surface-body">
         <div class="table-wrap">
-            <table class="table sortable-table" id="dossiers-table">
+            <table class="table datatable sortable-table" id="dossiers-table">
                 <thead>
                     <tr>
                         <th class="sortable">Document <span class="sort-icon">&#8597;</span></th>
@@ -423,7 +448,7 @@
     <div class="surface-head"><span><i data-lucide="book" width="16" height="16"></i> Bibliotheque</span></div>
     <div class="surface-body">
         <div class="table-wrap">
-            <table class="table sortable-table" id="library-table">
+            <table class="table datatable sortable-table" id="library-table">
                 <thead>
                     <tr>
                         <th class="sortable">Titre <span class="sort-icon">&#8597;</span></th>

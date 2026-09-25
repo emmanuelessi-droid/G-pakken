@@ -1,0 +1,39 @@
+<div class="subnav-horizontal">
+    <a class="subnav-item {% if request.path == '/accounting' %}active{% endif %}" href="/accounting">
+        <i data-lucide="layout-dashboard" width="16" height="16"></i> Tableau de bord
+    </a>
+    <a class="subnav-item {% if request.path == '/tarifs' or request.path.startswith('/tarifs/') %}active{% endif %}" href="/tarifs">
+        <i data-lucide="receipt" width="16" height="16"></i> Tarifs
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/revenues' or request.path.startswith('/accounting/revenues/') %}active{% endif %}" href="/accounting/revenues">
+        <i data-lucide="trending-up" width="16" height="16"></i> Revenus
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/expenses' or request.path.startswith('/accounting/expenses/') %}active{% endif %}" href="/accounting/expenses">
+        <i data-lucide="trending-down" width="16" height="16"></i> Dépenses
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/supplier-invoices' %}active{% endif %}" href="/accounting/supplier-invoices">
+        <i data-lucide="file-text" width="16" height="16"></i> Factures fournisseurs
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/cash' %}active{% endif %}" href="/accounting/cash">
+        <i data-lucide="wallet" width="16" height="16"></i> Caisse
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/bank' %}active{% endif %}" href="/accounting/bank">
+        <i data-lucide="landmark" width="16" height="16"></i> Banque
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/budget' %}active{% endif %}" href="/accounting/budget">
+        <i data-lucide="bar-chart-3" width="16" height="16"></i> Budget
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/assets' %}active{% endif %}" href="/accounting/assets">
+        <i data-lucide="building-2" width="16" height="16"></i> Immobilisations
+    </a>
+    <a class="subnav-item {% if request.path == '/payroll' %}active{% endif %}" href="/payroll">
+        <i data-lucide="wallet" width="16" height="16"></i> Salaires
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/reports' %}active{% endif %}" href="/accounting/reports">
+        <i data-lucide="file-bar-chart" width="16" height="16"></i> Rapports
+    </a>
+    <a class="subnav-item {% if request.path == '/accounting/audit' %}active{% endif %}" href="/accounting/audit">
+        <i data-lucide="history" width="16" height="16"></i> Audit
+    </a>
+</div>
+<link rel="stylesheet" href="/static/subnav.css">

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Transactions{% endblock %}
 {% block page_title %}Transactions{% endblock %}
 {% block content %}
@@ -43,7 +43,7 @@
 
         {% if transactions %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="tx-table">
+            <table class="table datatable sortable-table" id="tx-table">
                 <thead>
                     <tr>
                         <th class="sortable">Reference <span class="sort-icon">&#8597;</span></th>
@@ -150,3 +150,4 @@ document.getElementById('method-filter').addEventListener('change', function() {
 </script>
 {% endif %}
 {% endblock %}
+

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Entrees de stock{% endblock %}
+{% block page_title %}Entrees de stock{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="download" width="16" height="16"></i> Entrees de stock</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('stock.add_entry') }}">+ Nouvelle entree</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#entries-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#entries-table' %}{% set export_name = 'entrees_stock' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if entries %}
+        <div class="table-wrap">
+            <table class="table" id="entries-table">
+                <thead>
+                    <tr>
+                        <th>Date</th><th>Produit</th><th>Quantite</th><th>Prix unit.</th><th>Total</th><th>Fournisseur</th><th>Reference</th><th>Facture</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in entries %}
+                    <tr>
+                        <td>{{ e.created_at[:16] }}</td>
+                        <td><a href="{{ url_for('stock.product_detail', id=e.product_id) }}" style="color:inherit;text-decoration:none;font-weight:600">{{ e.product_name }}</a></td>
+                        <td>{{ e.quantity|round(2) }} {{ e.unit }}</td>
+                        <td>{% if e.unit_price %}{{ '{:,}'.format(e.unit_price|round|int).replace(',', ' ') }} FCFA{% else %}-{% endif %}</td>
+                        <td>{% if e.total_amount %}<strong>{{ '{:,}'.format(e.total_amount|round|int).replace(',', ' ') }} FCFA</strong>{% else %}-{% endif %}</td>
+                        <td>{{ e.supplier or '-' }}</td>
+                        <td>{{ e.reference or '-' }}</td>
+                        <td>{% if e.invoice_path %}<a class="btn btn-xs" href="{{ url_for('stock.download_invoice', id=e.id) }}">Voir la facture</a>{% else %}-{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="download" width="32" height="32"></i></div>
+            <h3>Aucune entree</h3>
+            <p>Enregistrez votre premiere entree de stock.</p>
+            <a class="btn btn-primary" href="{{ url_for('stock.add_entry') }}">+ Nouvelle entree</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

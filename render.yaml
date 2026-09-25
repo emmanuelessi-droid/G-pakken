@@ -1,0 +1,67 @@
+# Blueprint Render - https://render.com/docs/blueprint-spec
+#
+# Deploiement : New > Blueprint > selectionner ce depot.
+# Render lit ce fichier et cree le service avec le disque deja configure.
+#
+# IMPORTANT : renseigner les variables ci-dessous dans le dashboard Render
+# (elles ne sont pas versionnees ici, par securite).
+
+services:
+  - type: web
+    name: maison-pakken-api
+    runtime: python
+    plan: starter            # Requis : le plan gratuit n'a pas de disque persistant
+    region: frankfurt        # Francfort (UE)
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 --access-logfile - --error-logfile - 'run:app'
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      # --- General ---
+      - key: APP_ENV
+        value: production
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: PYTHONDONTWRITEBYTECODE
+        value: "1"
+      - key: TZ
+        value: Africa/Abidjan
+      # Regroupe la base SQLite et les fichiers envoyes sur le seul disque
+      # monte en /app/data (cree automatiquement au demarrage).
+      - key: UPLOADS_DIR
+        value: /app/data/uploads
+
+      # --- A RENSEIGNER MANUELLEMENT (secrets) ---
+      # APP_SECRET          : python -c "import secrets; print(secrets.token_hex(64))"
+      # ADMIN_PASSWORD      : mot de passe du compte "admin"
+      # SUPERADMIN_PASSWORD : mot de passe du compte "superadmin"
+      # PARENT_PASSWORD     : mot de passe du compte "parent1"
+      # BASE_URL            : https://api.votre-domaine.ci
+      # ALLOWED_ORIGINS     : https://app.votre-domaine.ci
+      # WEBHOOK_SECRET      : secret partage avec le prestataire de paiement
+      #                       (HMAC-SHA256). Laisser vide si les paiements en
+      #                       ligne Wave ne sont pas utilises : la verification
+      #                       de signature echoue alors volontairement.
+      - key: APP_SECRET
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SUPERADMIN_PASSWORD
+        sync: false
+      - key: PARENT_PASSWORD
+        sync: false
+      - key: BASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+
+    # Disque persistant : contient /app/data/maison_pakken.db (base SQLite)
+    # et /app/data/uploads (fichiers envoyes par les utilisateurs).
+    # Sans ce disque, toutes les donnees sont effacees a chaque redemarrage.
+    disk:
+      name: donnees
+      mountPath: /app/data
+      sizeGB: 1

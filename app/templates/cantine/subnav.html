@@ -1,0 +1,58 @@
+<div class="sirh-subnav-wrapper">
+  <nav class="sirh-subnav">
+    <a href="{{ url_for('cantine.index') }}" class="subnav-item {% if request.path == '/cantine' %}active{% endif %}">
+      <span class="subnav-icon">🍽️</span>
+      <span class="subnav-label">Tableau de bord</span>
+    </a>
+    <a href="{{ url_for('cantine.menus') }}" class="subnav-item {% if '/cantine/menus' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📋</span>
+      <span class="subnav-label">Menus</span>
+    </a>
+    <a href="/tarifs" class="subnav-item {% if '/tarifs' in request.path %}active{% endif %}">
+      <span class="subnav-icon">💰</span>
+      <span class="subnav-label">Tarifs</span>
+    </a>
+  </nav>
+</div>
+
+<style>
+.sirh-subnav-wrapper {
+  overflow-x: auto;
+  margin-bottom: 1.5rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.sirh-subnav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  min-width: max-content;
+}
+.subnav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #475569;
+  text-decoration: none;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.subnav-item:hover {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+.subnav-item.active {
+  background: #6366f1;
+  color: #fff;
+}
+.subnav-icon { font-size: 1rem; }
+@media (max-width: 768px) {
+  .sirh-subnav { flex-wrap: wrap; }
+  .subnav-item { font-size: 0.75rem; padding: 0.4rem 0.6rem; }
+}
+</style>

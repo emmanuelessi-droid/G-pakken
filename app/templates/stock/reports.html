@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Rapports stock{% endblock %}
+{% block page_title %}Rapports stock{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="package" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ '{:,}'.format(total_value).replace(',', ' ') }} FCFA</strong><span>Valeur du stock</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="download" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_entries|round(1) }}</strong><span>Total entrees</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="upload" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_exits|round(1) }}</strong><span>Total sorties</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="alert-triangle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ low_stock_count }}</strong><span>Sous le seuil</span></div></div>
+</div>
+
+<!-- Monthly summary -->
+<div class="surface-card" style="margin-bottom:1rem">
+    <div class="surface-head"><span><i data-lucide="calendar" width="16" height="16"></i> Achats / consommation mensuels</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table" id="monthly-table">
+                <thead><tr><th>Mois</th><th>Entrees (achats)</th><th>Sorties (consommation)</th><th>Solde</th></tr></thead>
+                <tbody>
+                    {% for m in monthly_report %}
+                    <tr>
+                        <td>{{ m.label }}</td>
+                        <td>{{ '{:,}'.format(m.entries|round|int).replace(',', ' ') }} FCFA</td>
+                        <td>{{ '{:,}'.format(m.exits|round|int).replace(',', ' ') }} FCFA</td>
+                        <td><span class="badge {% if m.entries - m.exits >= 0 %}badge-available{% else %}badge-unavailable{% endif %}">{{ '{:,}'.format((m.entries - m.exits)|round|int).replace(',', ' ') }} FCFA</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <!-- Category breakdown -->
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="pie-chart" width="16" height="16"></i> Valeur par categorie</span>
+            {% set table_selector = '#category-table' %}{% set export_name = 'stock_par_categorie' %}{% include 'components/export_buttons.html' %}
+        </div>
+        <div class="surface-body">
+            <div class="table-wrap">
+                <table class="table" id="category-table">
+                    <thead><tr><th>Categorie</th><th>Articles</th><th>Valeur stock</th><th>Consommation</th></tr></thead>
+                    <tbody>
+                        {% for c in category_report %}
+                        <tr>
+                            <td>{{ c.category }}</td>
+                            <td>{{ c.count }}</td>
+                            <td>{{ '{:,}'.format(c.value|round|int).replace(',', ' ') }} FCFA</td>
+                            <td>{{ '{:,}'.format(c.exits|round|int).replace(',', ' ') }} FCFA</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Movement log -->
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="activity" width="16" height="16"></i> Journal des mouvements</span>
+            {% set table_selector = '#movements-table' %}{% set export_name = 'journal_stock' %}{% include 'components/export_buttons.html' %}
+        </div>
+        <div class="surface-body">
+            <div class="table-wrap" style="max-height:420px;overflow:auto">
+                <table class="table" id="movements-table">
+                    <thead><tr><th>Date</th><th>Produit</th><th>Type</th><th>Qte</th><th>Total</th></tr></thead>
+                    <tbody>
+                        {% for m in movements %}
+                        <tr>
+                            <td>{{ m.created_at[:16] }}</td>
+                            <td>{{ m.product_name }}</td>
+                            <td>{% if m.movement_type == 'in' %}<span class="badge badge-available">E</span>{% elif m.movement_type == 'out' %}<span class="badge badge-unavailable">S</span>{% else %}<span class="badge badge-warning">C</span>{% endif %}</td>
+                            <td>{{ m.quantity|round(1) }}</td>
+                            <td>{% if m.total_amount %}{{ '{:,}'.format(m.total_amount|round|int).replace(',', ' ') }} FCFA{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

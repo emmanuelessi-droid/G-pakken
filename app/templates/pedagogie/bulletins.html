@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Bulletins{% endblock %}
+{% block page_title %}Bulletins{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div style="display:flex;gap:.5rem;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
+    <form method="GET" style="display:flex;gap:.5rem;align-items:center">
+        <select name="class_name" class="form-control" style="width:auto" onchange="this.form.submit()">
+            <option value="">Toutes les classes</option>
+            {% for c in classes %}
+            <option value="{{ c }}" {% if class_filter == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+        {% if class_filter %}<a href="{{ url_for('pedagogie.bulletins') }}" class="btn btn-sm btn-ghost">Tout voir</a>{% endif %}
+    </form>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Eleves</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table datatable">
+            <thead><tr><th>Eleve</th><th>Classe</th><th>Bulletin</th></tr></thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td><strong>{{ s.full_name }}</strong></td>
+                    <td><span class="badge badge-primary">{{ s.class_name }}</span></td>
+                    <td>
+                        <a href="{{ url_for('pedagogie.bulletin', student_id=s.id) }}" class="btn btn-xs btn-primary">Voir le bulletin</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="text-muted">Aucun eleve</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

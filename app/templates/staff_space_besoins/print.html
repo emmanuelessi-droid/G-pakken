@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Fiche {{ fiche.numero }} — Impression{% endblock %}
+{% block page_title %}Impression{% endblock %}
+{% block content %}
+<div class="surface-card no-print" style="max-width:800px;margin:0 auto 1rem">
+    <div class="surface-body" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <span style="font-size:0.88rem;color:#64748b"><i data-lucide="printer" width="15" height="15"></i> Apercu avant impression — la fiche officielle est affichee ci-dessous.</span>
+        <div style="display:flex;gap:0.5rem">
+            <button class="btn btn-sm btn-primary" onclick="window.print()">Imprimer</button>
+            <a href="{{ url_for('staff_space.besoins_detail', id=fiche.id) }}" class="btn btn-sm">Retour</a>
+        </div>
+    </div>
+</div>
+
+<div style="max-width:800px;margin:0 auto">
+    <div class="receipt" style="padding:1.5rem">
+        <div class="receipt-accent"></div>
+        <div class="receipt-header">
+            <div class="receipt-header-top">
+                <img src="{{ url_for('static', filename='maison.png') }}" alt="Logo" class="receipt-logo">
+                <div class="receipt-identity">
+                    <h1 class="receipt-school">{{ settings.school_name }}</h1>
+                    <p class="receipt-slogan">{{ settings.school_slogan or "Etablissement d'excellence" }}</p>
+                </div>
+            </div>
+            <div class="receipt-ref">
+                <div class="receipt-ref-item">
+                    <span class="receipt-ref-label">N° de fiche</span>
+                    <span class="receipt-ref-value">{{ fiche.numero }}</span>
+                </div>
+                <div class="receipt-ref-item">
+                    <span class="receipt-ref-label">Annee scolaire</span>
+                    <span class="receipt-ref-value">{{ fiche.annee_scolaire }}</span>
+                </div>
+                <div class="receipt-ref-item">
+                    <span class="receipt-ref-label">Date</span>
+                    <span class="receipt-ref-value">{{ fiche.date_demande }}</span>
+                </div>
+                <div class="receipt-ref-item">
+                    <span class="receipt-ref-label">Etat</span>
+                    <span class="receipt-ref-value">{{ status_labels[fiche.statut] }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="receipt-divider"><span>FICHE DE RECUEIL DES BESOINS</span></div>
+        <table class="receipt-table">
+            <tr><td class="receipt-label-cell">Demandeur</td><td>{{ fiche.staff_name or '-' }}</td></tr>
+            <tr><td class="receipt-label-cell">Service demandeur</td><td>{{ fiche.service }}</td></tr>
+            <tr><td class="receipt-label-cell">Periode concernee</td><td>{{ fiche.periode }}</td></tr>
+            <tr><td class="receipt-label-cell">Priorite</td><td>{{ fiche.priorite }}</td></tr>
+            {% if fiche.motif %}<tr><td class="receipt-label-cell">Motif / contexte</td><td>{{ fiche.motif }}</td></tr>{% endif %}
+        </table>
+
+        <div class="receipt-divider"><span>ARTICLES DEMANDES</span></div>
+        <table style="width:100%;border-collapse:collapse;font-size:0.85rem">
+            <thead>
+                <tr style="border-bottom:1px solid #e2e8f0">
+                    <th style="text-align:left;padding:0.3rem 0.2rem">#</th>
+                    <th style="text-align:left;padding:0.3rem 0.2rem">Designation</th>
+                    <th style="text-align:left;padding:0.3rem 0.2rem">Unite</th>
+                    <th style="text-align:right;padding:0.3rem 0.2rem">Qte demandee</th>
+                    <th style="text-align:right;padding:0.3rem 0.2rem">Qte accordee</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for it in items %}
+                <tr style="border-bottom:1px dashed #e2e8f0">
+                    <td style="padding:0.35rem 0.2rem">{{ it.ligne }}</td>
+                    <td style="padding:0.35rem 0.2rem"><strong>{{ it.designation }}</strong>
+                        {% if it.observation %}<div style="font-size:0.72rem;color:#64748b">{{ it.observation }}</div>{% endif %}</td>
+                    <td style="padding:0.35rem 0.2rem">{{ it.unite }}</td>
+                    <td style="padding:0.35rem 0.2rem;text-align:right">{{ it.qte_demandee }}</td>
+                    <td style="padding:0.35rem 0.2rem;text-align:right">{{ it.qte_accorde if it.qte_accorde is not none else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" style="padding:0.5rem 0.2rem"><strong>TOTAL</strong></td>
+                    <td style="padding:0.5rem 0.2rem;text-align:right"><strong>{{ total_demande }}</strong></td>
+                    <td style="padding:0.5rem 0.2rem;text-align:right"><strong>{{ total_accorde }}</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        {% if fiche.responsable_name or fiche.direction_name or fiche.refus_motif %}
+        <div class="receipt-divider"><span>VALIDATIONS</span></div>
+        <table class="receipt-table">
+            {% if fiche.responsable_name %}
+            <tr><td class="receipt-label-cell">Responsable du service</td>
+                <td>{{ fiche.responsable_name }} — le {{ fiche.responsable_date }}
+                    {% if fiche.responsable_observation %}<div style="font-weight:500;color:#64748b">{{ fiche.responsable_observation }}</div>{% endif %}</td></tr>
+            {% endif %}
+            {% if fiche.direction_name %}
+            <tr><td class="receipt-label-cell">Direction</td>
+                <td>{{ fiche.direction_name }} — le {{ fiche.direction_date }}
+                    {% if fiche.direction_observation %}<div style="font-weight:500;color:#64748b">{{ fiche.direction_observation }}</div>{% endif %}</td></tr>
+            {% endif %}
+            {% if fiche.refus_motif %}
+            <tr><td class="receipt-label-cell">Motif du refus / retour</td><td>{{ fiche.refus_motif }}</td></tr>
+            {% endif %}
+        </table>
+        {% endif %}
+
+        <div class="receipt-divider"><span>SIGNATURES</span></div>
+        <table class="receipt-table">
+            <tr><td class="receipt-label-cell">Le demandeur</td><td>&nbsp;</td></tr>
+            <tr><td class="receipt-label-cell">Le responsable</td><td>&nbsp;</td></tr>
+            <tr><td class="receipt-label-cell">La direction</td><td>&nbsp;</td></tr>
+        </table>
+
+        <div style="margin-top:1.5rem;border-top:1px solid var(--line-subtle);padding-top:0.6rem;font-size:0.68rem;color:var(--muted);display:flex;justify-content:space-between">
+            <span>Document officiel — Fiche de recueil des besoins {{ fiche.numero }}</span>
+            <span>Imprime le {{ fiche.updated_at }}</span>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .sidebar, .topbar, .bottom-nav, .sidebar-toggle, .sidebar-backdrop,
+    .notification-bell, .notif-panel { display: none !important; }
+    .no-print { display: none !important; }
+    .main-shell { margin-left: 0 !important; }
+    .content { padding: 0 !important; max-width: 100% !important; }
+    .surface-card { box-shadow: none !important; border: none !important; }
+    .surface-body { padding: 0 !important; }
+    body { background: #fff !important; font-size: 11pt !important; }
+    .receipt { border-color: #000 !important; }
+    .receipt-school { color: #000 !important; }
+    .receipt-slogan { color: #555 !important; }
+    .receipt-ref-value { color: #000 !important; }
+    .receipt-label-cell { color: #000 !important; }
+    .receipt-divider span { color: #E8600A !important; }
+    .receipt-divider::before,
+    .receipt-divider::after { background: #ccc !important; }
+    @page { size: A4; margin: 1.5cm; }
+}
+.receipt { border: 1.5px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--white); font-family: var(--font); }
+.receipt-accent { height: 4px; background: linear-gradient(90deg, var(--orange), var(--orange-light), var(--orange)); }
+.receipt-header { padding: 0 0 1.5rem; }
+.receipt-header-top { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; }
+.receipt-logo { width: 75px; height: auto; flex-shrink: 0; }
+.receipt-identity { flex: 1; }
+.receipt-school { font-size: 1.25rem; font-weight: 800; color: var(--ink); margin: 0 0 0.15rem; letter-spacing: -0.02em; }
+.receipt-slogan { font-size: 0.78rem; color: var(--muted); margin: 0; font-weight: 500; letter-spacing: 0.03em; }
+.receipt-ref { display: flex; justify-content: space-between; gap: 2rem; padding-top: 1rem; border-top: 1px solid var(--line-subtle); flex-wrap: wrap; }
+.receipt-ref-item { text-align: right; }
+.receipt-ref-label { display: block; font-size: 0.65rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.15rem; }
+.receipt-ref-value { font-size: 0.95rem; font-weight: 700; color: var(--ink); font-family: 'Courier New', monospace; letter-spacing: 0.03em; }
+.receipt-divider { display: flex; align-items: center; gap: 1rem; padding: 0; margin: 1.4rem 0 1rem; }
+.receipt-divider::before, .receipt-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.receipt-divider span { font-size: 0.65rem; font-weight: 700; color: var(--orange); letter-spacing: 0.12em; white-space: nowrap; }
+.receipt-table { width: 100%; border-collapse: collapse; }
+.receipt-table tr:not(:last-child) td { padding-bottom: 0.6rem; }
+.receipt-label-cell { width: 220px; font-size: 0.8rem; color: var(--muted); font-weight: 500; vertical-align: top; padding: 0.1rem 0; }
+.receipt-table td:not(.receipt-label-cell) { font-size: 0.9rem; color: var(--ink); font-weight: 600; padding: 0.1rem 0; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 350); });
+</script>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:700px">
+    <div class="surface-head">
+        <span><i data-lucide="calendar-range" width="16" height="16"></i> {{ page_title }}</span>
+        <a href="{{ url_for('sirh.permanences') }}" class="btn btn-sm">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST">
+            {% if not item %}
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <div class="form-group">
+                <label>Employe</label>
+                <input type="text" class="form-control" value="{{ item.full_name if item.full_name else '' }}" disabled>
+            </div>
+            {% endif %}
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Jour de la semaine</label>
+                    <select name="jour_semaine" class="form-control">
+                        <option value="0" {% if not item %}selected{% endif %}>-- Occasionnel (sans recurrence) --</option>
+                        {% for k, v in jours.items() %}
+                        <option value="{{ k }}" {% if item and item.jour_semaine|int == k %}selected{% endif %}>{{ v }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date precise (optionnelle)</label>
+                    <input type="date" name="date_permanence" class="form-control" value="{{ item.date_permanence if item and item.date_permanence else '' }}">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Heure de debut *</label>
+                    <input type="time" name="heure_debut" class="form-control" value="{{ item.heure_debut if item else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Heure de fin *</label>
+                    <input type="time" name="heure_fin" class="form-control" value="{{ item.heure_fin if item else '' }}" required>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Lieu</label>
+                    <input type="text" name="lieu" class="form-control" value="{{ item.lieu if item and item.lieu else '' }}" placeholder="Ex : Accueil, Cour, Portail...">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select name="type_permanence" class="form-control">
+                        {% for k, v in type_labels.items() %}
+                        <option value="{{ k }}" {% if item and item.type_permanence == k %}selected{% endif %}>{{ v }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="statut" class="form-control">
+                        {% for k, v in statut_labels.items() %}
+                        <option value="{{ k }}" {% if item and item.statut == k %}selected{% endif %}>{{ v }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Prime (FCFA)</label>
+                    <input type="number" name="prime" class="form-control" min="0" step="500" value="{{ item.prime|int if item and item.prime else 0 }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" class="form-control" rows="3" placeholder="Observations, consignes...">{{ item.notes if item and item.notes else '' }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a href="{{ url_for('sirh.permanences') }}" class="btn">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

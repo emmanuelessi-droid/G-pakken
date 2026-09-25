@@ -8,14 +8,14 @@
         <a class="btn btn-sm" href="/vehicles">Retour</a>
     </div>
     <div class="surface-body">
-        <p style="font-size:0.85rem;margin-bottom:1rem">Vehicule: <strong>{{ vehicle.vehicle_number }}</strong> — {{ vehicle.plate }}</p>
+        <p style="font-size:0.85rem;margin-bottom:1rem">Véhicule: <strong>{{ vehicle.vehicle_number }}</strong> — {{ vehicle.plate }}</p>
         <form method="POST" class="form">
             <div class="form-row">
                 <div class="form-group">
                     <label>Type d'entretien *</label>
                     <select name="maintenance_type" required>
                         <option value="oil_change">Vidange</option>
-                        <option value="repair">Reparation</option>
+                        <option value="repair">Réparation</option>
                         <option value="tires">Pneus</option>
                         <option value="insurance">Assurance</option>
                         <option value="other">Autre</option>
@@ -32,11 +32,11 @@
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Cout (FCFA)</label>
+                    <label>Coût (FCFA)</label>
                     <input type="number" name="cost" value="0" min="0" step="1">
                 </div>
                 <div class="form-group">
-                    <label>Prochaine echeance</label>
+                    <label>Prochaine échéance</label>
                     <input type="date" name="next_due">
                 </div>
             </div>

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Programmes scolaires{% endblock %}
+{% block page_title %}Programmes scolaires{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div class="stats-grid-3" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="book-open" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ count }}</strong><span>Programmes enregistres</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="layers" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ subjects_done }}</strong><span>Matieres programmees</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="school" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ levels|length }}</strong><span>Niveaux (Creche a CP1)</span></div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="filter" width="16" height="16"></i> Filtre</span>
+        <form method="GET" style="display:flex;gap:.5rem;align-items:center">
+            <select name="level" class="form-control" style="width:auto" onchange="this.form.submit()">
+                <option value="">Tous les niveaux</option>
+                {% for l in levels %}
+                <option value="{{ l }}" {% if level_filter == l %}selected{% endif %}>{{ l }}</option>
+                {% endfor %}
+            </select>
+            {% if level_filter %}<a href="{{ url_for('pedagogie.programmes') }}" class="btn btn-sm btn-ghost">Tout voir</a>{% endif %}
+        </form>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div style="padding:.75rem 1rem;border-bottom:1px solid #e2e8f0;text-align:right">
+            <a href="{{ url_for('pedagogie.add_programme') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Nouveau programme</a>
+        </div>
+        {% for l in levels %}
+            {% set l_items = items|selectattr('level','equalto',l)|list %}
+            {% if l_items %}
+            <div style="padding:1rem 1rem .25rem"><strong>{{ l }}</strong></div>
+            <table class="table datatable">
+                <thead><tr><th>Matiere</th><th>Periode</th><th>Objectifs</th><th>Notions</th><th>Competences</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for p in l_items %}
+                    <tr>
+                        <td><strong>{{ p.subject }}</strong></td>
+                        <td>{{ p.periode or '-' }}</td>
+                        <td style="font-size:.8rem;max-width:220px">{{ (p.objectifs or '-')[:100] }}{% if p.objectifs and p.objectifs|length > 100 %}...{% endif %}</td>
+                        <td style="font-size:.8rem;max-width:220px">{{ (p.notions or '-')[:80] }}</td>
+                        <td style="font-size:.8rem;max-width:220px">{{ (p.competences or '-')[:80] }}</td>
+                        <td>
+                            <div style="display:flex;gap:.25rem">
+                                <a href="{{ url_for('pedagogie.edit_programme', id=p.id) }}" class="btn btn-xs">Modifier</a>
+                                <form method="POST" action="{{ url_for('pedagogie.delete_programme', id=p.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce programme ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        {% endfor %}
+        {% if not items %}
+        <div class="surface-body" style="padding:2rem;text-align:center;color:#64748b">Aucun programme enregistre. Cliquez sur « Nouveau programme » pour commencer.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

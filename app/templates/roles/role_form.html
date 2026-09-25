@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="shield" width="16" height="16"></i> {{ page_title }}</span>
+        <a class="btn btn-sm" href="{{ url_for('roles.index') }}">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-group">
+                <label>Nom du role *</label>
+                {% if role and role.is_system %}
+                <input type="text" value="{{ role.name }}" disabled title="Le nom d'un role systeme est fixe">
+                <span style="font-size:0.78rem;color:var(--text-secondary)">Role systeme : le nom est fixe, seule la description peut etre modifiee.</span>
+                {% else %}
+                <input type="text" name="name" required placeholder="Ex : Caissier, Infirmier, Bibliothecaire" value="{{ role.name if role else '' }}">
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="3" placeholder="Ce que ce role permet de faire...">{{ role.description if role else '' }}</textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="{{ url_for('roles.index') }}">Annuler</a>
+                {% if role and not role.is_system %}
+                <a class="btn" href="{{ url_for('roles.role_permissions', id=role.id) }}" style="margin-left:auto">
+                    <i data-lucide="shield-check" width="14" height="14"></i> Assigner des permissions
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

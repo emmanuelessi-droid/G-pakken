@@ -1,238 +1,385 @@
 {% extends "base.html" %}
-{% block title %}Tableau de bord{% endblock %}
-{% block page_title %}Tableau de bord{% endblock %}
+{% block title %}Centre de pilotage{% endblock %}
+{% block page_title %}Centre de pilotage{% endblock %}
 
 {% block content %}
-<div class="hero-dashboard">
-    <div>
-        <h1>Bienvenue, {{ user.full_name }}</h1>
+<!-- ═══════════ BANNIERE D'ACCUEIL ═══════════ -->
+<div class="hero-dashboard dashboard-hero">
+    <div class="dashboard-hero-copy">
+        <span class="badge badge-primary dashboard-hero-date"><i data-lucide="calendar-days" width="12" height="12"></i> {{ today_fr }}</span>
+        <h1>{{ greeting }}, {{ user.full_name }}</h1>
         <p>{{ settings.school_slogan }}</p>
+        <div class="dashboard-hero-actions">
+            <a href="/admissions/add" class="btn btn-primary"><i data-lucide="user-plus" width="15" height="15"></i> Nouvelle inscription</a>
+            <a href="/billing/add" class="btn btn-outline"><i data-lucide="credit-card" width="15" height="15"></i> Enregistrer un paiement</a>
+        </div>
+    </div>
+    <div class="dashboard-hero-badge">
+        <strong>{{ students_count }}</strong>
+        <span>eleves inscrits</span>
     </div>
 </div>
 
-<div class="stats-grid-5">
-    <div class="stat-pro-card">
-        <div class="stat-icon" style="background:var(--orange-soft);color:var(--orange);">
-            <i data-lucide="graduation-cap" width="22" height="22"></i>
-        </div>
-        <div class="stat-copy">
-            <strong class="animated-counter" data-target="{{ students_count }}">0</strong>
-            <span>Eleves</span>
-        </div>
+<!-- ═══════════ AU PROGRAMME AUJOURD'HUI ═══════════ -->
+<div class="surface-card today-card">
+    <div class="surface-head">
+        <span><i data-lucide="calendar-clock" width="16" height="16"></i> Au programme aujourd'hui <span class="badge badge-primary" style="text-transform:capitalize">{{ weekday_fr }}</span></span>
+        <a href="/planning" class="btn btn-sm">Planning</a>
     </div>
-    <div class="stat-pro-card">
+    <div class="surface-body">
+        {% if today_planning or today_events %}
+        <div class="today-strip">
+            {% for c in today_planning %}
+            <div class="today-chip">
+                <div class="today-chip-time">
+                    <strong>{{ c.time_start }}</strong>
+                    {% if c.time_end %}<span>{{ c.time_end }}</span>{% endif %}
+                </div>
+                <div class="today-chip-body">
+                    <strong>{{ c.subject }}</strong>
+                    <span>{{ c.class_name }}{% if c.teacher_name %} · {{ c.teacher_name }}{% endif %}</span>
+                </div>
+            </div>
+            {% endfor %}
+            {% for e in today_events %}
+            <div class="today-chip today-chip-event">
+                <div class="today-chip-time">
+                    <i data-lucide="party-popper" width="16" height="16"></i>
+                </div>
+                <div class="today-chip-body">
+                    <strong>{{ e.title }}</strong>
+                    <span>Evenement du jour</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color:var(--muted);font-size:0.85rem;margin:0">Aucun cours ou evenement planifie pour aujourd'hui.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ═══════════ INDICATEURS CLES ═══════════ -->
+<div class="stats-grid-4">
+    <a class="stat-pro-card stat-pro-link" href="/attendance">
         <div class="stat-icon" style="background:#EEF2FF;color:#4F46E5;">
             <i data-lucide="users" width="22" height="22"></i>
         </div>
         <div class="stat-copy">
-            <strong class="animated-counter" data-target="{{ parents_count }}">0</strong>
-            <span>Parents</span>
+            <strong>{% if presence_rate is not none %}{{ presence_rate }}%{% else %}—{% endif %}</strong>
+            <span>Taux de presence eleves</span>
         </div>
-    </div>
-    <div class="stat-pro-card">
+    </a>
+    <a class="stat-pro-card stat-pro-link" href="/attendance">
+        <div class="stat-icon" style="background:#FEF2F2;color:#DC2626;">
+            <i data-lucide="user-x" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ students_absent_today }}</strong>
+            <span>Eleves absents auj.</span>
+        </div>
+    </a>
+    <a class="stat-pro-card stat-pro-link" href="/sirh/presences">
         <div class="stat-icon" style="background:#F0FDF4;color:#16A34A;">
             <i data-lucide="briefcase" width="22" height="22"></i>
         </div>
         <div class="stat-copy">
-            <strong class="animated-counter" data-target="{{ staff_count }}">0</strong>
-            <span>Personnel</span>
+            <strong>{{ today_present }}</strong>
+            <span>Personnel present ({{ today_late }} retard)</span>
         </div>
-    </div>
-    <div class="stat-pro-card">
-        <div class="stat-icon" style="background:#FEF2F2;color:#DC2626;">
-            <i data-lucide="clock" width="22" height="22"></i>
-        </div>
-        <div class="stat-copy">
-            <strong class="animated-counter" data-target="{{ pending_admissions }}">0</strong>
-            <span>Demandes en attente</span>
-        </div>
-    </div>
-    <div class="stat-pro-card">
+    </a>
+    <a class="stat-pro-card stat-pro-link" href="/billing">
         <div class="stat-icon" style="background:#FFF7ED;color:#F57C00;">
-            <i data-lucide="credit-card" width="22" height="22"></i>
+            <i data-lucide="wallet" width="22" height="22"></i>
         </div>
         <div class="stat-copy">
-            <strong class="animated-counter" data-target="{{ total_revenue }}" data-suffix=" FCFA">{{ "{:,.0f}".format(total_revenue) }}</strong>
-            <span>Revenus</span>
+            <strong>{{ "{:,.0f}".format(revenue_this_month) }} <small style="font-size:0.6rem">FCFA</small></strong>
+            <span>Paiements ce mois-ci</span>
+        </div>
+    </a>
+</div>
+
+<div class="stats-grid-4">
+    <a class="stat-pro-card stat-pro-link" href="/accounting">
+        <div class="stat-icon" style="background:#FEF2F2;color:#DC2626;">
+            <i data-lucide="alert-triangle" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(unpaid_amount) }} <small style="font-size:0.6rem">FCFA</small></strong>
+            <span>Impayes fournisseurs</span>
+        </div>
+    </a>
+    <a class="stat-pro-card stat-pro-link" href="/admissions">
+        <div class="stat-icon" style="background:#F0FDF4;color:#16A34A;">
+            <i data-lucide="user-plus" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ admissions_this_month }}</strong>
+            <span>Nouvelles inscriptions</span>
+        </div>
+    </a>
+    <a class="stat-pro-card stat-pro-link" href="/appointments">
+        <div class="stat-icon" style="background:#FEF3C7;color:#B45309;">
+            <i data-lucide="calendar-check" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ pending_appointments }}</strong>
+            <span>Rendez-vous en attente</span>
+        </div>
+    </a>
+    <a class="stat-pro-card stat-pro-link" href="/messaging">
+        <div class="stat-icon" style="background:#FCE7F3;color:#BE185D;">
+            <i data-lucide="message-square" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ unread_messages }}</strong>
+            <span>Messages non lus</span>
+        </div>
+    </a>
+</div>
+
+<!-- ═══════════ GRAPHIQUES ═══════════ -->
+<div class="grid-2">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="trending-up" width="16" height="16"></i> Revenus mensuels (6 mois)</span>
+        </div>
+        <div class="surface-body">
+            <canvas id="chartRevenue" height="200"></canvas>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="pie-chart" width="16" height="16"></i> Methodes de paiement</span>
+        </div>
+        <div class="surface-body">
+            {% if payment_methods %}
+            <canvas id="chartMethods" height="200"></canvas>
+            {% else %}
+            <p style="color:var(--muted);font-size:0.85rem;text-align:center;padding:2rem 0;margin:0">Aucun paiement enregistre.</p>
+            {% endif %}
         </div>
     </div>
 </div>
 
 <div class="grid-2">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="activity" width="16" height="16"></i> Presence du personnel (7 jours)</span>
+        </div>
+        <div class="surface-body">
+            <canvas id="chartStaffWeek" height="200"></canvas>
+        </div>
+    </div>
     <div class="surface-card">
         <div class="surface-head">
             <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Eleves par classe</span>
         </div>
         <div class="surface-body">
-            <canvas id="chartStudentsByClass" height="200"></canvas>
-        </div>
-    </div>
-    <div class="surface-card">
-        <div class="surface-head">
-            <span><i data-lucide="trending-up" width="16" height="16"></i> Paiements mensuels</span>
-        </div>
-        <div class="surface-body">
-            <canvas id="chartMonthlyPayments" height="200"></canvas>
+            <canvas id="chartClasses" height="200"></canvas>
         </div>
     </div>
 </div>
 
+<!-- ═══════════ ACTIVITE RECENTE + ALERTES ═══════════ -->
 <div class="grid-2">
     <div class="surface-card">
         <div class="surface-head">
-            <span><i data-lucide="pie-chart" width="16" height="16"></i> Types de paiement</span>
+            <span><i data-lucide="zap" width="16" height="16"></i> Activite recente</span>
         </div>
-        <div class="surface-body">
-            <canvas id="chartPaymentTypes" height="200"></canvas>
+        <div class="surface-body" style="padding:0 0 0.25rem">
+            {% if activity_feed %}
+            <div class="timeline">
+                {% for a in activity_feed %}
+                <a class="timeline-item" href="{{ a.link }}" style="text-decoration:none;color:inherit;cursor:pointer">
+                    <div class="timeline-dot" style="background:{{ a.bg }};color:{{ a.color }};">
+                        <i data-lucide="{{ a.icon }}" width="16" height="16"></i>
+                    </div>
+                    <div class="timeline-content">
+                        <strong>{{ a.label }}</strong>
+                        <p>{{ a.text }}</p>
+                    </div>
+                    <span class="timeline-time">{{ a.time }}</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color:var(--muted);font-size:0.85rem;padding:1.5rem 1rem;margin:0">Aucune activite recente.</p>
+            {% endif %}
         </div>
     </div>
+
     <div class="surface-card">
         <div class="surface-head">
-            <span><i data-lucide="bar-chart-3" width="16" height="16"></i> Performance moyenne du personnel</span>
+            <span><i data-lucide="bell-ring" width="16" height="16"></i> Alertes a traiter</span>
         </div>
-        <div class="surface-body">
-            <canvas id="chartStaffPerformance" height="200"></canvas>
-            <p style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:6px">Note moyenne sur /5 basee sur les bilans hebdomadaires</p>
+        <div class="surface-body" style="padding:0 0 0.25rem">
+            {% if alerts %}
+            <div class="alert-list">
+                {% for al in alerts %}
+                <a class="alert-item alert-{{ al.niveau }}" href="{{ al.link }}">
+                    <i data-lucide="{{ al.icon }}" width="16" height="16"></i>
+                    <span>{{ al.message }}</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert-empty">
+                <i data-lucide="check-circle" width="26" height="26"></i>
+                <p>Tout est sous controle, aucune alerte.</p>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>
 
-{% if recent_admissions or recent_payments %}
+<!-- ═══════════ FINANCES + GEO ═══════════ -->
 <div class="grid-2">
-    {% if recent_admissions %}
     <div class="surface-card">
         <div class="surface-head">
-            <span><i data-lucide="user-plus" width="16" height="16"></i> Inscriptions recentes</span>
-            <a href="/admissions" class="btn btn-sm">Voir tout</a>
+            <span><i data-lucide="landmark" width="16" height="16"></i> Situation financiere</span>
+            <a href="/accounting" class="btn btn-sm">Comptabilite</a>
         </div>
-        <div class="surface-body" style="padding:0">
-            <div class="table-wrap">
-                <table class="table" style="margin-bottom:0">
-                    <thead>
-                        <tr>
-                            <th>Eleve</th>
-                            <th>Classe</th>
-                            <th>Parent</th>
-                            <th>Statut</th>
-                            <th style="width:90px">Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for a in recent_admissions %}
-                        <tr>
-                            <td>
-                                <div style="display:flex;align-items:center;gap:0.5rem">
-                                    <div class="avatar-sm" style="background:var(--orange-soft);color:var(--orange)">{{ a.student_name[:1] }}</div>
-                                    <strong style="font-size:0.85rem">{{ a.student_name }}</strong>
-                                </div>
-                            </td>
-                            <td><span class="badge badge-active" style="font-size:0.7rem">{{ a.class_name }}</span></td>
-                            <td style="font-size:0.82rem;color:var(--ink-light)">{{ a.parent_name }}</td>
-                            <td><span class="badge badge-{{ a.status }}" style="font-size:0.68rem">{{ a.status }}</span></td>
-                            <td style="font-size:0.78rem;color:var(--muted);white-space:nowrap">{{ a.created_at[:10] }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <div class="surface-body">
+            <div class="finance-grid">
+                <div class="finance-cell">
+                    <span>Revenus du mois</span>
+                    <strong style="color:#16A34A">{{ "{:,.0f}".format(finance_revenue_month) }} FCFA</strong>
+                </div>
+                <div class="finance-cell">
+                    <span>Depenses du mois</span>
+                    <strong style="color:#DC2626">{{ "{:,.0f}".format(finance_expense_month) }} FCFA</strong>
+                </div>
+                <div class="finance-cell">
+                    <span>Tresorerie</span>
+                    <strong>{{ "{:,.0f}".format(finance_treasury) }} FCFA</strong>
+                </div>
+                <div class="finance-cell">
+                    <span>Depenses en attente</span>
+                    <strong style="color:#F57C00">{{ "{:,.0f}".format(pending_expenses) }} FCFA</strong>
+                </div>
+            </div>
+            <div class="finance-balance">
+                <span>Solde du mois</span>
+                <strong class="{% if finance_revenue_month - finance_expense_month >= 0 %}positive{% else %}negative{% endif %}">
+                    {{ "{:+,.0f}".format(finance_revenue_month - finance_expense_month) }} FCFA
+                </strong>
             </div>
         </div>
     </div>
-    {% endif %}
-    {% if recent_payments %}
-    <div class="surface-card">
-        <div class="surface-head">
-            <span><i data-lucide="credit-card" width="16" height="16"></i> Paiements recents</span>
-            <a href="/billing" class="btn btn-sm">Voir tout</a>
-        </div>
-        <div class="surface-body" style="padding:0">
-            <div class="table-wrap">
-                <table class="table" style="margin-bottom:0">
-                    <thead>
-                        <tr>
-                            <th>Parent</th>
-                            <th>Eleve</th>
-                            <th>Type</th>
-                            <th>Montant</th>
-                            <th style="width:90px">Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for p in recent_payments %}
-                        <tr>
-                            <td>
-                                <div style="display:flex;align-items:center;gap:0.5rem">
-                                    <div class="avatar-sm" style="background:#EEF2FF;color:#4F46E5">{{ p.parent_name[:1] }}</div>
-                                    <strong style="font-size:0.85rem">{{ p.parent_name }}</strong>
-                                </div>
-                            </td>
-                            <td style="font-size:0.82rem;color:var(--ink-light)">{{ p.student_name }}</td>
-                            <td><span class="badge badge-active" style="font-size:0.7rem">{{ p.payment_type }}</span></td>
-                            <td><strong style="color:var(--orange);font-size:0.88rem">{{ "{:,.0f}".format(p.amount) }} FCFA</strong></td>
-                            <td style="font-size:0.78rem;color:var(--muted);white-space:nowrap">{{ p.payment_date[:10] }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-</div>
-{% endif %}
 
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="map-pin" width="16" height="16"></i> Repartition geographique des eleves</span>
+        </div>
+        <div class="surface-body">
+            {% if geo_distribution %}
+            <div class="geo-list">
+                {% for g in geo_distribution %}
+                <div class="geo-row">
+                    <div class="geo-label">
+                        <i data-lucide="map-pin" width="13" height="13"></i>
+                        <span>{{ g.address }}</span>
+                        <strong>{{ g.student_count }}</strong>
+                    </div>
+                    <div class="geo-bar">
+                        <div class="geo-fill" style="width: {{ (g.student_count / geo_max * 100) if geo_max else 0 }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color:var(--muted);font-size:0.85rem;text-align:center;padding:2rem 0;margin:0">Aucune adresse renseignee pour les parents.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ RACCOURCIS + PAKKEN AI ═══════════ -->
+<div class="grid-2">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="mouse-pointer-click" width="16" height="16"></i> Raccourcis rapides</span>
+        </div>
+        <div class="surface-body" style="padding-top:0.25rem">
+            <div class="shortcut-grid">
+                <a class="shortcut-item" href="/admissions"><i data-lucide="user-plus" width="17" height="17"></i><span>Inscriptions</span></a>
+                <a class="shortcut-item" href="/billing/add"><i data-lucide="credit-card" width="17" height="17"></i><span>Paiement</span></a>
+                <a class="shortcut-item" href="/attendance"><i data-lucide="clipboard-check" width="17" height="17"></i><span>Presences</span></a>
+                <a class="shortcut-item" href="/sirh/presences"><i data-lucide="fingerprint" width="17" height="17"></i><span>Pointage</span></a>
+                <a class="shortcut-item" href="/messaging"><i data-lucide="messages-square" width="17" height="17"></i><span>Messages</span></a>
+                <a class="shortcut-item" href="/appointments"><i data-lucide="calendar-check" width="17" height="17"></i><span>Rendez-vous</span></a>
+                <a class="shortcut-item" href="/accounting"><i data-lucide="landmark" width="17" height="17"></i><span>Comptabilite</span></a>
+                <a class="shortcut-item" href="/stock/products"><i data-lucide="package" width="17" height="17"></i><span>Stock</span></a>
+                <a class="shortcut-item" href="/planning"><i data-lucide="calendar-days" width="17" height="17"></i><span>Planning</span></a>
+                <a class="shortcut-item" href="/paiements"><i data-lucide="smartphone" width="17" height="17"></i><span>Paiements en ligne</span></a>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card ai-card">
+        <div class="surface-head">
+            <span><i data-lucide="sparkles" width="16" height="16"></i> Pakken AI — Assistant decisionnel</span>
+        </div>
+        <div class="surface-body">
+            <p class="ai-text">Analysez d'un coup d'oeil la sante de l'ecole et pilotez vos decisions :</p>
+            <ul class="ai-list">
+                <li><span>Recouvrement</span> — {{ unpaid_students }} eleves sans paiement enregistre.</li>
+                <li><span>Actif</span> — {{ students_count }} eleves, {{ staff_count }} membres du personnel, {{ class_count }} classes.</li>
+                <li><span>Encaisse</span> — {{ payments_count_month }} paiements ce mois-ci pour {{ "{:,.0f}".format(revenue_this_month) }} FCFA.</li>
+            </ul>
+            <div class="ai-actions">
+                <a class="btn btn-sm" href="/ai-assistant"><i data-lucide="bot" width="14" height="14"></i> Interroger l'assistant</a>
+                <a class="btn btn-sm btn-outline" href="/accounting/reports"><i data-lucide="file-text" width="14" height="14"></i> Rapports</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if recent_payments %}
 <div class="surface-card">
     <div class="surface-head">
-        <span><i data-lucide="activity" width="16" height="16"></i> Activite recente</span>
+        <span><i data-lucide="receipt-text" width="16" height="16"></i> Derniers paiements</span>
+        <a href="/billing" class="btn btn-sm">Voir tout</a>
     </div>
-    <div class="surface-body">
-        <div class="timeline">
-            {% if recent_admissions %}
-            {% for a in recent_admissions[:3] %}
-            <div class="timeline-item">
-                <div class="timeline-dot" style="background:var(--orange-soft);color:var(--orange);">
-                    <i data-lucide="user-plus" width="16" height="16"></i>
-                </div>
-                <div class="timeline-content">
-                    <strong>Nouvelle inscription</strong>
-                    <p>{{ a.student_name }} inscrit(e) en {{ a.class_name }}</p>
-                </div>
-                <span class="timeline-time">{{ a.created_at[:10] }}</span>
-            </div>
-            {% endfor %}
-            {% endif %}
-            {% if recent_payments %}
-            {% for p in recent_payments[:3] %}
-            <div class="timeline-item">
-                <div class="timeline-dot" style="background:#EEF2FF;color:#4F46E5;">
-                    <i data-lucide="credit-card" width="16" height="16"></i>
-                </div>
-                <div class="timeline-content">
-                    <strong>Paiement recu</strong>
-                    <p>{{ p.parent_name }} — {{ "{:,.0f}".format(p.amount) }} FCFA</p>
-                </div>
-                <span class="timeline-time">{{ p.payment_date[:10] }}</span>
-            </div>
-            {% endfor %}
-            {% endif %}
-            <div class="timeline-item">
-                <div class="timeline-dot" style="background:#F0FDF4;color:#16A34A;">
-                    <i data-lucide="check-circle" width="16" height="16"></i>
-                </div>
-                <div class="timeline-content">
-                    <strong>Systeme operationnel</strong>
-                    <p>L'application est active. {{ students_count }} eleves, {{ staff_count }}/{{ parents_count }} parents/staff.</p>
-                </div>
-                <span class="timeline-time">Maintenant</span>
-            </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" style="margin-bottom:0">
+                <thead>
+                    <tr>
+                        <th>Parent</th>
+                        <th>Eleve</th>
+                        <th>Type</th>
+                        <th>Montant</th>
+                        <th style="width:110px">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in recent_payments %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                <div class="avatar-sm" style="background:#EEF2FF;color:#4F46E5">{{ p.parent_name[:1] }}</div>
+                                <strong style="font-size:0.85rem">{{ p.parent_name }}</strong>
+                            </div>
+                        </td>
+                        <td style="font-size:0.82rem;color:var(--ink-light)">{{ p.student_name }}</td>
+                        <td><span class="badge badge-active" style="font-size:0.7rem">{{ p.payment_type }}</span></td>
+                        <td><strong style="color:var(--orange);font-size:0.88rem">{{ "{:,.0f}".format(p.amount) }} FCFA</strong></td>
+                        <td style="font-size:0.78rem;color:var(--muted);white-space:nowrap">{{ p.payment_date[:10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
 <script>
 var chartColors = ['#E8600A', '#4F46E5', '#16A34A', '#DC2626', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4'];
-
 var commonOptions = {
     responsive: true,
     maintainAspectRatio: true,
@@ -246,29 +393,15 @@ var commonOptions = {
         x: { grid: { display: false }, ticks: { font: { family: 'Inter, sans-serif', size: 10 } } }
     }
 };
+var fmtK = function(v) { return v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v; };
 
-new Chart(document.getElementById('chartStudentsByClass'), {
-    type: 'bar',
-    data: {
-        labels: {{ students_by_class | map(attribute='class_name') | list | tojson }},
-        datasets: [{
-            label: 'Eleves',
-            data: {{ students_by_class | map(attribute='count') | list | tojson }},
-            backgroundColor: chartColors,
-            borderRadius: 6,
-            borderSkipped: false,
-        }]
-    },
-    options: Object.assign({}, commonOptions, { plugins: { legend: { display: false } } })
-});
-
-new Chart(document.getElementById('chartMonthlyPayments'), {
+new Chart(document.getElementById('chartRevenue'), {
     type: 'line',
     data: {
-        labels: {{ payments_by_month | map(attribute='month') | list | tojson }},
+        labels: {{ revenue_labels | tojson }},
         datasets: [{
             label: 'FCFA',
-            data: {{ payments_by_month | map(attribute='total') | list | tojson }},
+            data: {{ revenue_data | tojson }},
             borderColor: '#E8600A',
             backgroundColor: 'rgba(232, 96, 10, 0.1)',
             fill: true,
@@ -278,15 +411,18 @@ new Chart(document.getElementById('chartMonthlyPayments'), {
             pointHoverRadius: 6,
         }]
     },
-    options: Object.assign({}, commonOptions, { plugins: { legend: { display: false } } })
+    options: Object.assign({}, commonOptions, {
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false }, ticks: { font: { family: 'Inter, sans-serif', size: 10 }, callback: fmtK } }, x: { grid: { display: false }, ticks: { font: { family: 'Inter, sans-serif', size: 10 } } } }
+    })
 });
 
-new Chart(document.getElementById('chartPaymentTypes'), {
+new Chart(document.getElementById('chartMethods'), {
     type: 'doughnut',
     data: {
-        labels: {{ payment_types | map(attribute='payment_type') | list | tojson }},
+        labels: {{ payment_methods | map(attribute='method') | list | tojson }},
         datasets: [{
-            data: {{ payment_types | map(attribute='total') | list | tojson }},
+            data: {{ payment_methods | map(attribute='total') | list | tojson }},
             backgroundColor: chartColors,
             borderWidth: 0,
         }]
@@ -299,26 +435,34 @@ new Chart(document.getElementById('chartPaymentTypes'), {
     }
 });
 
-new Chart(document.getElementById('chartStaffPerformance'), {
+new Chart(document.getElementById('chartStaffWeek'), {
     type: 'bar',
     data: {
-        labels: {{ staff_performance | map(attribute='staff_name') | list | tojson }},
+        labels: {{ staff_week | map(attribute='day') | list | tojson }},
         datasets: [{
-            label: 'Moyenne /5',
-            data: {{ staff_performance | map(attribute='avg_score') | list | tojson }},
+            label: 'Presences',
+            data: {{ staff_week | map(attribute='present') | list | tojson }},
+            backgroundColor: '#4F46E5',
+            borderRadius: 6,
+            borderSkipped: false,
+        }]
+    },
+    options: Object.assign({}, commonOptions, { plugins: { legend: { display: false } } })
+});
+
+new Chart(document.getElementById('chartClasses'), {
+    type: 'bar',
+    data: {
+        labels: {{ students_by_class | map(attribute='class_name') | list | tojson }},
+        datasets: [{
+            label: 'Eleves',
+            data: {{ students_by_class | map(attribute='count') | list | tojson }},
             backgroundColor: chartColors,
             borderRadius: 6,
             borderSkipped: false,
         }]
     },
-    options: Object.assign({}, commonOptions, {
-        indexAxis: 'y',
-        scales: {
-            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false }, ticks: { font: { family: 'Inter, sans-serif', size: 10 } } },
-            x: { beginAtZero: true, max: 5, grid: { display: false }, ticks: { font: { family: 'Inter, sans-serif', size: 10 }, callback: function(v) { return v + '/5'; } } }
-        },
-        plugins: { legend: { display: false } }
-    })
+    options: Object.assign({}, commonOptions, { plugins: { legend: { display: false } } })
 });
 </script>
 {% endblock %}

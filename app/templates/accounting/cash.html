@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Caisse{% endblock %}
+{% block page_title %}Gestion de caisse{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div class="stats-grid-1" style="margin-bottom:1.5rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;">
+            <i data-lucide="wallet" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(main_balance) }} FCFA</strong>
+            <span>Solde de la caisse principale</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.5rem">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="wallet" width="16" height="16"></i> Caisse principale{% if account %} <span class="badge badge-primary">En service</span>{% else %} <span class="badge badge-danger">Non approvisionnée</span>{% endif %}</span>
+        </div>
+        <div class="surface-body" style="display:flex;flex-direction:column;gap:0.5rem">
+            {% if account %}
+            <div style="display:flex;justify-content:space-between">
+                <span style="color:var(--text-secondary)">Nom</span>
+                <span>{{ account.name }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+                <span style="color:var(--text-secondary)">Service</span>
+                <span>{{ account.service or 'General' }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:1.1rem">
+                <span style="color:var(--text-secondary)">Solde</span>
+                <strong>{{ "{:,.0f}".format(account.balance) }} FCFA</strong>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i data-lucide="wallet" width="32" height="32"></i></div>
+                <h3>Aucune caisse configurée</h3>
+                <p>Utilisez le formulaire ci-contre pour approvisionner la caisse : le compte sera créé automatiquement.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="plus-circle" width="16" height="16"></i> Approvisionner la caisse</span>
+        </div>
+        <div class="surface-body">
+            <form method="POST" action="/accounting/cash/provision" class="form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div class="form-group">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Source</label>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                        <label class="checkbox-chip">
+                            <input type="radio" name="source" value="cash" checked onchange="toggleBank()"> Dépôt d'espèces
+                        </label>
+                        <label class="checkbox-chip">
+                            <input type="radio" name="source" value="bank" onchange="toggleBank()"> Virement depuis la banque
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group" id="bank_group" style="display:none">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Compte bancaire source</label>
+                    <select name="bank_account_id" id="bank_account_id">
+                        <option value="">-- Sélectionner --</option>
+                        {% for b in bank_accounts %}
+                        <option value="{{ b.id }}">{{ b.account_name }} — {{ b.bank_name }} ({{ "{:,.0f}".format(b.balance) }} FCFA)</option>
+                        {% endfor %}
+                    </select>
+                    {% if not bank_accounts %}
+                    <p style="margin-top:0.4rem;font-size:0.8rem;color:var(--danger)">Aucun compte bancaire actif. Ajoutez-en un dans Banque.</p>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Montant (FCFA) *</label>
+                    <input type="number" name="amount" min="1" step="1" required placeholder="Ex: 50000">
+                </div>
+                <div class="form-group">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Description</label>
+                    <input type="text" name="description" placeholder="Motif de l'approvisionnement...">
+                </div>
+                <div class="form-actions" style="margin-top:1rem">
+                    <button class="btn btn-primary" type="submit"><i data-lucide="arrow-down-to-line" width="16" height="16"></i> Approvisionner</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="clock" width="16" height="16"></i> Historique des approvisionnements</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if deposits %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Source</th>
+                        <th>Montant</th>
+                        <th>Description</th>
+                        <th>Par</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in deposits %}
+                    <tr>
+                        <td>{{ d.created_at[:10] if d.created_at else '' }}</td>
+                        <td>
+                            {% if d.source == 'cash' %}
+                            <span class="badge badge-success"><i data-lucide="coins" width="12" height="12"></i> Dépôt d'espèces</span>
+                            {% else %}
+                            <span class="badge badge-info"><i data-lucide="building-2" width="12" height="12"></i> Virement banque</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ "{:,.0f}".format(d.amount) }} FCFA</strong></td>
+                        <td>{{ d.description or '—' }}</td>
+                        <td>{{ d.created_by or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="padding:2rem;text-align:center;color:var(--text-secondary)">Aucun approvisionnement effectué.</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recent Cash Entries -->
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="list" width="16" height="16"></i> Mouvements de caisse récents</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if cash_entries %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Montant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in cash_entries %}
+                    <tr>
+                        <td>{{ e.entry_date }}</td>
+                        <td><span class="badge badge-{{ e.entry_type }}">{{ e.entry_type }}</span></td>
+                        <td>{{ e.description or e.category }}</td>
+                        <td>
+                            <strong style="color:{{ 'var(--success)' if e.entry_type == 'revenue' else 'var(--danger)' }}">
+                                {{ "{:,.0f}".format(e.amount) }} FCFA
+                            </strong>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="list" width="32" height="32"></i></div>
+            <h3>Aucune entrée de caisse</h3>
+            <p>Les mouvements apparaîtront ici.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<style>
+.checkbox-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-light);
+    transition: var(--transition);
+    user-select: none;
+}
+.checkbox-chip:hover { border-color: var(--orange); color: var(--orange); }
+.checkbox-chip:has(input:checked) {
+    border-color: var(--orange);
+    background: var(--orange-soft);
+    color: var(--orange);
+    font-weight: 600;
+}
+.checkbox-chip input { display: none; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleBank() {
+    const source = document.querySelector('input[name="source"]:checked').value;
+    document.getElementById('bank_group').style.display = source === 'bank' ? '' : 'none';
+}
+</script>
+{% endblock %}

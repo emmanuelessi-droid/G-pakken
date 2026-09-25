@@ -1,8 +1,9 @@
 import os
 import json
+import time
 from flask import Blueprint, render_template, session, request, redirect, url_for, flash, send_from_directory, jsonify
 from werkzeug.utils import secure_filename
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from helpers import create_notification, notify_deletion
 import config
@@ -11,172 +12,237 @@ pedagogy_bp = Blueprint('pedagogy', __name__)
 
 @pedagogy_bp.route('/pedagogie')
 @login_required
+@permission_required('pedagogy.view')
 def index():
-    return render_template('pedagogy/index.html', **get_common("Pedagogie"))
+    conn = get_db()
+    school_id = session['user']['school_id']
+    count_programmes = conn.execute("SELECT COUNT(*) FROM pg_programmes WHERE school_id=?", (school_id,)).fetchone()[0]
+    count_cahier = conn.execute("SELECT COUNT(*) FROM pg_cahier_textes WHERE school_id=?", (school_id,)).fetchone()[0]
+    count_activites = conn.execute("SELECT COUNT(*) FROM pg_activites WHERE school_id=?", (school_id,)).fetchone()[0]
+    count_portfolio = conn.execute("SELECT COUNT(*) FROM pg_portfolio WHERE school_id=?", (school_id,)).fetchone()[0]
+    count_eval = conn.execute("SELECT COUNT(*) FROM pg_eval_competences WHERE school_id=?", (school_id,)).fetchone()[0]
+
+    prog_rows = conn.execute("SELECT * FROM pg_progression WHERE school_id=?", (school_id,)).fetchall()
+    prog_avg = round(sum(r['progression'] for r in prog_rows) / len(prog_rows)) if prog_rows else 0
+    prog_by_subject = {}
+    for r in prog_rows:
+        prog_by_subject.setdefault(r['subject'], []).append(r['progression'])
+    progression_par_matiere = [{'subject': s, 'value': round(sum(v) / len(v))} for s, v in prog_by_subject.items()]
+    progression_labels = [p['subject'] for p in progression_par_matiere]
+    progression_values = [p['value'] for p in progression_par_matiere]
+
+    students = conn.execute("SELECT * FROM students WHERE school_id=?", (school_id,)).fetchall()
+    from app.routes.pedagogie import _compute_ide
+    ide_scores = []
+    for s in students:
+        calc = _compute_ide(conn, s['id'], school_id)
+        if calc['global'] is not None:
+            ide_scores.append({'name': s['full_name'], 'class': s['class_name'], 'ide': calc['global']})
+    avg_ide = round(sum(x['ide'] for x in ide_scores) / len(ide_scores)) if ide_scores else None
+
+    a_renforcer = conn.execute(
+        "SELECT COUNT(DISTINCT student_id) FROM pg_eval_competences WHERE school_id=? AND niveau='a_renforcer'",
+        (school_id,),
+    ).fetchone()[0]
+
+    recent_activites = conn.execute("SELECT * FROM pg_activites WHERE school_id=? ORDER BY date_activite DESC LIMIT 5", (school_id,)).fetchall()
+    recent_cahier = conn.execute("SELECT * FROM pg_cahier_textes WHERE school_id=? ORDER BY date_seance DESC LIMIT 5", (school_id,)).fetchall()
+
+    return render_template('pedagogie/dashboard.html',
+        count_programmes=count_programmes, count_cahier=count_cahier,
+        count_activites=count_activites, count_portfolio=count_portfolio,
+        count_eval=count_eval, prog_avg=prog_avg,
+        progression_labels=progression_labels, progression_values=progression_values,
+        ide_scores=ide_scores, avg_ide=avg_ide, a_renforcer=a_renforcer,
+        recent_activites=[dict(a) for a in recent_activites],
+        recent_cahier=[dict(c) for c in recent_cahier],
+        **get_common("Pedagogie"))
 
 @pedagogy_bp.route('/pedagogie/normale')
 @login_required
+@permission_required('pedagogy.view')
 def normale():
     conn = get_db()
     items = conn.execute("SELECT * FROM pedagogie_normal WHERE school_id = ? ORDER BY title", (session['user']['school_id'],)).fetchall()
-    return render_template('pedagogy/normale.html', items=[dict(i) for i in items], **get_common("Enseignement normal"))
+    return render_template('pedagogy/normale.html', items=[dict(i) for i in items], **get_common("Enseignement général"))
+
+@pedagogy_bp.route('/pedagogie/normale/add', methods=['GET', 'POST'])
+@login_required
+@permission_required('pedagogy.manage')
+def add_normale():
+    school_id = session['user']['school_id']
+    conn = get_db()
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        subject = request.form.get('subject', '').strip()
+        level = request.form.get('level', '').strip()
+        description = request.form.get('description', '').strip()
+        status = request.form.get('status', 'active')
+
+        if not title:
+            flash('Le titre est obligatoire.', 'error')
+            return redirect(url_for('pedagogy.add_normale'))
+
+        conn.execute(
+            "INSERT INTO pedagogie_normal (school_id, title, subject, level, description, status) VALUES (?, ?, ?, ?, ?, ?)",
+            (school_id, title, subject or None, level or None, description or None, status)
+        )
+        conn.commit()
+        flash('Element d\'enseignement normal ajoute.', 'success')
+        return redirect(url_for('pedagogy.normale'))
+
+    return render_template('pedagogy/normale_form.html', item=None, **get_common("Ajouter - Enseignement général"))
+
+@pedagogy_bp.route('/pedagogie/normale/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+@permission_required('pedagogy.manage')
+def edit_normale(id):
+    school_id = session['user']['school_id']
+    conn = get_db()
+
+    item = conn.execute("SELECT * FROM pedagogie_normal WHERE id = ? AND school_id = ?", (id, school_id)).fetchone()
+    if not item:
+        flash('Element introuvable.', 'error')
+        return redirect(url_for('pedagogy.normale'))
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        subject = request.form.get('subject', '').strip()
+        level = request.form.get('level', '').strip()
+        description = request.form.get('description', '').strip()
+        status = request.form.get('status', 'active')
+
+        if not title:
+            flash('Le titre est obligatoire.', 'error')
+            return redirect(url_for('pedagogy.edit_normale', id=id))
+
+        conn.execute(
+            "UPDATE pedagogie_normal SET title=?, subject=?, level=?, description=?, status=? WHERE id=?",
+            (title, subject or None, level or None, description or None, status, id)
+        )
+        conn.commit()
+        flash('Element mis a jour.', 'success')
+        return redirect(url_for('pedagogy.normale'))
+
+    return render_template('pedagogy/normale_form.html', item=dict(item), **get_common("Modifier - Enseignement général"))
+
+@pedagogy_bp.route('/pedagogie/normale/delete/<int:id>', methods=['POST'])
+@login_required
+@permission_required('pedagogy.manage')
+def delete_normale(id):
+    conn = get_db()
+    conn.execute("DELETE FROM pedagogie_normal WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))
+    conn.commit()
+    flash('Element supprime.', 'success')
+    return redirect(url_for('pedagogy.normale'))
 
 @pedagogy_bp.route('/pedagogie/specialisee')
 @login_required
+@permission_required('pedagogy.view')
 def specialisee():
     conn = get_db()
     items = conn.execute("SELECT * FROM pedagogie_special WHERE school_id = ? ORDER BY title", (session['user']['school_id'],)).fetchall()
-    return render_template('pedagogy/specialisee.html', items=[dict(i) for i in items], **get_common("Enseignement specialise"))
+    return render_template('pedagogy/specialisee.html', items=[dict(i) for i in items], **get_common("Enseignement spécialisé"))
+
+@pedagogy_bp.route('/pedagogie/specialisee/add', methods=['GET', 'POST'])
+@login_required
+@permission_required('pedagogy.manage')
+def add_specialisee():
+    school_id = session['user']['school_id']
+    conn = get_db()
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        type_ = request.form.get('type', '').strip()
+        level = request.form.get('level', '').strip()
+        description = request.form.get('description', '').strip()
+        status = request.form.get('status', 'active')
+
+        if not title:
+            flash('Le titre est obligatoire.', 'error')
+            return redirect(url_for('pedagogy.add_specialisee'))
+
+        conn.execute(
+            "INSERT INTO pedagogie_special (school_id, title, type, level, description, status) VALUES (?, ?, ?, ?, ?, ?)",
+            (school_id, title, type_ or None, level or None, description or None, status)
+        )
+        conn.commit()
+        flash('Element d\'enseignement specialise ajoute.', 'success')
+        return redirect(url_for('pedagogy.specialisee'))
+
+    return render_template('pedagogy/specialisee_form.html', item=None, **get_common("Ajouter - Enseignement spécialisé"))
+
+@pedagogy_bp.route('/pedagogie/specialisee/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+@permission_required('pedagogy.manage')
+def edit_specialisee(id):
+    school_id = session['user']['school_id']
+    conn = get_db()
+
+    item = conn.execute("SELECT * FROM pedagogie_special WHERE id = ? AND school_id = ?", (id, school_id)).fetchone()
+    if not item:
+        flash('Element introuvable.', 'error')
+        return redirect(url_for('pedagogy.specialisee'))
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        type_ = request.form.get('type', '').strip()
+        level = request.form.get('level', '').strip()
+        description = request.form.get('description', '').strip()
+        status = request.form.get('status', 'active')
+
+        if not title:
+            flash('Le titre est obligatoire.', 'error')
+            return redirect(url_for('pedagogy.edit_specialisee', id=id))
+
+        conn.execute(
+            "UPDATE pedagogie_special SET title=?, type=?, level=?, description=?, status=? WHERE id=?",
+            (title, type_ or None, level or None, description or None, status, id)
+        )
+        conn.commit()
+        flash('Element mis a jour.', 'success')
+        return redirect(url_for('pedagogy.specialisee'))
+
+    return render_template('pedagogy/specialisee_form.html', item=dict(item), **get_common("Modifier - Enseignement spécialisé"))
+
+@pedagogy_bp.route('/pedagogie/specialisee/delete/<int:id>', methods=['POST'])
+@login_required
+@permission_required('pedagogy.manage')
+def delete_specialisee(id):
+    conn = get_db()
+    conn.execute("DELETE FROM pedagogie_special WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))
+    conn.commit()
+    flash('Element supprime.', 'success')
+    return redirect(url_for('pedagogy.specialisee'))
 
 @pedagogy_bp.route('/pedagogie/bilan')
 @login_required
+@permission_required('pedagogy.view')
 def bilan():
-    conn = get_db()
-    rows = conn.execute("""
-        SELECT b.*, s.photo_url as student_photo
-        FROM bilans_competences b
-        LEFT JOIN students s ON b.student_id = s.id
-        WHERE b.school_id = ? ORDER BY b.created_at DESC
-    """, (session['user']['school_id'],)).fetchall()
-    items = []
-    for r in rows:
-        d = dict(r)
-        if d.get('competences'):
-            try:
-                d['skills'] = json.loads(d['competences'])
-            except Exception:
-                d['skills'] = []
-        else:
-            d['skills'] = []
-        items.append(d)
-    return render_template('pedagogy/bilan.html', items=items, **get_common("Bilan des competences"))
+    return redirect(url_for('bilans.index'))
 
 @pedagogy_bp.route('/pedagogie/bilan/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def add_bilan():
-    school_id = session['user']['school_id']
-    conn = get_db()
-
-    if request.method == 'POST':
-        student_id = request.form.get('student_id', '').strip()
-        period_type = request.form.get('period_type', '').strip()
-        period_label = request.form.get('period_label', '').strip()
-        teacher_name = request.form.get('teacher_name', '').strip()
-        comments = request.form.get('comments', '').strip()
-        comportement = request.form.get('comportement', '').strip()
-        evolution = request.form.get('evolution', '').strip()
-        niveaux_progression = request.form.get('niveaux_progression', '').strip()
-
-        skills = []
-        i = 0
-        while request.form.get(f'skill_name_{i}'):
-            name = request.form.get(f'skill_name_{i}').strip()
-            level = request.form.get(f'skill_level_{i}').strip()
-            if name:
-                skills.append({'skill': name, 'level': level or 'En acquisition'})
-            i += 1
-
-        if not student_id or not period_type or not period_label or not skills:
-            flash('Eleve, type de periode, libelle et au moins une competence sont requis.', 'error')
-            return redirect(url_for('pedagogy.add_bilan'))
-
-        student = conn.execute("SELECT id, full_name, class_name FROM students WHERE id = ? AND school_id = ?", (student_id, school_id)).fetchone()
-        if not student:
-            flash('Eleve introuvable.', 'error')
-            return redirect(url_for('pedagogy.add_bilan'))
-
-        conn.execute("""
-            INSERT INTO bilans_competences (school_id, student_id, student_name, class_name, period_type, period_label, competences, comportement, evolution, niveaux_progression, teacher_name, comments)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            school_id, int(student_id), student['full_name'], student['class_name'],
-            period_type, period_label, json.dumps(skills, ensure_ascii=False),
-            comportement or None, evolution or None, niveaux_progression or None,
-            teacher_name or None, comments or None,
-        ))
-        conn.commit()
-        flash('Bilan ajoute.', 'success')
-        return redirect(url_for('pedagogy.bilan'))
-
-    students = conn.execute("SELECT id, full_name, class_name FROM students WHERE school_id = ? ORDER BY full_name", (school_id,)).fetchall()
-    return render_template('pedagogy/bilan_form.html',
-        students=[dict(s) for s in students],
-        **get_common("Ajouter un bilan"),
-    )
+    return redirect(url_for('bilans.add'))
 
 @pedagogy_bp.route('/pedagogie/bilan/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def edit_bilan(id):
-    school_id = session['user']['school_id']
-    conn = get_db()
-    bilan = conn.execute("SELECT * FROM bilans_competences WHERE id = ? AND school_id = ?", (id, school_id)).fetchone()
-    if not bilan:
-        flash('Bilan introuvable.', 'error')
-        return redirect(url_for('pedagogy.bilan'))
-
-    if request.method == 'POST':
-        student_id = request.form.get('student_id', '').strip()
-        period_type = request.form.get('period_type', '').strip()
-        period_label = request.form.get('period_label', '').strip()
-        teacher_name = request.form.get('teacher_name', '').strip()
-        comments = request.form.get('comments', '').strip()
-        comportement = request.form.get('comportement', '').strip()
-        evolution = request.form.get('evolution', '').strip()
-        niveaux_progression = request.form.get('niveaux_progression', '').strip()
-
-        skills = []
-        i = 0
-        while request.form.get(f'skill_name_{i}'):
-            name = request.form.get(f'skill_name_{i}').strip()
-            level = request.form.get(f'skill_level_{i}').strip()
-            if name:
-                skills.append({'skill': name, 'level': level or 'En acquisition'})
-            i += 1
-
-        if not student_id or not period_type or not period_label or not skills:
-            flash('Eleve, type de periode, libelle et au moins une competence sont requis.', 'error')
-            return redirect(url_for('pedagogy.edit_bilan', id=id))
-
-        student = conn.execute("SELECT id, full_name, class_name FROM students WHERE id = ? AND school_id = ?", (student_id, school_id)).fetchone()
-        if not student:
-            flash('Eleve introuvable.', 'error')
-            return redirect(url_for('pedagogy.edit_bilan', id=id))
-
-        conn.execute("""
-            UPDATE bilans_competences SET
-                student_id=?, student_name=?, class_name=?, period_type=?, period_label=?,
-                competences=?, comportement=?, evolution=?, niveaux_progression=?,
-                teacher_name=?, comments=?
-            WHERE id=?
-        """, (
-            int(student_id), student['full_name'], student['class_name'],
-            period_type, period_label, json.dumps(skills, ensure_ascii=False),
-            comportement or None, evolution or None, niveaux_progression or None,
-            teacher_name or None, comments or None, id,
-        ))
-        conn.commit()
-        flash('Bilan mis a jour.', 'success')
-        return redirect(url_for('pedagogy.bilan'))
-
-    students = conn.execute("SELECT id, full_name, class_name FROM students WHERE school_id = ? ORDER BY full_name", (school_id,)).fetchall()
-    competences = json.loads(bilan['competences']) if bilan.get('competences') else []
-    return render_template('pedagogy/bilan_form.html',
-        bilan=dict(bilan), students=[dict(s) for s in students], competences=competences,
-        **get_common("Modifier le bilan"),
-    )
+    return redirect(url_for('bilans.edit', id=id))
 
 @pedagogy_bp.route('/pedagogie/bilan/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def delete_bilan(id):
-    conn = get_db()
-    conn.execute("DELETE FROM bilans_competences WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))
-    notify_deletion(conn, session['user'], "un bilan de competences", url_for('pedagogy.bilan'), session['user']['school_id'])
-    conn.commit()
-    flash('Bilan supprime.', 'success')
-    return redirect(url_for('pedagogy.bilan'))
+    return redirect(url_for('bilans.delete', id=id))
 
 @pedagogy_bp.route('/pedagogie/notes')
 @login_required
+@permission_required('pedagogy.view')
 def notes():
     conn = get_db()
     items = conn.execute("SELECT * FROM student_notes WHERE school_id = ? ORDER BY created_at DESC", (session['user']['school_id'],)).fetchall()
@@ -184,6 +250,7 @@ def notes():
 
 @pedagogy_bp.route('/pedagogie/notes/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def add_note():
     user = session['user']
     school_id = user['school_id']
@@ -222,6 +289,7 @@ def add_note():
 
 @pedagogy_bp.route('/pedagogie/notes/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def edit_note(id):
     user = session['user']
     school_id = user['school_id']
@@ -258,6 +326,7 @@ def edit_note(id):
 
 @pedagogy_bp.route('/pedagogie/notes/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def delete_note(id):
     conn = get_db()
     conn.execute("DELETE FROM student_notes WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))
@@ -268,6 +337,7 @@ def delete_note(id):
 
 @pedagogy_bp.route('/pedagogie/exercices')
 @login_required
+@permission_required('pedagogy.view')
 def exercices():
     conn = get_db()
     items = conn.execute("SELECT * FROM exercices WHERE school_id = ? ORDER BY created_at DESC", (session['user']['school_id'],)).fetchall()
@@ -275,6 +345,7 @@ def exercices():
 
 @pedagogy_bp.route('/pedagogie/exercices/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def add_exercice():
     user = session['user']
     school_id = user['school_id']
@@ -299,7 +370,7 @@ def add_exercice():
                 return redirect(url_for('pedagogy.add_exercice'))
             upload_dir = config.UPLOADS_DIR / 'exercices'
             os.makedirs(upload_dir, exist_ok=True)
-            filename = secure_filename(f"exo_{school_id}_{int(__import__('time').time())}{ext}")
+            filename = secure_filename(f"exo_{school_id}_{int(time.time())}{ext}")
             fichier.save(os.path.join(upload_dir, filename))
             file_url = '/static/uploads/exercices/' + filename
 
@@ -318,6 +389,7 @@ def add_exercice():
 
 @pedagogy_bp.route('/pedagogie/exercices/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def edit_exercice(id):
     user = session['user']
     school_id = user['school_id']
@@ -347,7 +419,7 @@ def edit_exercice(id):
                 return redirect(url_for('pedagogy.edit_exercice', id=id))
             upload_dir = config.UPLOADS_DIR / 'exercices'
             os.makedirs(upload_dir, exist_ok=True)
-            filename = secure_filename(f"exo_{school_id}_{int(__import__('time').time())}{ext}")
+            filename = secure_filename(f"exo_{school_id}_{int(time.time())}{ext}")
             fichier.save(os.path.join(upload_dir, filename))
             file_url = '/static/uploads/exercices/' + filename
 
@@ -366,6 +438,7 @@ def edit_exercice(id):
 
 @pedagogy_bp.route('/pedagogie/exercices/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def delete_exercice(id):
     conn = get_db()
     item = conn.execute("SELECT * FROM exercices WHERE id = ? AND school_id = ?", (id, session['user']['school_id'])).fetchone()
@@ -381,6 +454,7 @@ def delete_exercice(id):
 
 @pedagogy_bp.route('/pedagogie/exercices/download/<int:id>')
 @login_required
+@permission_required('pedagogy.view')
 def download_exercice(id):
     conn = get_db()
     item = conn.execute("SELECT * FROM exercices WHERE id = ? AND school_id = ?", (id, session['user']['school_id'])).fetchone()
@@ -393,6 +467,7 @@ def download_exercice(id):
 
 @pedagogy_bp.route('/pedagogie/procedures')
 @login_required
+@permission_required('pedagogy.view')
 def procedures():
     conn = get_db()
     items = conn.execute("SELECT * FROM procedures WHERE school_id = ? ORDER BY title", (session['user']['school_id'],)).fetchall()
@@ -400,6 +475,7 @@ def procedures():
 
 @pedagogy_bp.route('/pedagogie/procedures/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def add_procedure():
     user = session['user']
     school_id = user['school_id']
@@ -425,7 +501,7 @@ def add_procedure():
                 return redirect(url_for('pedagogy.add_procedure'))
             upload_dir = config.UPLOADS_DIR / 'procedures'
             os.makedirs(upload_dir, exist_ok=True)
-            filename = secure_filename(f"proc_{school_id}_{int(__import__('time').time())}{ext}")
+            filename = secure_filename(f"proc_{school_id}_{int(time.time())}{ext}")
             fichier.save(os.path.join(upload_dir, filename))
             attachment_url = '/static/uploads/procedures/' + filename
             attachment_name = fichier.filename
@@ -445,6 +521,7 @@ def add_procedure():
 
 @pedagogy_bp.route('/pedagogie/procedures/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def edit_procedure(id):
     user = session['user']
     school_id = user['school_id']
@@ -475,7 +552,7 @@ def edit_procedure(id):
                 return redirect(url_for('pedagogy.edit_procedure', id=id))
             upload_dir = config.UPLOADS_DIR / 'procedures'
             os.makedirs(upload_dir, exist_ok=True)
-            filename = secure_filename(f"proc_{school_id}_{int(__import__('time').time())}{ext}")
+            filename = secure_filename(f"proc_{school_id}_{int(time.time())}{ext}")
             fichier.save(os.path.join(upload_dir, filename))
             attachment_url = '/static/uploads/procedures/' + filename
             attachment_name = fichier.filename
@@ -495,6 +572,7 @@ def edit_procedure(id):
 
 @pedagogy_bp.route('/pedagogie/procedures/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def delete_procedure(id):
     conn = get_db()
     item = conn.execute("SELECT * FROM procedures WHERE id = ? AND school_id = ?", (id, session['user']['school_id'])).fetchone()
@@ -510,6 +588,7 @@ def delete_procedure(id):
 
 @pedagogy_bp.route('/pedagogie/procedures/download/<int:id>')
 @login_required
+@permission_required('pedagogy.view')
 def download_procedure(id):
     conn = get_db()
     item = conn.execute("SELECT * FROM procedures WHERE id = ? AND school_id = ?", (id, session['user']['school_id'])).fetchone()
@@ -522,453 +601,239 @@ def download_procedure(id):
 
 @pedagogy_bp.route('/pedagogie/cantine')
 @login_required
+@permission_required('cantine.view')
 def cantine():
-    conn = get_db()
-    items = conn.execute("SELECT * FROM cantine_menus WHERE school_id = ? ORDER BY menu_date DESC, menu_type", (session['user']['school_id'],)).fetchall()
-    return render_template('pedagogy/cantine.html', items=[dict(i) for i in items], **get_common("Cantine"))
+    return redirect(url_for('cantine.index'))
 
 @pedagogy_bp.route('/pedagogie/cantine/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('cantine.manage')
 def add_cantine():
-    user = session['user']
-    school_id = user['school_id']
-    conn = get_db()
-
-    if request.method == 'POST':
-        menu_date = request.form.get('menu_date', '').strip()
-        menu_type = request.form.get('menu_type', '')
-        entree = request.form.get('entree', '').strip()
-        plat_principal = request.form.get('plat_principal', '').strip()
-        accompagnement = request.form.get('accompagnement', '').strip()
-        dessert = request.form.get('dessert', '').strip()
-        notes = request.form.get('notes', '').strip()
-
-        if not menu_date or not plat_principal or not menu_type:
-            flash('La date, le type de repas et le plat principal sont obligatoires.', 'error')
-            return redirect(url_for('pedagogy.add_cantine'))
-
-        conn.execute(
-            "INSERT INTO cantine_menus(school_id, menu_date, menu_type, entree, plat_principal, accompagnement, dessert, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (school_id, menu_date, menu_type, entree or None, plat_principal, accompagnement or None, dessert or None, notes or None),
-        )
-        conn.commit()
-        flash('Menu ajoute.', 'success')
-        return redirect(url_for('pedagogy.cantine'))
-
-    return render_template('pedagogy/cantine_form.html',
-        menu=None,
-        **get_common("Ajouter un menu"),
-    )
+    return redirect(url_for('cantine.add_menu'))
 
 @pedagogy_bp.route('/pedagogie/cantine/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('cantine.manage')
 def edit_cantine(id):
-    user = session['user']
-    school_id = user['school_id']
-    conn = get_db()
-
-    menu = conn.execute("SELECT * FROM cantine_menus WHERE id = ? AND school_id = ?", (id, school_id)).fetchone()
-    if not menu:
-        flash('Menu introuvable.', 'error')
-        return redirect(url_for('pedagogy.cantine'))
-
-    if request.method == 'POST':
-        menu_date = request.form.get('menu_date', '').strip()
-        menu_type = request.form.get('menu_type', '')
-        entree = request.form.get('entree', '').strip()
-        plat_principal = request.form.get('plat_principal', '').strip()
-        accompagnement = request.form.get('accompagnement', '').strip()
-        dessert = request.form.get('dessert', '').strip()
-        notes = request.form.get('notes', '').strip()
-
-        if not menu_date or not plat_principal or not menu_type:
-            flash('La date, le type de repas et le plat principal sont obligatoires.', 'error')
-            return redirect(url_for('pedagogy.edit_cantine', id=id))
-
-        conn.execute(
-            "UPDATE cantine_menus SET menu_date=?, menu_type=?, entree=?, plat_principal=?, accompagnement=?, dessert=?, notes=? WHERE id=?",
-            (menu_date, menu_type, entree or None, plat_principal, accompagnement or None, dessert or None, notes or None, id),
-        )
-        conn.commit()
-        flash('Menu mis a jour.', 'success')
-        return redirect(url_for('pedagogy.cantine'))
-
-    return render_template('pedagogy/cantine_form.html',
-        menu=dict(menu),
-        **get_common("Modifier le menu"),
-    )
+    return redirect(url_for('cantine.edit_menu', id=id))
 
 @pedagogy_bp.route('/pedagogie/cantine/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('cantine.manage')
 def delete_cantine(id):
-    conn = get_db()
-    conn.execute("DELETE FROM cantine_menus WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))
-    notify_deletion(conn, session['user'], "un menu cantine", url_for('pedagogy.cantine'), session['user']['school_id'])
-    conn.commit()
-    flash('Menu supprime.', 'success')
-    return redirect(url_for('pedagogy.cantine'))
+    return redirect(url_for('cantine.delete_menu', id=id))
 
 @pedagogy_bp.route('/pedagogie/tarifs')
 @login_required
+@permission_required('cantine.view')
 def tarifs():
-    conn = get_db()
-    items = conn.execute("SELECT * FROM school_tariffs WHERE school_id = ? ORDER BY category, label", (session['user']['school_id'],)).fetchall()
-    return render_template('pedagogy/tarifs.html', items=[dict(i) for i in items], **get_common("Tarifs"))
+    return redirect(url_for('accounting.tarifs'))
 
 @pedagogy_bp.route('/pedagogie/tarifs/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('cantine.manage')
 def add_tarif():
-    user = session['user']
-    school_id = user['school_id']
-    conn = get_db()
-
-    if request.method == 'POST':
-        category = request.form.get('category', '').strip()
-        label = request.form.get('label', '').strip()
-        amount = request.form.get('amount', '0')
-        period = request.form.get('period', 'annuel')
-        description = request.form.get('description', '').strip()
-
-        if not category or not label:
-            flash('La categorie et le libelle sont requis.', 'error')
-            return redirect(url_for('pedagogy.add_tarif'))
-
-        try:
-            amount = float(amount) if amount else 0
-        except ValueError:
-            amount = 0
-
-        conn.execute(
-            "INSERT INTO school_tariffs(school_id, category, label, amount, period, description) VALUES (?, ?, ?, ?, ?, ?)",
-            (school_id, category, label, amount, period, description or None),
-        )
-        conn.commit()
-        flash('Tarif ajoute avec succes.', 'success')
-        return redirect(url_for('pedagogy.tarifs'))
-
-    return render_template('pedagogy/tarif_form.html',
-        item=None,
-        **get_common("Ajouter un tarif"),
-    )
+    return redirect(url_for('accounting.add_tarif'))
 
 @pedagogy_bp.route('/pedagogie/tarifs/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('cantine.manage')
 def edit_tarif(id):
-    user = session['user']
-    school_id = user['school_id']
-    conn = get_db()
-
-    item = conn.execute("SELECT * FROM school_tariffs WHERE id = ? AND school_id = ?", (id, school_id)).fetchone()
-    if not item:
-        flash('Tarif introuvable.', 'error')
-        return redirect(url_for('pedagogy.tarifs'))
-
-    if request.method == 'POST':
-        category = request.form.get('category', '').strip()
-        label = request.form.get('label', '').strip()
-        amount = request.form.get('amount', '0')
-        period = request.form.get('period', 'annuel')
-        description = request.form.get('description', '').strip()
-
-        if not category or not label:
-            flash('La categorie et le libelle sont requis.', 'error')
-            return redirect(url_for('pedagogy.edit_tarif', id=id))
-
-        try:
-            amount = float(amount) if amount else 0
-        except ValueError:
-            amount = 0
-
-        conn.execute(
-            "UPDATE school_tariffs SET category=?, label=?, amount=?, period=?, description=? WHERE id=?",
-            (category, label, amount, period, description or None, id),
-        )
-        conn.commit()
-        flash('Tarif mis a jour.', 'success')
-        return redirect(url_for('pedagogy.tarifs'))
-
-    return render_template('pedagogy/tarif_form.html',
-        item=dict(item),
-        **get_common("Modifier le tarif"),
-    )
+    return redirect(url_for('accounting.edit_tarif', id=id))
 
 @pedagogy_bp.route('/pedagogie/tarifs/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('cantine.manage')
 def delete_tarif(id):
-    conn = get_db()
-    conn.execute("DELETE FROM school_tariffs WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))
-    notify_deletion(conn, session['user'], "un tarif", url_for('pedagogy.tarifs'), session['user']['school_id'])
-    conn.commit()
-    flash('Tarif supprime.', 'success')
-    return redirect(url_for('pedagogy.tarifs'))
+    return redirect(url_for('accounting.delete_tarif', id=id))
 
 @pedagogy_bp.route('/pedagogie/dossiers')
 @login_required
+@permission_required('pedagogy.view')
 def dossiers():
-    conn = get_db()
-    items = conn.execute("SELECT * FROM admission_dossiers WHERE school_id = ? ORDER BY order_index", (session['user']['school_id'],)).fetchall()
-    return render_template('pedagogy/dossiers.html', items=[dict(i) for i in items], **get_common("Documents d'inscription"))
+    return redirect(url_for('admissions.dossiers'))
 
 @pedagogy_bp.route('/pedagogie/dossiers/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def add_dossier():
-    user = session['user']
-    school_id = user['school_id']
-    conn = get_db()
-
-    if request.method == 'POST':
-        document_name = request.form.get('document_name', '').strip()
-        category = request.form.get('category', '').strip()
-        description = request.form.get('description', '').strip()
-        is_required = 1 if request.form.get('is_required') else 0
-        order_index = request.form.get('order_index', 0)
-        notes = request.form.get('notes', '').strip()
-
-        if not document_name or not category:
-            flash('Le nom du document et la categorie sont requis.', 'error')
-            return redirect(url_for('pedagogy.add_dossier'))
-
-        conn.execute(
-            "INSERT INTO admission_dossiers(school_id, document_name, category, description, is_required, order_index, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (school_id, document_name, category, description, is_required, order_index, notes or None),
-        )
-        conn.commit()
-        flash('Document ajoute avec succes.', 'success')
-        return redirect(url_for('pedagogy.dossiers'))
-
-    return render_template('pedagogy/dossier_form.html',
-        item=None,
-        **get_common("Ajouter un document"),
-    )
+    return redirect(url_for('admissions.add_dossier'))
 
 @pedagogy_bp.route('/pedagogie/dossiers/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def edit_dossier(id):
-    user = session['user']
-    school_id = user['school_id']
-    conn = get_db()
-
-    item = conn.execute("SELECT * FROM admission_dossiers WHERE id = ? AND school_id = ?", (id, school_id)).fetchone()
-    if not item:
-        flash('Document introuvable.', 'error')
-        return redirect(url_for('pedagogy.dossiers'))
-
-    if request.method == 'POST':
-        document_name = request.form.get('document_name', '').strip()
-        category = request.form.get('category', '').strip()
-        description = request.form.get('description', '').strip()
-        is_required = 1 if request.form.get('is_required') else 0
-        order_index = request.form.get('order_index', 0)
-        notes = request.form.get('notes', '').strip()
-
-        if not document_name or not category:
-            flash('Le nom du document et la categorie sont requis.', 'error')
-            return redirect(url_for('pedagogy.edit_dossier', id=id))
-
-        conn.execute(
-            "UPDATE admission_dossiers SET document_name=?, category=?, description=?, is_required=?, order_index=?, notes=? WHERE id=?",
-            (document_name, category, description, is_required, order_index, notes or None, id),
-        )
-        conn.commit()
-        flash('Document mis a jour.', 'success')
-        return redirect(url_for('pedagogy.dossiers'))
-
-    return render_template('pedagogy/dossier_form.html',
-        item=dict(item),
-        **get_common("Modifier le document"),
-    )
+    return redirect(url_for('admissions.edit_dossier', id=id))
 
 @pedagogy_bp.route('/pedagogie/dossiers/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def delete_dossier(id):
-    conn = get_db()
-    conn.execute("DELETE FROM admission_dossiers WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))
-    notify_deletion(conn, session['user'], "un document d'inscription", url_for('pedagogy.dossiers'), session['user']['school_id'])
-    conn.commit()
-    flash('Document supprime.', 'success')
-    return redirect(url_for('pedagogy.dossiers'))
+    return redirect(url_for('admissions.delete_dossier', id=id))
 
 @pedagogy_bp.route('/pedagogie/medical')
 @login_required
+@permission_required('pedagogy.view')
 def medical():
     conn = get_db()
-    items = conn.execute("SELECT * FROM student_medical_dossiers WHERE school_id = ? ORDER BY student_name", (session['user']['school_id'],)).fetchall()
-    return render_template('pedagogy/medical.html', items=[dict(i) for i in items], **get_common("Dossiers medicaux"))
+    school_id = session['user']['school_id']
+    rows = conn.execute("""
+        SELECT id, student_name, class_name, blood_type, allergies,
+               chronic_conditions, emergency_contact_name, emergency_contact_phone
+        FROM student_medical_dossiers
+        WHERE school_id = ?
+        ORDER BY class_name, student_name
+    """, (school_id,)).fetchall()
+    items = [dict(r) for r in rows]
+    return render_template('pedagogy/medical.html', items=items, **get_common("Dossiers medicaux"))
 
 @pedagogy_bp.route('/pedagogie/medical/admission-data/<int:student_id>')
 @login_required
+@permission_required('pedagogy.view')
 def admission_medical_data(student_id):
     conn = get_db()
     school_id = session['user']['school_id']
-    student = conn.execute("SELECT full_name, class_name FROM students WHERE id=? AND school_id=?", (student_id, school_id)).fetchone()
-    if not student:
+    row = conn.execute("""
+        SELECT medical_weight, medical_height, has_allergies, allergies_details,
+               has_health_problems, health_problems_details, has_medications,
+               medications_details, doctor_name, doctor_phone, emergency_contacts, notes
+        FROM admissions
+        WHERE school_id = ? AND student_name = (
+            SELECT full_name FROM students WHERE id = ? AND school_id = ?
+        )
+        ORDER BY id DESC LIMIT 1
+    """, (school_id, student_id, school_id)).fetchone()
+    if not row:
         return jsonify({})
-
-    admission = conn.execute(
-        "SELECT * FROM admissions WHERE student_name=? AND class_name=? AND school_id=? AND status='approved' ORDER BY created_at DESC LIMIT 1",
-        (student['full_name'], student['class_name'], school_id),
-    ).fetchone()
-    if not admission:
-        return jsonify({})
-
-    emergency_name = ''
-    emergency_phone = ''
-    try:
-        ec = json.loads(admission['emergency_contacts']) if admission['emergency_contacts'] else []
-        if ec and isinstance(ec, list) and len(ec) > 0:
-            emergency_name = ec[0].get('name', '')
-            emergency_phone = ec[0].get('contact', '')
-    except (json.JSONDecodeError, TypeError, IndexError):
-        pass
-
-    vaccinations = []
-    if admission['vaccines_obligatory']:
-        vaccinations.append(f"Vaccins obligatoires: {admission['vaccines_obligatory']}")
-    if admission['vaccines_uptodate']:
-        vaccinations.append(f"A jour: {admission['vaccines_uptodate']}")
-
-    notes_parts = []
-    if admission['medications_side_effects']:
-        notes_parts.append(f"Effets secondaires: {admission['medications_side_effects']}")
-    if admission['has_medical_dispositions']:
-        notes_parts.append(f"Dispositions: {admission['medical_dispositions_details']}")
-    if admission['other_health_issues']:
-        notes_parts.append(f"Autres: {admission['other_health_issues']}")
-
+    a = dict(row)
     data = {
-        'weight_kg': admission['medical_weight'],
-        'height_cm': admission['medical_height'],
-        'allergies': admission['allergies_details'],
-        'chronic_conditions': admission['health_problems_details'],
-        'medications': admission['medications_details'],
-        'vaccinations': '; '.join(vaccinations) if vaccinations else '',
-        'emergency_contact_name': emergency_name,
-        'emergency_contact_phone': emergency_phone,
-        'doctor_name': admission['doctor_name'],
-        'doctor_phone': admission['doctor_phone'],
-        'notes': '; '.join(n for n in notes_parts if n),
+        'weight_kg': a.get('medical_weight') or '',
+        'height_cm': a.get('medical_height') or '',
+        'allergies': a.get('allergies_details') or '' if a.get('has_allergies') == 'OUI' else '',
+        'chronic_conditions': a.get('health_problems_details') or '' if a.get('has_health_problems') == 'OUI' else '',
+        'medications': a.get('medications_details') or '' if a.get('has_medications') == 'OUI' else '',
+        'vaccinations': '',
+        'doctor_name': a.get('doctor_name') or '',
+        'doctor_phone': a.get('doctor_phone') or '',
+        'notes': a.get('notes') or '',
     }
+    try:
+        contacts = json.loads(a.get('emergency_contacts') or '[]')
+        if contacts and isinstance(contacts, list):
+            first = contacts[0] if isinstance(contacts[0], dict) else {}
+            data['emergency_contact_name'] = first.get('name') or first.get('nom') or ''
+            data['emergency_contact_phone'] = first.get('phone') or first.get('telephone') or ''
+    except Exception:
+        pass
     return jsonify(data)
 
 @pedagogy_bp.route('/pedagogie/medical/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def add_medical():
-    user = session['user']
-    school_id = user['school_id']
     conn = get_db()
-
+    school_id = session['user']['school_id']
     if request.method == 'POST':
-        student_id = request.form.get('student_id')
-        blood_type = request.form.get('blood_type', '').strip()
-        weight_kg = request.form.get('weight_kg', '').strip()
-        height_cm = request.form.get('height_cm', '').strip()
-        allergies = request.form.get('allergies', '').strip()
-        chronic_conditions = request.form.get('chronic_conditions', '').strip()
-        medications = request.form.get('medications', '').strip()
-        vaccinations = request.form.get('vaccinations', '').strip()
-        emergency_contact_name = request.form.get('emergency_contact_name', '').strip()
-        emergency_contact_phone = request.form.get('emergency_contact_phone', '').strip()
-        doctor_name = request.form.get('doctor_name', '').strip()
-        doctor_phone = request.form.get('doctor_phone', '').strip()
-        notes = request.form.get('notes', '').strip()
-
+        student_id = request.form.get('student_id', '').strip()
         if not student_id:
-            flash('Veuillez selectionner un eleve.', 'error')
+            flash('Selectionnez un eleve.', 'error')
             return redirect(url_for('pedagogy.add_medical'))
-
-        student = conn.execute("SELECT id, full_name, class_name, birth_date FROM students WHERE id = ? AND school_id = ?", (student_id, school_id)).fetchone()
-        if not student:
+        stu = conn.execute("SELECT id, full_name, class_name FROM students WHERE id = ? AND school_id = ?",
+                           (student_id, school_id)).fetchone()
+        if not stu:
             flash('Eleve introuvable.', 'error')
             return redirect(url_for('pedagogy.add_medical'))
-
-        existing = conn.execute("SELECT id FROM student_medical_dossiers WHERE student_id = ? AND school_id = ?", (student_id, school_id)).fetchone()
+        existing = conn.execute("SELECT id FROM student_medical_dossiers WHERE school_id = ? AND student_id = ?",
+                                (school_id, student_id)).fetchone()
         if existing:
-            flash('Cet eleve a deja un dossier medical. Modifiez-le plutot.', 'error')
+            flash('Un dossier medical existe deja pour cet eleve.', 'error')
             return redirect(url_for('pedagogy.edit_medical', id=existing['id']))
-
         conn.execute("""
-            INSERT INTO student_medical_dossiers(school_id, student_id, student_name, class_name, birth_date,
-                blood_type, weight_kg, height_cm, allergies, chronic_conditions, medications, vaccinations,
-                emergency_contact_name, emergency_contact_phone, doctor_name, doctor_phone, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            school_id, student_id, student['full_name'], student['class_name'], student['birth_date'],
-            blood_type or None, float(weight_kg) if weight_kg else None, float(height_cm) if height_cm else None,
-            allergies or None, chronic_conditions or None, medications or None, vaccinations or None,
-            emergency_contact_name or None, emergency_contact_phone or None, doctor_name or None, doctor_phone or None,
-            notes or None,
-        ))
+            INSERT INTO student_medical_dossiers
+                (school_id, student_id, student_name, class_name, blood_type, weight_kg, height_cm,
+                 allergies, chronic_conditions, medications, vaccinations,
+                 emergency_contact_name, emergency_contact_phone, doctor_name, doctor_phone, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (school_id, stu['id'], stu['full_name'], stu['class_name'],
+              request.form.get('blood_type', '').strip() or None,
+              request.form.get('weight_kg', '').strip() or None,
+              request.form.get('height_cm', '').strip() or None,
+              request.form.get('allergies', '').strip() or None,
+              request.form.get('chronic_conditions', '').strip() or None,
+              request.form.get('medications', '').strip() or None,
+              request.form.get('vaccinations', '').strip() or None,
+              request.form.get('emergency_contact_name', '').strip() or None,
+              request.form.get('emergency_contact_phone', '').strip() or None,
+              request.form.get('doctor_name', '').strip() or None,
+              request.form.get('doctor_phone', '').strip() or None,
+              request.form.get('notes', '').strip() or None))
         conn.commit()
         flash('Dossier medical ajoute.', 'success')
         return redirect(url_for('pedagogy.medical'))
-
-    students = conn.execute("SELECT id, full_name, class_name FROM students WHERE school_id = ? ORDER BY full_name", (school_id,)).fetchall()
+    students = conn.execute("""
+        SELECT id, full_name, class_name FROM students WHERE school_id = ? ORDER BY full_name
+    """, (school_id,)).fetchall()
     return render_template('pedagogy/medical_form.html',
-        dossier=None,
-        students=[dict(s) for s in students],
-        **get_common("Ajouter un dossier medical"),
-    )
+                           dossier=None, students=students, **get_common("Ajouter un dossier medical"))
 
 @pedagogy_bp.route('/pedagogie/medical/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def edit_medical(id):
-    user = session['user']
-    school_id = user['school_id']
     conn = get_db()
-
-    dossier = conn.execute("SELECT * FROM student_medical_dossiers WHERE id = ? AND school_id = ?", (id, school_id)).fetchone()
+    school_id = session['user']['school_id']
+    dossier = conn.execute("SELECT * FROM student_medical_dossiers WHERE id = ? AND school_id = ?",
+                           (id, school_id)).fetchone()
     if not dossier:
         flash('Dossier medical introuvable.', 'error')
         return redirect(url_for('pedagogy.medical'))
-
     if request.method == 'POST':
-        blood_type = request.form.get('blood_type', '').strip()
-        weight_kg = request.form.get('weight_kg', '').strip()
-        height_cm = request.form.get('height_cm', '').strip()
-        allergies = request.form.get('allergies', '').strip()
-        chronic_conditions = request.form.get('chronic_conditions', '').strip()
-        medications = request.form.get('medications', '').strip()
-        vaccinations = request.form.get('vaccinations', '').strip()
-        emergency_contact_name = request.form.get('emergency_contact_name', '').strip()
-        emergency_contact_phone = request.form.get('emergency_contact_phone', '').strip()
-        doctor_name = request.form.get('doctor_name', '').strip()
-        doctor_phone = request.form.get('doctor_phone', '').strip()
-        notes = request.form.get('notes', '').strip()
-
         conn.execute("""
             UPDATE student_medical_dossiers SET
-                blood_type=?, weight_kg=?, height_cm=?, allergies=?, chronic_conditions=?,
-                medications=?, vaccinations=?, emergency_contact_name=?, emergency_contact_phone=?,
-                doctor_name=?, doctor_phone=?, notes=?, updated_at=strftime('%Y-%m-%d %H:%M:%S','now')
-            WHERE id=?
-        """, (
-            blood_type or None, float(weight_kg) if weight_kg else None, float(height_cm) if height_cm else None,
-            allergies or None, chronic_conditions or None, medications or None, vaccinations or None,
-            emergency_contact_name or None, emergency_contact_phone or None, doctor_name or None,
-            doctor_phone or None, notes or None, id,
-        ))
+                blood_type = ?, weight_kg = ?, height_cm = ?, allergies = ?,
+                chronic_conditions = ?, medications = ?, vaccinations = ?,
+                emergency_contact_name = ?, emergency_contact_phone = ?,
+                doctor_name = ?, doctor_phone = ?, notes = ?,
+                updated_at = strftime('%Y-%m-%d %H:%M:%S', 'now')
+            WHERE id = ? AND school_id = ?
+        """, (request.form.get('blood_type', '').strip() or None,
+              request.form.get('weight_kg', '').strip() or None,
+              request.form.get('height_cm', '').strip() or None,
+              request.form.get('allergies', '').strip() or None,
+              request.form.get('chronic_conditions', '').strip() or None,
+              request.form.get('medications', '').strip() or None,
+              request.form.get('vaccinations', '').strip() or None,
+              request.form.get('emergency_contact_name', '').strip() or None,
+              request.form.get('emergency_contact_phone', '').strip() or None,
+              request.form.get('doctor_name', '').strip() or None,
+              request.form.get('doctor_phone', '').strip() or None,
+              request.form.get('notes', '').strip() or None,
+              id, school_id))
         conn.commit()
         flash('Dossier medical mis a jour.', 'success')
         return redirect(url_for('pedagogy.medical'))
-
     return render_template('pedagogy/medical_form.html',
-        dossier=dict(dossier),
-        students=[],
-        **get_common("Modifier le dossier medical"),
-    )
+                           dossier=dict(dossier), students=[], **get_common("Modifier le dossier medical"))
 
 @pedagogy_bp.route('/pedagogie/medical/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def delete_medical(id):
     conn = get_db()
-    conn.execute("DELETE FROM student_medical_dossiers WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))
-    notify_deletion(conn, session['user'], "un dossier medical", url_for('pedagogy.medical'), session['user']['school_id'])
-    conn.commit()
-    flash('Dossier medical supprime.', 'success')
+    school_id = session['user']['school_id']
+    dossier = conn.execute("SELECT * FROM student_medical_dossiers WHERE id = ? AND school_id = ?",
+                           (id, school_id)).fetchone()
+    if dossier:
+        conn.execute("DELETE FROM student_medical_dossiers WHERE id = ? AND school_id = ?", (id, school_id))
+        conn.commit()
+        flash('Dossier medical supprime.', 'success')
+    else:
+        flash('Dossier medical introuvable.', 'error')
     return redirect(url_for('pedagogy.medical'))
 
 @pedagogy_bp.route('/pedagogie/cahier')
 @login_required
+@permission_required('pedagogy.view')
 def cahier():
     conn = get_db()
     school_id = session['user']['school_id']
@@ -997,6 +862,7 @@ def cahier():
 
 @pedagogy_bp.route('/pedagogie/cahier/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def add_cahier():
     user = session['user']
     school_id = user['school_id']
@@ -1027,7 +893,7 @@ def add_cahier():
             if f and f.filename:
                 ext = os.path.splitext(f.filename)[1].lower()
                 if ext in config.ALLOWED_IMAGE_EXTENSIONS or ext in config.ALLOWED_VIDEO_EXTENSIONS:
-                    filename = secure_filename(f"cahier_{school_id}_{int(__import__('time').time())}_{len(photos)}{ext}")
+                    filename = secure_filename(f"cahier_{school_id}_{int(time.time())}_{len(photos)}{ext}")
                     f.save(os.path.join(upload_dir, filename))
                     photos.append('/static/uploads/cahier/' + filename)
         photos_str = '\n'.join(photos) if photos else None
@@ -1126,6 +992,7 @@ def add_cahier():
 
 @pedagogy_bp.route('/pedagogie/cahier/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def edit_cahier(id):
     user = session['user']
     school_id = user['school_id']
@@ -1162,7 +1029,7 @@ def edit_cahier(id):
             if f and f.filename:
                 ext = os.path.splitext(f.filename)[1].lower()
                 if ext in config.ALLOWED_IMAGE_EXTENSIONS or ext in config.ALLOWED_VIDEO_EXTENSIONS:
-                    filename = secure_filename(f"cahier_{school_id}_{int(__import__('time').time())}_{len(new_photos)}{ext}")
+                    filename = secure_filename(f"cahier_{school_id}_{int(time.time())}_{len(new_photos)}{ext}")
                     f.save(os.path.join(upload_dir, filename))
                     new_photos.append('/static/uploads/cahier/' + filename)
         keep_photos_raw = request.form.get('keep_photos', '')
@@ -1280,6 +1147,7 @@ def edit_cahier(id):
 
 @pedagogy_bp.route('/pedagogie/cahier/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('pedagogy.manage')
 def delete_cahier(id):
     conn = get_db()
     conn.execute("DELETE FROM daily_reports WHERE id = ? AND school_id = ?", (id, session['user']['school_id']))

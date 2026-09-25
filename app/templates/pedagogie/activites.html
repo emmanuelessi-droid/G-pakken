@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Activites pedagogiques{% endblock %}
+{% block page_title %}Activites pedagogiques{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div style="display:flex;gap:.5rem;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
+    <form method="GET" style="display:flex;gap:.5rem;align-items:center">
+        <select name="type" class="form-control" style="width:auto" onchange="this.form.submit()">
+            <option value="">Tous les types</option>
+            {% for code, label in activite_labels.items() %}
+            <option value="{{ code }}" {% if type_filter == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        {% if type_filter %}<a href="{{ url_for('pedagogie.activites') }}" class="btn btn-sm btn-ghost">Tout voir</a>{% endif %}
+    </form>
+    <a href="{{ url_for('pedagogie.add_activite') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Nouvelle activite</a>
+</div>
+
+<div class="grid-2">
+    {% for a in items %}
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="palette" width="16" height="16"></i> {{ a.title }}</span>
+            <span class="badge badge-primary">{{ activite_labels.get(a.type, a.type) }}</span>
+        </div>
+        <div class="surface-body">
+            <div style="font-size:.75rem;color:#64748b;margin-bottom:.4rem">{{ a.level }} · {{ a.date_activite }} · {{ a.teacher_name or '' }}</div>
+            {% if a.description %}<div style="font-size:.85rem;margin-bottom:.5rem">{{ a.description }}</div>{% endif %}
+            {% if a.photos %}
+            <div class="pedagogie-gallery" style="margin-bottom:.5rem">
+                {% for p in a.photos.split('\n') %}
+                <a href="{{ p }}" target="_blank"><img src="{{ p }}" alt=""></a>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if a.videos %}
+            <div class="pedagogie-gallery">
+                {% for v in a.videos.split('\n') %}
+                <video controls src="{{ v }}"></video>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <div style="display:flex;gap:.25rem;margin-top:.5rem">
+                <a href="{{ url_for('pedagogie.edit_activite', id=a.id) }}" class="btn btn-xs">Modifier</a>
+                <form method="POST" action="{{ url_for('pedagogie.delete_activite', id=a.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette activite ?')">
+                    <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="surface-card" style="grid-column:1/-1"><div class="surface-body" style="padding:2rem;text-align:center;color:#64748b">Aucune activite enregistree</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

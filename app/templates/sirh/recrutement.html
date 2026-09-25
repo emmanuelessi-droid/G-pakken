@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Recrutement{% endblock %}
+{% block page_title %}Recrutement{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<a href="{{ url_for('sirh.add_recrutement') }}" class="btn btn-primary" style="margin-bottom:1rem"><i data-lucide="plus" width="16" height="16"></i> Nouvelle candidature</a>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="target" width="16" height="16"></i> Candidatures</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table" id="recruitTable">
+            <thead><tr><th>Nom</th><th>Poste</th><th>Email</th><th>Telephone</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for r in items %}
+                <tr>
+                    <td><strong>{{ r.full_name }}</strong></td>
+                    <td>{{ r.poste }}</td>
+                    <td>{{ r.email or '-' }}</td>
+                    <td>{{ r.phone or '-' }}</td>
+                    <td>
+                        {% if r.statut == 'nouveau' %}<span class="badge badge-info">Nouveau</span>
+                        {% elif r.statut == 'entretien' %}<span class="badge badge-warning">Entretien</span>
+                        {% elif r.statut == 'accepte' %}<span class="badge badge-success">Accepte</span>
+                        {% elif r.statut == 'refuse' %}<span class="badge badge-danger">Refuse</span>
+                        {% else %}<span class="badge badge-secondary">{{ r.statut }}</span>{% endif %}
+                    </td>
+                    <td>{{ r.created_at[:10] }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('sirh.update_recrutement_status', id=r.id) }}" style="display:inline-flex;gap:0.25rem">
+                            <select name="status" class="form-control" style="width:auto;font-size:0.75rem;padding:0.2rem 0.4rem">
+                                <option value="nouveau" {% if r.statut=='nouveau' %}selected{% endif %}>Nouveau</option>
+                                <option value="entretien" {% if r.statut=='entretien' %}selected{% endif %}>Entretien</option>
+                                <option value="accepte" {% if r.statut=='accepte' %}selected{% endif %}>Accepte</option>
+                                <option value="refuse" {% if r.statut=='refuse' %}selected{% endif %}>Refuse</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm">Mettre a jour</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}<tr><td colspan="7" class="text-center text-muted">Aucune candidature</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#recruitTable').DataTable({language:datatable_lang,pageLength:25,order:[[5,'desc']]});});</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Pieces jointes{% endblock %}
+{% block page_title %}Pieces jointes{% endblock %}
+{% block content %}
+{% include 'messaging/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="paperclip" width="16" height="16"></i> Pieces jointes ({{ attachments|length }})</span></div>
+    <div class="surface-body">
+        {% if attachments %}
+        <table class="table datatable" id="attachments-table">
+            <thead><tr><th>Date</th><th>Fichier</th><th>Taille</th><th>Contexte</th><th>Telecharger</th></tr></thead>
+            <tbody>
+            {% for a in attachments %}
+            <tr>
+                <td>{{ a.created_at[:16] }}</td>
+                <td>
+                    <span style="display:inline-flex;align-items:center;gap:6px">
+                        <i data-lucide="file" width="14" height="14"></i>
+                        {{ a.original_name }}
+                        {% if a.file_type %}<span class="badge badge-secondary" style="font-size:0.65rem">{{ a.file_type.lstrip('.')|upper }}</span>{% endif %}
+                    </span>
+                </td>
+                <td>{% if a.file_size %}{{ (a.file_size / 1024)|round(1) }} Ko{% else %}-{% endif %}</td>
+                <td>
+                    {% if a.comm_title %}
+                        Annonce: {{ a.comm_title }}
+                    {% elif a.student_name %}
+                        Cahier de liaison: {{ a.student_name }}
+                    {% elif a.parent_name %}
+                        Message parent: {{ a.parent_name }} &middot; {{ a.message_subject or '' }}
+                    {% elif a.staff_name %}
+                        Message personnel: {{ a.staff_name }} &middot; {{ a.message_subject or '' }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td><a class="btn btn-xs btn-primary" href="{{ url_for('messaging.download_attachment', att_id=a.id) }}"><i data-lucide="download" width="12" height="12"></i> Telecharger</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="paperclip" width="32" height="32"></i></div><h3>Aucune piece jointe</h3><p>Les fichiers attaches aux messages apparaitront ici.</p></div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

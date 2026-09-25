@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Enseignement normal{% endblock %}
-{% block page_title %}Enseignement normal{% endblock %}
+{% block title %}Enseignement général{% endblock %}
+{% block page_title %}Enseignement général{% endblock %}
 {% block content %}
             <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="book" width="16" height="16"></i> Enseignement normal</span></div>
+                <div class="surface-head"><span><i data-lucide="book" width="16" height="16"></i> Enseignement général</span></div>
                 <div class="surface-body">
                     <table class="table">
-                        <thead><tr><th>Titre</th><th>Matiere</th><th>Niveau</th><th>Statut</th></tr></thead>
+                        <thead><tr><th>Titre</th><th>Matière</th><th>Niveau</th><th>Statut</th></tr></thead>
                         <tbody>
                             {% for i in items %}
                             <tr><td>{{ i.title }}</td><td>{{ i.subject or '-' }}</td><td>{{ i.level or '-' }}</td><td><span class="badge badge-{{ i.status }}">{{ i.status }}</span></td></tr>
                             {% else %}
-                            <tr><td colspan="4" class="empty">Aucun element</td></tr>
+                            <tr><td colspan="4" class="empty">Aucun élément</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>

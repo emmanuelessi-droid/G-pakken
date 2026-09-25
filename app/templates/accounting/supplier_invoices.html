@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Factures fournisseurs{% endblock %}
+{% block page_title %}Factures fournisseurs{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="file-text" width="16" height="16"></i> Factures fournisseurs</span>
+        <div style="display:flex;gap:0.5rem">
+            {% set table_selector = '#supplier-invoices-table' %}{% set export_name = 'factures_fournisseurs' %}{% include 'components/export_buttons.html' %}
+            <a class="btn btn-sm btn-primary" href="/accounting/supplier-invoices/add">
+                <i data-lucide="plus" width="14" height="14"></i> Nouvelle facture
+            </a>
+        </div>
+    </div>
+    <div class="surface-body">
+        {% if invoices %}
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#supplier-invoices-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table datatable sortable-table" id="supplier-invoices-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Référence <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Fournisseur <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Date facture <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Échéance <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Montant HT <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">TVA <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Montant TTC <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Payé <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Statut <span class="sort-icon">&#8597;</span></th>
+                        <th>Fichier</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in invoices %}
+                    <tr>
+                        <td><strong>{{ inv.reference }}</strong></td>
+                        <td>{{ inv.fournisseur }}</td>
+                        <td>{{ inv.invoice_date }}</td>
+                        <td>{{ inv.due_date }}</td>
+                        <td>{{ "{:,.0f}".format(inv.amount_ht) }}</td>
+                        <td>{{ "{:,.0f}".format(inv.tva) }}</td>
+                        <td><strong>{{ "{:,.0f}".format(inv.amount_ttc) }}</strong></td>
+                        <td>{{ "{:,.0f}".format(inv.amount_paid) }}</td>
+                        <td>
+                            {% set s = inv.status %}
+                            <span class="badge badge-{{ 'orange' if s == 'impayee' else 'warning' if s == 'partielle' else 'green' if s == 'payee' else 'gray' }}">{{ s }}</span>
+                        </td>
+                        <td>
+                            {% if inv.file_attachment %}
+                            <a href="{{ url_for('accounting.download_invoice_attachment', id=inv.id) }}" target="_blank" class="btn btn-sm" title="Télécharger">
+                                <i data-lucide="paperclip" width="14" height="14"></i>
+                            </a>
+                            {% else %}
+                            <span style="color:var(--text-secondary)">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;align-items:center;flex-wrap:wrap">
+                                {% if inv.status in ('impayee', 'partielle') %}
+                                <form method="POST" action="/accounting/supplier-invoices/{{ inv.id }}/pay" data-confirm-submit="Effectuer le paiement ?" style="display:flex;align-items:center;gap:0.25rem">
+                                    <input type="number" name="amount" step="1" min="1" max="{{ inv.amount_ttc - inv.amount_paid }}" placeholder="Montant" style="width:90px;padding:2px 4px;font-size:0.8rem" required>
+                                    <button class="btn btn-sm btn-primary" type="submit" style="font-size:0.75rem">Payer</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i data-lucide="file-text" width="32" height="32"></i>
+            </div>
+            <h3>Aucune facture fournisseur</h3>
+            <p>Commencez par ajouter votre première facture fournisseur.</p>
+            <a class="btn btn-primary" href="/accounting/supplier-invoices/add">Nouvelle facture</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

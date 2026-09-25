@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:760px">
+    <div class="surface-head"><span><i data-lucide="shield-alert" width="16" height="16"></i> {{ page_title }}</span></div>
+    <div class="surface-body">
+        <form method="POST">
+            {% if not item %}
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Type de sanction *</label>
+                    <select name="type" class="form-control" required>
+                        <option value="">Choisir...</option>
+                        {% for code, label in type_labels.items() %}
+                        <option value="{{ code }}" {% if item and item.type == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if item %}
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="statut" class="form-control">
+                        <option value="actif" {% if item.statut == 'actif' %}selected{% endif %}>Actif</option>
+                        <option value="cloture" {% if item.statut == 'cloture' %}selected{% endif %}>Cloture</option>
+                        <option value="annule" {% if item.statut == 'annule' %}selected{% endif %}>Annule</option>
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label>Motif *</label>
+                <input type="text" name="motif" class="form-control" value="{{ item.motif if item else '' }}" required placeholder="Ex: Retards repetes, comportement inapproprie...">
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" class="form-control" rows="3" style="resize:vertical">{{ item.description if item and item.description else '' }}</textarea>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Date des faits</label>
+                    <input type="date" name="date_faits" class="form-control" value="{{ item.date_faits if item and item.date_faits else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Date de notification</label>
+                    <input type="date" name="date_notification" class="form-control" value="{{ item.date_notification if item and item.date_notification else '' }}">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Sanction appliquee</label>
+                    <input type="text" name="sanction" class="form-control" value="{{ item.sanction if item and item.sanction else '' }}" placeholder="Ex: Retenue de 10% du salaire">
+                </div>
+                <div class="form-group">
+                    <label>Duree</label>
+                    <input type="text" name="duree" class="form-control" value="{{ item.duree if item and item.duree else '' }}" placeholder="Ex: 1 semaine, 3 jours...">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Pieces jointes (reference)</label>
+                <input type="text" name="pieces" class="form-control" value="{{ item.pieces if item and item.pieces else '' }}" placeholder="Ex: Rapport n°12, PV de reunion...">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('sirh.discipline') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

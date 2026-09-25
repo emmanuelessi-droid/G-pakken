@@ -1,7 +1,7 @@
 import os
 import tempfile
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, send_file
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from helpers import notify_deletion
 import config
@@ -10,6 +10,7 @@ library_bp = Blueprint('library', __name__)
 
 @library_bp.route('/library')
 @login_required
+@permission_required('library.view')
 def index():
     user = session['user']
     school_id = user['school_id']
@@ -25,6 +26,7 @@ def index():
 
 @library_bp.route('/library/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('library.manage')
 def add_book():
     user = session['user']
     school_id = user['school_id']
@@ -66,6 +68,7 @@ def add_book():
 
 @library_bp.route('/library/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('library.manage')
 def edit_book(id):
     user = session['user']
     school_id = user['school_id']
@@ -108,6 +111,7 @@ def edit_book(id):
 
 @library_bp.route('/library/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('library.manage')
 def delete_book(id):
     user = session['user']
     school_id = user['school_id']
@@ -120,6 +124,7 @@ def delete_book(id):
 
 @library_bp.route('/library/import', methods=['GET', 'POST'])
 @login_required
+@permission_required('library.manage')
 def import_books():
     user = session['user']
     school_id = user['school_id']
@@ -207,6 +212,7 @@ def import_books():
 
 @library_bp.route('/library/import/sample')
 @login_required
+@permission_required('library.view')
 def download_sample():
     import openpyxl
     wb = openpyxl.Workbook()

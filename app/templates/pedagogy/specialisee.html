@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Enseignement specialise{% endblock %}
-{% block page_title %}Enseignement specialise{% endblock %}
+{% block title %}Enseignement spécialisé{% endblock %}
+{% block page_title %}Enseignement spécialisé{% endblock %}
 {% block content %}
             <div class="surface-card">
-                <div class="surface-head"><span><i data-lucide="puzzle" width="16" height="16"></i> Enseignement specialise</span></div>
+                <div class="surface-head"><span><i data-lucide="puzzle" width="16" height="16"></i> Enseignement spécialisé</span></div>
                 <div class="surface-body">
                     <table class="table">
                         <thead><tr><th>Titre</th><th>Type</th><th>Niveau</th><th>Statut</th></tr></thead>
@@ -11,7 +11,7 @@
                             {% for i in items %}
                             <tr><td>{{ i.title }}</td><td>{{ i.type or '-' }}</td><td>{{ i.level or '-' }}</td><td><span class="badge badge-{{ i.status }}">{{ i.status }}</span></td></tr>
                             {% else %}
-                            <tr><td colspan="4" class="empty">Aucun element</td></tr>
+                            <tr><td colspan="4" class="empty">Aucun élément</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>

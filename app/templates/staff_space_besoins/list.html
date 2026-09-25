@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'staff_space_besoins/subnav.html' %}
+
+<div class="hero-dashboard">
+    <div>
+        <h1><i data-lucide="list-filter" width="26" height="26"></i> {{ page_title }}</h1>
+        <p>{{ 'Fiches de besoins en attente de validation (responsable puis direction).' if scope == 'en-attente' else ('Toutes vos fiches de besoins, quel que soit leur etat.' if scope == 'mes-demandes' else 'Historique complet des fiches de besoins.') }}</p>
+    </div>
+    <a href="{{ url_for('staff_space.besoins_new') }}" class="btn btn-primary">
+        <i data-lucide="plus" width="15" height="15"></i> Nouvelle fiche
+    </a>
+</div>
+
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="files" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ fiches|length }}</strong><span>Fiches</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="hourglass" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ counts.soumise + counts.validee_responsable + counts.retournee }}</strong><span>En validation</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle-2" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ counts.approuvee + counts.cloturee }}</strong><span>Approuvees / cloturees</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fce7f3;color:#be185d;"><i data-lucide="package" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ total_qte }}</strong><span>Quantites demandees</span></div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body">
+        <form method="GET" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:0.75rem">
+            <div class="form-group" style="margin:0;min-width:170px;flex:1">
+                <label>Service</label>
+                <select name="service" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous les services</option>
+                    {% for s in services %}
+                    <option value="{{ s }}" {% if service == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:180px">
+                <label>Statut</label>
+                <select name="statut" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    {% for k, v in status_labels.items() %}
+                    <option value="{{ k }}" {% if statut == k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:180px">
+                <label>Recherche</label>
+                <input type="text" name="q" class="form-control" value="{{ q }}" placeholder="Numero, motif, demandeur...">
+            </div>
+            <button type="submit" class="btn btn-primary"><i data-lucide="search" width="14" height="14"></i> Filtrer</button>
+            {% if statut or service or q %}
+            <a href="{{ request.path }}" class="btn">Reinitialiser</a>
+            {% endif %}
+        </form>
+        {% set table_selector = '#needsTable' %}
+        {% set export_name = 'Fiches_besoins' %}
+        {% include 'components/export_buttons.html' %}
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="clipboard-list" width="16" height="16"></i> Fiches de besoins</span></div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" id="needsTable">
+                <thead><tr>
+                    <th>Numero</th><th>Demandeur</th><th>Service</th><th>Periode</th><th>Priorite</th>
+                    <th>Date</th><th>Quantites</th><th>Statut</th><th>Actions</th>
+                </tr></thead>
+                <tbody>
+                    {% for f in fiches %}
+                    <tr>
+                        <td><strong>{{ f.numero }}</strong></td>
+                        <td>{{ f.staff_name or '-' }}</td>
+                        <td>{{ f.service }}</td>
+                        <td>{{ f.periode }}</td>
+                        <td>
+                            <span class="badge {{ 'badge-danger' if f.priorite == 'Urgent' else ('badge-secondary' if f.priorite == 'Normal' else 'badge-info') }}">{{ f.priorite }}</span>
+                        </td>
+                        <td style="white-space:nowrap">{{ f.date_demande }}</td>
+                        <td><span style="font-size:0.78rem;color:#64748b">{{ f.qte_sum if f.qte_sum is defined else '—' }}</span></td>
+                        <td><span class="badge badge-{{ status_colors[f.statut] }}">{{ status_labels[f.statut] }}</span></td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+                                <a href="{{ url_for('staff_space.besoins_detail', id=f.id) }}" class="btn btn-xs" title="Voir"><i data-lucide="eye" width="12" height="12"></i></a>
+                                <a href="{{ url_for('staff_space.besoins_print', id=f.id) }}" class="btn btn-xs" title="Imprimer / PDF" target="_blank"><i data-lucide="printer" width="12" height="12"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="9" class="text-center text-muted">Aucune fiche de besoin pour ce filtre.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    var table = document.getElementById('needsTable');
+    if (table && $.fn.DataTable.isDataTable(table)) { return; }
+    $('#needsTable').DataTable({language:datatable_lang, pageLength:25, order:[[0,'desc']]});
+});
+</script>
+{% endblock %}

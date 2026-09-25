@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{% if driver %}Modifier{% else %}Ajouter{% endif %} un chauffeur{% endblock %}
+{% block page_title %}{% if driver %}Modifier{% else %}Ajouter{% endif %} un chauffeur{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="user-round" width="16" height="16"></i> {% if driver %}Modifier{% else %}Ajouter{% endif %} un chauffeur</span>
+        <a class="btn btn-sm" href="{{ url_for('vehicles.drivers') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" enctype="multipart/form-data" class="form">
+            <div class="form-group">
+                <label>Nom complet *</label>
+                <input type="text" name="name" value="{{ driver.name if driver else '' }}" required placeholder="Nom du chauffeur">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Telephone</label>
+                    <input type="text" name="phone" value="{{ driver.phone if driver else '' }}" placeholder="+225 01 02 03 04 05">
+                </div>
+                <div class="form-group">
+                    <label>Numéro de permis</label>
+                    <input type="text" name="license_number" value="{{ driver.license_number if driver else '' }}" placeholder="N° de permis">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Expiration du permis</label>
+                    <input type="date" name="license_expiry" value="{{ driver.license_expiry if driver else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Photo</label>
+                    <input type="file" name="photo" accept="image/*">
+                    {% if driver and driver.photo_url %}<small style="color:var(--muted)">Photo actuelle: {{ driver.photo_url }}</small>{% endif %}
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2">{{ driver.notes if driver else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label><input type="checkbox" name="active" value="1" {% if not driver or driver.active %}checked{% endif %}> Chauffeur actif</label>
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="{{ url_for('vehicles.drivers') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

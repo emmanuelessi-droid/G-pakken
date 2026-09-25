@@ -1,0 +1,7 @@
+<div class="table-export-buttons">
+    <button class="btn-export btn-export-copy" onclick="App.Export.copy('{{ table_selector }}')" title="Copier"><i class="fas fa-copy"></i><span>Copier</span></button>
+    <button class="btn-export btn-export-print" onclick="App.Export.print('{{ table_selector }}', '{{ export_name }}')" title="Imprimer"><i class="fas fa-print"></i><span>Imprimer</span></button>
+    <button class="btn-export btn-export-excel" onclick="App.Export.excel('{{ table_selector }}', '{{ export_name }}.xls')" title="Excel"><i class="fas fa-file-excel"></i><span>Excel</span></button>
+    <button class="btn-export btn-export-csv" onclick="App.Export.csv('{{ table_selector }}', '{{ export_name }}.csv')" title="CSV"><i class="fas fa-file-csv"></i><span>CSV</span></button>
+    <button class="btn-export btn-export-pdf" onclick="App.Export.pdf('{{ table_selector }}', '{{ export_name }}.pdf', '{{ export_name }}')" title="PDF"><i class="fas fa-file-pdf"></i><span>PDF</span></button>
+</div>

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Circuit {{ circuit.name }}{% endblock %}
+{% block page_title %}Circuit {{ circuit.name }}{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+    <a class="btn" href="{{ url_for('vehicles.transport') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Transport</a>
+    <a class="btn" href="{{ url_for('vehicles.edit_circuit', id=circuit.id) }}"><i data-lucide="pencil" width="16" height="16"></i> Modifier</a>
+    <a class="btn" href="{{ url_for('vehicles.add_enrollment') }}"><i data-lucide="user-plus" width="16" height="16"></i> Inscrire un élève</a>
+    <a class="btn" href="{{ url_for('vehicles.add_trip') }}"><i data-lucide="book-open" width="16" height="16"></i> Nouveau trajet</a>
+</div>
+
+<div class="stats-grid-3" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="route" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ stops|length }}</strong><span>Arrêts</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="users" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ enrollments|length }}</strong><span>Élèves inscrits</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="book-open" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ trips|length }}</strong><span>Trajets</span></div></div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1rem">
+    <div class="surface-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.5rem;font-size:0.88rem">
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Véhicule</span><strong>{{ circuit.vehicle_number or 'Aucun' }}</strong>{% if circuit.plate %} <code>{{ circuit.plate }}</code>{% endif %}</div>
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Chauffeur</span><strong>{{ circuit.driver_name or 'Aucun' }}</strong></div>
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Horaires</span><strong>{{ circuit.start_time or '-' }} -> {{ circuit.end_time or '-' }}</strong></div>
+            <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem"><span style="color:var(--muted);display:block;font-size:0.72rem;text-transform:uppercase">Statut</span>{% if circuit.active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-unavailable">Inactif</span>{% endif %}</div>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="map-pin" width="16" height="16"></i> Arrêts du circuit</span></div>
+        <div class="surface-body">
+            {% if stops %}
+            <table class="table">
+                <thead><tr><th>#</th><th>Arrêt</th><th>Adresse</th><th>Prise en charge</th><th></th></tr></thead>
+                <tbody>
+                {% for s in stops %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ s.name }}</strong></td>
+                    <td>{{ s.address or '-' }}</td>
+                    <td>{{ s.pickup_time or '-' }}</td>
+                    <td><button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer l'arrêt {{ s.name }} ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_stop', stop_id=s.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun arrêt défini.</p>{% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="users" width="16" height="16"></i> Élèves inscrits</span></div>
+        <div class="surface-body">
+            {% if enrollments %}
+            <table class="table">
+                <thead><tr><th>Élève</th><th>Arrêt départ</th><th>Heure</th></tr></thead>
+                <tbody>
+                {% for e in enrollments %}
+                <tr>
+                    <td><strong>{{ e.full_name }}</strong></td>
+                    <td>{{ e.stop_name or '-' }}</td>
+                    <td>{{ e.pickup_time or '-' }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun élève inscrit.</p>{% endif %}
+        </div>
+    </div>
+</div>
+
+{% if trips %}
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="book-open" width="16" height="16"></i> Trajets recents sur ce circuit</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Véhicule</th><th>Départ</th><th>Arrivée</th><th>Km</th><th>Enfants</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for t in trips %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.trip_detail', id=t.id) }}" style="text-decoration:none;color:inherit">{{ t.trip_date }}</a></td>
+                    <td>{{ t.vehicle_number }}</td>
+                    <td>{{ t.departure_time or '-' }}</td>
+                    <td>{{ t.arrival_time or '-' }}</td>
+                    <td>{{ t.km_driven }} km</td>
+                    <td>{{ t.children_count or '-' }}</td>
+                    <td><span class="badge {% if t.status == 'completed' %}badge-available{% elif t.status == 'ongoing' %}badge-warning{% elif t.status == 'cancelled' %}badge-unavailable{% else %}badge-active{% endif %}">{{ trip_status_labels.get(t.status, t.status) }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

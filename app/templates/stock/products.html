@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Articles - Stock{% endblock %}
+{% block page_title %}Articles - Stock{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="package" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ products|length }}</strong><span>Articles</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="alert-octagon" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ low_stock_count }}</strong><span>Sous le seuil</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="layers" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ categories|length }}</strong><span>Categories</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="store" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ products|selectattr('supplier_name')|list|length }}</strong><span>Avec fournisseur</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="package" width="16" height="16"></i> Catalogue des articles</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('stock.add_product') }}">+ Ajouter un article</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="product-search" placeholder="Rechercher..." autocomplete="off">
+                </div>
+                <select id="category-filter" style="margin-left:0.5rem;max-width:220px">
+                    <option value="">Toutes les categories</option>
+                    {% for c in categories %}
+                    <option value="{{ c }}" {% if current_category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#products-table' %}{% set export_name = 'articles_stock' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if products %}
+        <div class="table-wrap">
+            <table class="table" id="products-table">
+                <thead>
+                    <tr>
+                        <th>Article</th>
+                        <th>Categorie</th>
+                        <th>Stock</th>
+                        <th>Seuil</th>
+                        <th>Statut</th>
+                        <th>Fournisseur</th>
+                        <th>Prix moy.</th>
+                        <th style="width:180px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.6rem">
+                                {% if p.photo_url %}<img src="{{ p.photo_url }}" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover">{% else %}<div style="width:36px;height:36px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#94a3b8"><i data-lucide="package" width="18" height="18"></i></div>{% endif %}
+                                <div>
+                                    <a href="{{ url_for('stock.product_detail', id=p.id) }}" style="font-weight:600;color:inherit;text-decoration:none">{{ p.name }}</a>
+                                    <br><small style="color:var(--muted)">{{ p.code or '' }}{% if p.subcategory %} · {{ p.subcategory }}{% endif %}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{% if p.category %}<span class="badge badge-active">{{ p.category }}</span>{% else %}-{% endif %}</td>
+                        <td><strong>{{ p.quantity|round(1) }}</strong> <small style="color:var(--muted)">{{ p.unit }}</small></td>
+                        <td>{{ (p.min_stock or p.alert_threshold or 0)|round(1) }}</td>
+                        <td>
+                            {% set st = statuses.get(p.id) %}
+                            {% if st == 'rupture' %}<span class="badge badge-unavailable">Rupture</span>
+                            {% elif st == 'critique' %}<span class="badge badge-unavailable">Critique</span>
+                            {% elif st == 'faible' %}<span class="badge badge-warning">Faible</span>
+                            {% else %}<span class="badge badge-available">OK</span>{% endif %}
+                        </td>
+                        <td>{% if p.supplier_name %}{{ p.supplier_name }}{% else %}<span style="color:var(--muted)">-</span>{% endif %}</td>
+                        <td>{% if p.avg_price or p.price %}{{ '{:,}'.format((p.avg_price or p.price)|round|int).replace(',', ' ') }} FCFA{% else %}-{% endif %}</td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="{{ url_for('stock.product_detail', id=p.id) }}">Voir</a>
+                                <a class="btn btn-xs" href="{{ url_for('stock.edit_product', id=p.id) }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer {{ p.name }} et son historique ?" data-modal-type="danger" data-modal-action="{{ url_for('stock.delete_product', id=p.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="package" width="32" height="32"></i></div>
+            <h3>Aucun article</h3>
+            <p>Ajoutez votre premier article au stock.</p>
+            <a class="btn btn-primary" href="{{ url_for('stock.add_product') }}">Ajouter un article</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if products %}
+<script>
+$(document).ready(function () {
+    const table = $('#products-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        order: [[0, 'asc']],
+        pageLength: 15,
+        dom: 'tip',
+    });
+    $('#product-search').on('keyup', function () { table.search(this.value).draw(); });
+    $('#category-filter').on('change', function () {
+        const cat = this.value;
+        table.column(1).search(cat ? '^' + cat + '$' : '', true, false).draw();
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

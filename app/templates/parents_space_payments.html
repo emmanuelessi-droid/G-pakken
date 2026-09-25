@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}Mes paiements{% endblock %}
+{% block content %}
+<div class="hero-dashboard">
+  <div>
+    <h1><i data-lucide="credit-card" width="22" height="22"></i> Mes paiements</h1>
+    <p>Historique des paiements effectués pour mes enfants</p>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn-primary" href="/paiements/effectuer"><i data-lucide="plus" width="16" height="16"></i> Effectuer un paiement</a>
+  </div>
+</div>
+
+{% if payments %}
+<div class="surface-card" style="margin-bottom:16px">
+  <div class="surface-body" style="padding-top:0">
+    <table class="table table-hover table-striped" id="parent-payments-datatable">
+      <thead>
+        <tr><th>Date</th><th>Élève</th><th>Libellé</th><th>Référence</th><th>Montant</th><th>Statut</th></tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>{{ p.get('payment_date') or p.get('date') or '—' }}</td>
+          <td><strong>{{ p.get('student_name') or p.get('full_name') or '—' }}</strong></td>
+          <td>{{ p.get('libelle') or p.get('label') or p.get('purpose') or 'Paiement' }}</td>
+          <td><code>{{ p.get('reference') or p.get('ref') or '—' }}</code></td>
+          <td class="t-right"><strong>{{ "{:,.0f}".format(p.get('amount', 0)) }} F</strong></td>
+          <td>
+            {% set st = p.get('status', '') %}
+            {% if st == 'validated' %}
+            <span class="badge badge-success">Validé</span>
+            {% elif st in ('pending', 'en_attente') %}
+            <span class="badge badge-warning">En attente</span>
+            {% elif st in ('cancelled', 'annule') %}
+            <span class="badge badge-error">Annulé</span>
+            {% else %}
+            <span class="badge badge-info">{{ st or '—' }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="surface-card">
+  <div class="surface-body">
+    <p class="empty-state">Aucun paiement enregistré pour le moment.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  App.DataTable.init('#parent-payments-datatable', { order: [[0, 'desc']] });
+  lucide.createIcons();
+});
+</script>
+{% endblock %}

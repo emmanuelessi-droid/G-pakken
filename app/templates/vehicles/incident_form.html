@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Déclarer un incident{% endblock %}
+{% block page_title %}Déclarer un incident{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="alert-triangle" width="16" height="16"></i> Nouvel incident</span>
+        <a class="btn btn-sm" href="{{ url_for('vehicles.incidents') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Véhicule *</label>
+                <select name="vehicle_id" required>
+                    <option value="">-- Choisir un véhicule --</option>
+                    {% for v in vehicles %}
+                    <option value="{{ v.id }}">{{ v.vehicle_number }} ({{ v.plate }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Type d'incident</label>
+                    <select name="incident_type">
+                        {% for k, lab in incident_type_labels.items() %}
+                        <option value="{{ k }}">{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date" value="{{ request.form.get('date', '') }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description *</label>
+                <textarea name="description" rows="3" required placeholder="Decrivez l'incident..."></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="status">
+                        {% for k, lab in incident_status_labels.items() %}
+                        <option value="{{ k }}">{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Coût estimé</label>
+                    <input type="number" name="cost" value="0" min="0" step="0.01">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Résolution / mesures prisess</label>
+                <textarea name="resolution" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Photo (optionnel)</label>
+                <input type="file" name="photo" accept="image/*">
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Déclarer</button>
+                <a class="btn" href="{{ url_for('vehicles.incidents') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

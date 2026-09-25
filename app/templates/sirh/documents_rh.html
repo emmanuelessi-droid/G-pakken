@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Documents RH{% endblock %}
+{% block page_title %}Documents RH{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="files" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Documents courants</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="history" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.versions }}</strong><span>Anciennes versions</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="clock" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.expire_soon }}</strong><span>Expirent sous 60 j</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fef2f2;color:#dc2626;"><i data-lucide="alert-triangle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.expired }}</strong><span>Expires</span></div>
+    </div>
+</div>
+
+{% if stats.expired > 0 or stats.expire_soon > 0 %}
+<div class="alert alert-warning" style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.5rem">
+    <i data-lucide="bell-ring" width="18" height="18"></i>
+    <span>
+        {% if stats.expired > 0 %}<strong>{{ stats.expired }}</strong> document(s) expire(s) — pensez a les renouveler.{% endif %}
+        {% if stats.expired > 0 and stats.expire_soon > 0 %} &nbsp;•&nbsp; {% endif %}
+        {% if stats.expire_soon > 0 %}<strong>{{ stats.expire_soon }}</strong> document(s) expirent dans les 60 prochains jours (CNI, casier, certificat medical, contrat...).{% endif %}
+    </span>
+</div>
+{% endif %}
+
+<!-- Filters + actions toolbar -->
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-body">
+        <form method="GET" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:0.75rem">
+            <div class="form-group" style="margin:0;min-width:180px;flex:1">
+                <label>Employe</label>
+                <select name="staff_id" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous les employes</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}" {% if staff_filter|string == s.id|string %}selected{% endif %}>{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:160px;flex:1">
+                <label>Type de document</label>
+                <select name="type" class="form-control" onchange="this.form.submit()">
+                    <option value="">Tous les types</option>
+                    {% for k, v in doc_types.items() %}
+                    <option value="{{ k }}" {% if type_filter == k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:140px">
+                <label>Statut</label>
+                <select name="statut" class="form-control" onchange="this.form.submit()">
+                    <option value="courant" {% if statut_filter != 'archive' %}selected{% endif %}>Courants</option>
+                    <option value="archive" {% if statut_filter == 'archive' %}selected{% endif %}>Archives</option>
+                </select>
+            </div>
+            {% if staff_filter or type_filter or statut_filter == 'archive' %}
+            <a href="{{ url_for('sirh.documents') }}" class="btn">Reinitialiser</a>
+            {% endif %}
+            <div style="flex:1"></div>
+            <a href="{{ url_for('sirh.add_document') }}" class="btn btn-primary">
+                <i data-lucide="plus" width="15" height="15"></i> Ajouter un document
+            </a>
+        </form>
+        {% set table_selector = '#docsTable' %}
+        {% set export_name = 'Documents RH' %}
+        {% include 'components/export_buttons.html' %}
+    </div>
+</div>
+
+<!-- Documents table -->
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="file-text" width="16" height="16"></i> Documents{% if statut_filter == 'archive' %} (archive){% endif %}</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" id="docsTable">
+                <thead>
+                    <tr>
+                        <th>Employe</th><th>Document</th><th>Type</th><th>Version</th>
+                        <th>Expiration</th><th>Statut</th><th>Date</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in items %}
+                    <tr>
+                        <td>
+                            {% if d.photo_url %}
+                            <img src="{{ d.photo_url }}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:0.4rem">
+                            {% endif %}
+                            <strong>{{ d.full_name }}</strong>
+                        </td>
+                        <td>{{ d.original_name or d.file_name }}</td>
+                        <td><span class="badge badge-secondary">{{ d.type_label }}</span></td>
+                        <td>
+                            v{{ d.version }}
+                            {% if d.is_current %}<span class="badge badge-success" style="margin-left:0.3rem">courante</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if d.expires_at %}
+                                {% if d.expiry_status == 'expired' %}<span class="badge badge-danger">{{ d.expires_at }}</span>
+                                {% elif d.expiry_status == 'soon' %}<span class="badge badge-warning">{{ d.expires_at }}</span>
+                                {% else %}<span class="badge badge-secondary">{{ d.expires_at }}</span>{% endif %}
+                            {% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if d.is_archived %}<span class="badge badge-secondary">Archive</span>
+                            {% else %}<span class="badge badge-success">Actif</span>{% endif %}
+                        </td>
+                        <td>{{ d.created_at[:10] }}</td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+                                <a href="{{ url_for('sirh.download_document', id=d.id) }}" class="btn btn-xs" title="Telecharger"><i data-lucide="download" width="12" height="12"></i></a>
+                                {% if not d.is_archived %}
+                                <button class="btn btn-xs" title="Nouvelle version" onclick="openVersion({{ d.id }}, '{{ d.full_name|e }}', '{{ d.type_label|e }}')"><i data-lucide="rotate-cw" width="12" height="12"></i></button>
+                                <a href="{{ url_for('sirh.edit_document', id=d.id) }}" class="btn btn-xs" title="Modifier"><i data-lucide="pencil" width="12" height="12"></i></a>
+                                <form method="POST" action="{{ url_for('sirh.archive_document', id=d.id) }}" style="display:inline">
+                                    <button type="submit" class="btn btn-xs" title="Archiver"><i data-lucide="archive" width="12" height="12"></i></button>
+                                </form>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('sirh.restore_document', id=d.id) }}" style="display:inline">
+                                    <button type="submit" class="btn btn-xs" title="Restaurer"><i data-lucide="rotate-ccw" width="12" height="12"></i></button>
+                                </form>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('sirh.delete_document', id=d.id) }}" style="display:inline" onsubmit="return confirm('Supprimer definitivement ce document ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer"><i data-lucide="trash-2" width="12" height="12"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="8" class="text-center text-muted">Aucun document</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Version modal -->
+<div id="versionModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:1000;align-items:center;justify-content:center">
+    <div class="surface-card" style="width:min(480px,92vw)">
+        <div class="surface-head"><span><i data-lucide="rotate-cw" width="16" height="16"></i> Nouvelle version</span>
+            <button class="btn btn-sm" onclick="closeVersion()">Fermer</button></div>
+        <div class="surface-body">
+            <p style="margin-bottom:0.75rem">Ajouter une version pour <strong id="verStaff"></strong> — <span id="verType"></span>.</p>
+            <form method="POST" enctype="multipart/form-data" id="versionForm">
+                <div class="form-group">
+                    <label>Fichier *</label>
+                    <input type="file" name="file" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Uploader la nouvelle version</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function openVersion(id, staff, type) {
+    document.getElementById('verStaff').textContent = staff;
+    document.getElementById('verType').textContent = type;
+    document.getElementById('versionForm').action = '/sirh/documents/' + id + '/version';
+    document.getElementById('versionModal').style.display = 'flex';
+}
+function closeVersion() { document.getElementById('versionModal').style.display = 'none'; }
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('versionModal').addEventListener('click', function(e) { if (e.target === this) closeVersion(); });
+    $('#docsTable').DataTable({language: datatable_lang, pageLength: 25, order: [[6, 'desc']]});
+});
+</script>
+{% endblock %}

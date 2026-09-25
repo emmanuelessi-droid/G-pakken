@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Rendez-vous{% endblock %}
 {% block page_title %}Rendez-vous{% endblock %}
 {% block content %}
@@ -22,16 +22,13 @@
                 </div>
             </div>
             <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#appointments-table', 'rendezvous.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
+                {% set table_selector = '#appointments-table' %}{% set export_name = 'rendezvous' %}{% include 'components/export_buttons.html' %}
             </div>
         </div>
 
         {% if appointments %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="appointments-table">
+            <table class="table datatable sortable-table" id="appointments-table">
                 <thead>
                     <tr>
                         <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
@@ -111,3 +108,4 @@
 <script>App.Pagination.init({container:document.getElementById('appointments-pagination'),items:document.querySelectorAll('#appointments-table tbody tr'),perPage:10});</script>
 {% endif %}
 {% endblock %}
+

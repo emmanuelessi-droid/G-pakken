@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Paie{% endblock %}
 {% block page_title %}Paie du personnel{% endblock %}
 {% block content %}
@@ -16,16 +16,13 @@
                 </div>
             </div>
             <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#payroll-table', 'paie.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
+                {% set table_selector = '#payroll-table' %}{% set export_name = 'paie' %}{% include 'components/export_buttons.html' %}
             </div>
         </div>
 
         {% if payroll_items %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="payroll-table">
+            <table class="table datatable sortable-table" id="payroll-table">
                 <thead>
                     <tr>
                         <th class="sortable">Membre <span class="sort-icon">&#8597;</span></th>
@@ -33,7 +30,7 @@
                         <th class="sortable">Mois <span class="sort-icon">&#8597;</span></th>
                         <th class="sortable">Salaire base <span class="sort-icon">&#8597;</span></th>
                         <th class="sortable">Primes <span class="sort-icon">&#8597;</span></th>
-                        <th class="sortable">Deductions <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Déductions <span class="sort-icon">&#8597;</span></th>
                         <th class="sortable">Net <span class="sort-icon">&#8597;</span></th>
                         <th class="sortable">Statut <span class="sort-icon">&#8597;</span></th>
                     </tr>
@@ -65,7 +62,7 @@
                 <i data-lucide="wallet" width="32" height="32"></i>
             </div>
             <h3>Aucune fiche de paie</h3>
-            <p>Commencez par ajouter la premiere fiche de paie.</p>
+            <p>Commencez par ajouter la première fiche de paie.</p>
             <a class="btn btn-primary" href="/payroll/add">Ajouter une fiche de paie</a>
         </div>
         {% endif %}
@@ -84,3 +81,4 @@ App.Pagination.init({
 </script>
 {% endif %}
 {% endblock %}
+

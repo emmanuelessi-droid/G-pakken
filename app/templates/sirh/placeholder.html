@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="construction" width="16" height="16"></i> {{ page_title }}</span></div>
+    <div class="surface-body">
+        <p style="color:var(--text-secondary)">Module en cours de construction.</p>
+        <p style="font-size:0.85rem;color:var(--text-secondary)">Cette fonctionnalite sera disponible dans une prochaine mise a jour.</p>
+    </div>
+</div>
+{% endblock %}

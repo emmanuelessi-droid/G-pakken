@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+{% set st = item.status or 'brouillon' %}
+
+<div class="surface-card" style="max-width:900px;border-top:3px solid #f59e0b">
+    <div class="surface-head" style="flex-wrap:wrap;gap:.5rem">
+        <span><i data-lucide="calendar" width="16" height="16"></i> Séance du {{ item.date_seance }} — {{ item.level }}</span>
+        <span class="badge {{ status_badges.get(st, 'badge-secondary') }}">{{ status_labels.get(st, st) }}</span>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;font-size:.9rem;margin-bottom:1rem">
+            <span><strong>Matière / Domaine :</strong> <span class="badge badge-primary">{{ item.subject }}</span></span>
+            {% if item.time_start %}
+            <span><strong>Horaire :</strong> {{ item.time_start }}{% if item.time_end %} → {{ item.time_end }}{% endif %}</span>
+            {% endif %}
+            {% if item.duration %}<span><strong>Durée :</strong> {{ item.duration }} min</span>{% endif %}
+            <span><strong>Enseignant :</strong> {{ item.teacher_name or '-' }}</span>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            {% if st == 'soumis' %}
+            <form method="POST" action="{{ url_for('pedagogie.valider_cahier_texte', id=item.id) }}" data-confirm-submit="Valider cette séance ?">
+                <button type="submit" class="btn btn-success"><i data-lucide="check" width="16" height="16"></i> Valider la séance</button>
+            </form>
+            <form method="POST" action="{{ url_for('pedagogie.rejeter_cahier_texte', id=item.id) }}" data-confirm-submit="Rejeter cette séance (retour en brouillon) ?">
+                <button type="submit" class="btn btn-ghost-danger"><i data-lucide="x" width="16" height="16"></i> Rejeter</button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('pedagogie.edit_cahier_texte', id=item.id) }}" class="btn"><i data-lucide="pencil" width="16" height="16"></i> Modifier</a>
+            <form method="POST" action="{{ url_for('pedagogie.delete_cahier_texte', id=item.id) }}" data-confirm-submit="Supprimer cette séance ?" style="display:inline">
+                <button type="submit" class="btn btn-ghost-danger"><i data-lucide="trash-2" width="16" height="16"></i> Supprimer</button>
+            </form>
+            <a href="{{ url_for('pedagogie.cahier_textes') }}" class="btn btn-ghost">← Retour</a>
+        </div>
+    </div>
+</div>
+
+{% if item.lecon or item.objective or item.competence or item.activites or item.supports %}
+<div class="surface-card" style="max-width:900px;border-top:3px solid #3b82f6">
+    <div class="surface-head" style="color:#1d4ed8"><span><i data-lucide="target" width="16" height="16"></i> Contenu pédagogique</span></div>
+    <div class="surface-body" style="display:grid;gap:1rem">
+        {% if item.lecon %}<div><div class="form-section-title" style="margin-bottom:4px">Leçon / Thème du jour</div><p style="margin:0;white-space:pre-wrap">{{ item.lecon }}</p></div>{% endif %}
+        {% if item.objective %}<div><div class="form-section-title" style="margin-bottom:4px">Objectif pédagogique</div><p style="margin:0;white-space:pre-wrap">{{ item.objective }}</p></div>{% endif %}
+        {% if item.competence %}<div><div class="form-section-title" style="margin-bottom:4px">Compétence travaillée</div><p style="margin:0;white-space:pre-wrap">{{ item.competence }}</p></div>{% endif %}
+        {% if item.activites %}<div><div class="form-section-title" style="margin-bottom:4px">Activités et déroulement</div><p style="margin:0;white-space:pre-wrap">{{ item.activites }}</p></div>{% endif %}
+        {% if item.supports %}<div><div class="form-section-title" style="margin-bottom:4px">Supports utilisés</div><p style="margin:0;white-space:pre-wrap">{{ item.supports }}</p></div>{% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="surface-card" style="max-width:900px;border-top:3px solid #22c55e">
+    <div class="surface-head" style="color:#15803d"><span><i data-lucide="list-checks" width="16" height="16"></i> Évaluation de la séance</span></div>
+    <div class="surface-body">
+        <div style="margin-bottom:1rem">
+            {% if item.evaluation %}
+            <span class="badge {% if item.evaluation == 'atteint' %}badge-success{% elif item.evaluation == 'partiel' %}badge-warning{% else %}badge-danger{% endif %}" style="font-size:.9rem">
+                {{ eval_icons.get(item.evaluation) }} {{ eval_labels.get(item.evaluation) }}
+            </span>
+            {% else %}<span class="text-muted">Pas d'évaluation renseignée</span>{% endif %}
+        </div>
+        {% if item.present_count is not none or item.success_count is not none or item.followup_count is not none %}
+        <div class="grid-3">
+            <div class="stat-pro-card">
+                <div class="stat-copy"><strong>{{ item.present_count if item.present_count is not none else '-' }}</strong><span>Élèves présents</span></div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-copy"><strong>{{ item.success_count if item.success_count is not none else '-' }}</strong><span>Élèves ayant réussi</span></div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-copy"><strong>{{ item.followup_count if item.followup_count is not none else '-' }}</strong><span>Élèves à accompagner</span></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface-card" style="max-width:900px;border-top:3px solid #a855f7">
+    <div class="surface-head" style="color:#7e22ce"><span><i data-lucide="file-text" width="16" height="16"></i> Travail & observations</span></div>
+    <div class="surface-body" style="display:grid;gap:1rem">
+        {% if item.devoirs %}
+        <div>
+            <div class="form-section-title" style="margin-bottom:4px">Devoirs</div>
+            <p style="margin:0;white-space:pre-wrap">{{ item.devoirs }}</p>
+            {% if item.homework_due %}<div style="font-size:.8rem;color:var(--text-secondary);margin-top:4px">À rendre le <strong>{{ item.homework_due }}</strong></div>{% endif %}
+        </div>
+        {% endif %}
+        {% if item.observations %}
+        <div>
+            <div class="form-section-title" style="margin-bottom:4px">Observations <small style="color:var(--text-secondary)">(privées)</small></div>
+            <p style="margin:0;white-space:pre-wrap">{{ item.observations }}</p>
+        </div>
+        {% endif %}
+        {% if item.attachment_path %}
+        <div>
+            <div class="form-section-title" style="margin-bottom:4px">Pièce jointe</div>
+            <a href="{{ url_for('pedagogie.download_cahier_attachment', id=item.id) }}" class="btn btn-sm"><i data-lucide="paperclip" width="14" height="14"></i> {{ item.attachment_original or item.attachment_path }}</a>
+        </div>
+        {% endif %}
+        {% if not (item.devoirs or item.observations or item.attachment_path) %}
+        <p class="text-muted" style="margin:0">Aucun travail ou observation renseigné.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Besoins & Stock{% endblock %}
+{% block page_title %}Besoins & Stock{% endblock %}
+{% block content %}
+{% include 'staff_space_besoins/subnav.html' %}
+
+<div class="hero-dashboard">
+    <div>
+        <h1><i data-lucide="package" width="26" height="26"></i> Fiches de recueil des besoins</h1>
+        <p>Formulez vos besoins en materiel et consommables, suivez la validation responsable puis direction, et la prise en charge par le stock.</p>
+    </div>
+    <a href="{{ url_for('staff_space.besoins_new') }}" class="btn btn-primary">
+        <i data-lucide="plus" width="15" height="15"></i> Nouvelle fiche de besoin
+    </a>
+</div>
+
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fef3c7;color:#b45309;"><i data-lucide="files" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ counts.total }}</strong><span>Fiches au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="edit-3" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ counts.brouillon }}</strong><span>Brouillons</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="hourglass" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ counts.en_cours }}</strong><span>En cours de validation</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle-2" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ counts.approuvee + counts.cloturee }}</strong><span>Approuvees / cloturees</span></div>
+    </div>
+</div>
+
+{% if en_attente %}
+<div class="surface-card" style="margin-bottom:1.5rem;border-left:4px solid #f59e0b">
+    <div class="surface-head"><span><i data-lucide="bell" width="16" height="16"></i> A valider
+        <a href="{{ url_for('staff_space.besoins_pending') }}" style="float:right;font-size:0.8rem">Tout voir →</a></span></div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Numero</th><th>Demandeur</th><th>Service</th><th>Date</th><th>Etape</th><th></th></tr></thead>
+                <tbody>
+                    {% for f in en_attente %}
+                    <tr>
+                        <td><strong>{{ f.numero }}</strong></td>
+                        <td>{{ f.staff_name }}</td>
+                        <td>{{ f.service }}</td>
+                        <td style="white-space:nowrap">{{ f.date_demande }}</td>
+                        <td><span class="badge {{ 'badge-info' if f.statut == 'soumise' else 'badge-warning' }}">{{ status_labels[f.statut] }}</span></td>
+                        <td><a href="{{ url_for('staff_space.besoins_detail', id=f.id) }}" class="btn btn-xs btn-primary">Valider</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="list" width="16" height="16"></i> Fiches recentes
+        <a href="{{ url_for('staff_space.besoins_history') }}" style="float:right;font-size:0.8rem">Historique complet →</a></span></div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Numero</th><th>Demandeur</th><th>Service</th><th>Periode</th><th>Priorite</th><th>Date</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                    {% for f in fiches %}
+                    <tr>
+                        <td><strong>{{ f.numero }}</strong></td>
+                        <td>{{ f.staff_name }}</td>
+                        <td>{{ f.service }}</td>
+                        <td>{{ f.periode }}</td>
+                        <td>
+                            <span class="badge {{ 'badge-danger' if f.priorite == 'Urgent' else ('badge-secondary' if f.priorite == 'Normal' else 'badge-info') }}">{{ f.priorite }}</span>
+                        </td>
+                        <td style="white-space:nowrap">{{ f.date_demande }}</td>
+                        <td><span class="badge badge-{{ status_colors[f.statut] }}">{{ status_labels[f.statut] }}</span></td>
+                        <td>
+                            <a href="{{ url_for('staff_space.besoins_detail', id=f.id) }}" class="btn btn-xs">Voir</a>
+                            <a href="{{ url_for('staff_space.besoins_print', id=f.id) }}" class="btn btn-xs" target="_blank"><i data-lucide="printer" width="12" height="12"></i></a>
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="8" class="text-center text-muted">Aucune fiche pour le moment. <a href="{{ url_for('staff_space.besoins_new') }}">Creer la premiere fiche</a>.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="kpi-grid" style="margin-top:1.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem">
+    <a href="{{ url_for('staff_space.besoins_new') }}" class="surface-card" style="text-decoration:none">
+        <div class="surface-body" style="display:flex;gap:0.75rem;align-items:center">
+            <div style="width:42px;height:42px;border-radius:10px;background:#eef2ff;color:#6366f1;display:flex;align-items:center;justify-content:center"><i data-lucide="file-plus" width="20" height="20"></i></div>
+            <div><strong style="display:block">Creer une fiche</strong><span style="font-size:0.8rem;color:#64748b">Recueil des besoins de votre service</span></div>
+        </div>
+    </a>
+    <a href="{{ url_for('staff_space.besoins_mine') }}" class="surface-card" style="text-decoration:none">
+        <div class="surface-body" style="display:flex;gap:0.75rem;align-items:center">
+            <div style="width:42px;height:42px;border-radius:10px;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center"><i data-lucide="clipboard-list" width="20" height="20"></i></div>
+            <div><strong style="display:block">Mes demandes</strong><span style="font-size:0.8rem;color:#64748b">Suivre l'etat de mes fiches</span></div>
+        </div>
+    </a>
+    <a href="{{ url_for('staff_space.besoins_stock') }}" class="surface-card" style="text-decoration:none">
+        <div class="surface-body" style="display:flex;gap:0.75rem;align-items:center">
+            <div style="width:42px;height:42px;border-radius:10px;background:#e8f5e9;color:#2e7d32;display:flex;align-items:center;justify-content:center"><i data-lucide="warehouse" width="20" height="20"></i></div>
+            <div><strong style="display:block">Stock disponible</strong><span style="font-size:0.8rem;color:#64748b">Consulter les quantites en stock</span></div>
+        </div>
+    </a>
+</div>
+{% endblock %}

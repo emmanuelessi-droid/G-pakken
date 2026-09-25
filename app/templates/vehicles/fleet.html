@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Parc automobile{% endblock %}
+{% block page_title %}Parc automobile{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="bus" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_count }}</strong><span>Véhicules</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ active_count }}</strong><span>En service</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="wrench" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ maintenance_count }}</strong><span>En entretien</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="x-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ out_count }}</strong><span>Hors service</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="bus" width="16" height="16"></i> Flotte de véhicules</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('vehicles.add_vehicle') }}">+ Ajouter un véhicule</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="fleet-search" placeholder="Rechercher..." autocomplete="off">
+                </div>
+                <select id="status-filter" style="margin-left:0.5rem;max-width:170px" onchange="location.href=this.value">
+                    <option value="{{ url_for('vehicles.fleet') }}" {% if not current_status %}selected{% endif %}>Tous les états</option>
+                    <option value="{{ url_for('vehicles.fleet', status='active') }}" {% if current_status == 'active' %}selected{% endif %}>En service</option>
+                    <option value="{{ url_for('vehicles.fleet', status='maintenance') }}" {% if current_status == 'maintenance' %}selected{% endif %}>En entretien</option>
+                    <option value="{{ url_for('vehicles.fleet', status='out_of_service') }}" {% if current_status == 'out_of_service' %}selected{% endif %}>Hors service</option>
+                </select>
+                <select id="type-filter" style="margin-left:0.5rem;max-width:170px" onchange="location.href=this.value">
+                    <option value="{{ url_for('vehicles.fleet') }}" {% if not current_type %}selected{% endif %}>Tous les types</option>
+                    <option value="{{ url_for('vehicles.fleet', type='bus') }}" {% if current_type == 'bus' %}selected{% endif %}>Bus</option>
+                    <option value="{{ url_for('vehicles.fleet', type='minibus') }}" {% if current_type == 'minibus' %}selected{% endif %}>Minibus</option>
+                    <option value="{{ url_for('vehicles.fleet', type='car') }}" {% if current_type == 'car' %}selected{% endif %}>Voiture</option>
+                </select>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#fleet-table' %}{% set export_name = 'parc_automobile' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if vehicles %}
+        <div class="table-wrap">
+            <table class="table" id="fleet-table">
+                <thead>
+                    <tr>
+                        <th>Véhicule</th>
+                        <th>Type</th>
+                        <th>Immatriculation</th>
+                        <th>Kilométrage</th>
+                        <th>Chauffeur</th>
+                        <th>Assurance</th>
+                        <th>État</th>
+                        <th style="width:170px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vehicles %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.6rem">
+                                {% if v.photo_url %}<img src="{{ v.photo_url }}" alt="" style="width:40px;height:40px;border-radius:8px;object-fit:cover">{% else %}<div style="width:40px;height:40px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#94a3b8"><i data-lucide="bus" width="18" height="18"></i></div>{% endif %}
+                                <div>
+                                    <a href="{{ url_for('vehicles.detail', vehicle_id=v.id) }}" style="font-weight:600;color:inherit;text-decoration:none">{{ v.vehicle_number }}</a>
+                                    <br><small style="color:var(--muted)">{{ v.make or 'Marque' }}{% if v.model %} {{ v.model }}{% endif %}{% if v.year %} · {{ v.year }}{% endif %}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-active">{{ vehicle_type_labels.get(v.vehicle_type, v.vehicle_type) }}</span></td>
+                        <td><code>{{ v.plate }}</code></td>
+                        <td>{{ v.mileage|round|int }} km</td>
+                        <td>{% if v.driver_name_d or v.driver_name %}<strong>{{ v.driver_name_d or v.driver_name }}</strong><br><small style="color:var(--muted)">{{ v.driver_phone_d or v.driver_phone or '' }}</small>{% else %}<span style="color:var(--muted)">-</span>{% endif %}</td>
+                        <td>
+                            {% if v.insurance_expiry %}
+                            <span class="badge badge-warning">{{ v.insurance_expiry }}</span>
+                            {% else %}<span style="color:var(--muted)">-</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if v.status == 'active' %}<span class="badge badge-available">En service</span>
+                            {% elif v.status == 'maintenance' %}<span class="badge badge-late">En entretien</span>
+                            {% else %}<span class="badge badge-unavailable">Hors service</span>{% endif %}
+                        </td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="{{ url_for('vehicles.detail', vehicle_id=v.id) }}">Fiche</a>
+                                <a class="btn btn-xs" href="{{ url_for('vehicles.edit_vehicle', id=v.id) }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer le véhicule {{ v.vehicle_number }} ({{ v.plate }}) et tout son historique ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_vehicle', id=v.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="bus" width="32" height="32"></i></div>
+            <h3>Aucun véhicule</h3>
+            <p>Ajoutez le premier véhicule de la flotte.</p>
+            <a class="btn btn-primary" href="{{ url_for('vehicles.add_vehicle') }}">Ajouter un véhicule</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if vehicles %}
+<script>
+$(document).ready(function () {
+    const table = $('#fleet-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        order: [[0, 'asc']],
+        pageLength: 15,
+        dom: 'tip',
+    });
+    $('#fleet-search').on('keyup', function () { table.search(this.value).draw(); });
+});
+</script>
+{% endif %}
+{% endblock %}

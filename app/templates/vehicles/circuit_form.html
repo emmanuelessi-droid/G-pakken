@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{% if circuit %}Modifier{% else %}Ajouter{% endif %} un circuit{% endblock %}
+{% block page_title %}{% if circuit %}Modifier{% else %}Ajouter{% endif %} un circuit{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="surface-card" style="max-width:860px">
+    <div class="surface-head">
+        <span><i data-lucide="route" width="16" height="16"></i> {% if circuit %}Modifier{% else %}Ajouter{% endif %} un circuit</span>
+        <a class="btn btn-sm" href="{{ url_for('vehicles.transport') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nom du circuit *</label>
+                    <input type="text" name="name" value="{{ circuit.name if circuit else '' }}" required placeholder="Ex: Circuit Cocody - Rive gauche">
+                </div>
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="active">
+                        <option value="1" {% if circuit and circuit.active %}selected{% endif %}>Actif</option>
+                        <option value="0" {% if circuit and not circuit.active %}selected{% endif %}>Inactif</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Véhicule</label>
+                    <select name="vehicle_id">
+                        <option value="">-- Aucun --</option>
+                        {% for v in vehicles %}
+                        <option value="{{ v.id }}" {% if circuit and circuit.vehicle_id == v.id %}selected{% endif %}>{{ v.vehicle_number }} ({{ v.plate }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Chauffeur</label>
+                    <select name="driver_id">
+                        <option value="">-- Aucun --</option>
+                        {% for d in drivers %}
+                        <option value="{{ d.id }}" {% if circuit and circuit.driver_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Heure de départ (école -> domicile)</label>
+                    <input type="time" name="start_time" value="{{ circuit.start_time if circuit else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Heure de fin</label>
+                    <input type="time" name="end_time" value="{{ circuit.end_time if circuit else '' }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2">{{ circuit.notes if circuit else '' }}</textarea>
+            </div>
+
+            <hr style="border:none;border-top:1px solid var(--line-subtle);margin:1rem 0">
+            <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Arrêts du circuit (ordre du trajet)</h4>
+            <div id="stops-container">
+                {% if stops %}
+                {% for s in stops %}
+                <div class="stop-row form-row">
+                    <div class="form-group"><label>Nom de l'arrêt</label><input type="text" name="stop_name" value="{{ s.name }}" placeholder="Ex: Pharmacie de la paix"></div>
+                    <div class="form-group"><label>Heure de prise en charge</label><input type="time" name="stop_time" value="{{ s.pickup_time or '' }}"></div>
+                    <div class="form-group"><label>Adresse</label><input type="text" name="stop_address" value="{{ s.address or '' }}" placeholder="Quartier, rue..."></div>
+                    <div style="display:flex;align-items:flex-end;padding-bottom:1rem"><button type="button" class="btn btn-xs btn-danger" onclick="this.closest('.stop-row').remove()">Suppr.</button></div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="stop-row form-row">
+                    <div class="form-group"><label>Nom de l'arrêt</label><input type="text" name="stop_name" placeholder="Ex: Pharmacie de la paix"></div>
+                    <div class="form-group"><label>Heure de prise en charge</label><input type="time" name="stop_time"></div>
+                    <div class="form-group"><label>Adresse</label><input type="text" name="stop_address" placeholder="Quartier, rue..."></div>
+                    <div style="display:flex;align-items:flex-end;padding-bottom:1rem"><button type="button" class="btn btn-xs btn-danger" onclick="this.closest('.stop-row').remove()">Suppr.</button></div>
+                </div>
+                {% endif %}
+            </div>
+            <button type="button" class="btn btn-sm" onclick="addStopRow()">+ Ajouter un arrêt</button>
+
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="{{ url_for('vehicles.transport') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addStopRow() {
+    var container = document.getElementById('stops-container');
+    var div = document.createElement('div');
+    div.className = 'stop-row form-row';
+    div.innerHTML = '<div class="form-group"><label>Nom de l\'arrêt</label><input type="text" name="stop_name" placeholder="Ex: Pharmacie de la paix"></div>' +
+        '<div class="form-group"><label>Heure de prise en charge</label><input type="time" name="stop_time"></div>' +
+        '<div class="form-group"><label>Adresse</label><input type="text" name="stop_address" placeholder="Quartier, rue..."></div>' +
+        '<div style="display:flex;align-items:flex-end;padding-bottom:1rem"><button type="button" class="btn btn-xs btn-danger" onclick="this.closest(\'.stop-row\').remove()">Suppr.</button></div>';
+    container.appendChild(div);
+}
+</script>
+{% endblock %}

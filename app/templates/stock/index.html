@@ -1,104 +1,196 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Gestion de stock{% endblock %}
 {% block page_title %}Gestion de stock{% endblock %}
 {% block content %}
-{% if low_stock %}
+{% include 'stock/subnav.html' %}
+
+{% if critical %}
 <div class="surface-card" style="max-width:100%;margin-bottom:1rem;border-left:4px solid #dc2626">
     <div class="surface-body" style="padding:0.75rem 1rem">
-        <strong style="color:#dc2626;font-size:0.85rem"><i data-lucide="alert-triangle" width="14" height="14"></i> Alertes de rupture</strong>
+        <strong style="color:#dc2626;font-size:0.85rem"><i data-lucide="alert-triangle" width="14" height="14"></i> Ruptures critiques</strong>
         <div style="margin-top:0.4rem;font-size:0.82rem">
-        {% for p in low_stock %}
-        <span style="display:inline-block;margin-right:1rem">{{ p.name }}: <strong>{{ p.quantity }}/{{ p.alert_threshold }} {{ p.unit }}</strong></span>
+        {% for p in critical[:8] %}
+        <a href="{{ url_for('stock.product_detail', id=p.id) }}" style="display:inline-block;margin-right:1rem;color:inherit;text-decoration:none">{{ p.name }}: <strong>{{ p.quantity|round(1) }} {{ p.unit }}</strong></a>
         {% endfor %}
         </div>
     </div>
 </div>
 {% endif %}
 
-<div class="surface-card">
+<!-- KPI cards -->
+<div class="stats-grid-4">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="package" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ total_products }} produits</strong>
+            <span>Valeur: {{ '{:,}'.format(total_value).replace(',', ' ') }} FCFA</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="alert-octagon" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ out_of_stock_count }} en rupture</strong>
+            <span>{{ low_stock_count }} sous le seuil</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="trending-down" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ '{:,}'.format(monthly_exit_value).replace(',', ' ') }} FCFA</strong>
+            <span>Consommation ce mois ({{ monthly_movements }} mvts)</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="trending-up" width="22" height="22"></i></div>
+        <div class="stat-copy">
+            <strong>{{ '{:,}'.format(monthly_entry_value).replace(',', ' ') }} FCFA</strong>
+            <span>Achats ce mois</span>
+        </div>
+    </div>
+</div>
+
+<!-- Charts row -->
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-top:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Evolution entrees / sorties (6 mois)</span></div>
+        <div class="surface-body"><canvas id="flowChart" height="110"></canvas></div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="pie-chart" width="16" height="16"></i> Valeur par categorie</span></div>
+        <div class="surface-body"><canvas id="catChart" height="110"></canvas></div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+    <!-- Forecasts / ruptures prevues -->
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="calendar-clock" width="16" height="16"></i> Previsions de rupture</span>
+            <a class="btn btn-xs btn-primary" href="{{ url_for('stock.alerts') }}">Voir les alertes</a>
+        </div>
+        <div class="surface-body">
+            {% if forecasts %}
+            <table class="table">
+                <thead><tr><th>Produit</th><th>Stock</th><th>Rupture prevue</th><th>Recommandation</th></tr></thead>
+                <tbody>
+                {% for f in forecasts[:10] %}
+                <tr>
+                    <td><a href="{{ url_for('stock.product_detail', id=f.product.id) }}">{{ f.product.name }}</a></td>
+                    <td><span class="badge {% if f.product.quantity <= 0 %}badge-unavailable{% else %}badge-warning{% endif %}">{{ f.product.quantity|round(1) }} {{ f.product.unit }}</span></td>
+                    <td>
+                        {% if f.product.quantity <= 0 %}<span class="badge badge-unavailable">Deja en rupture</span>
+                        {% else %}<span class="badge badge-warning">Dans {{ f.days_left }} j</span>{% endif %}
+                    </td>
+                    <td style="font-size:0.82rem">{% if f.reorder > 0 %}Commander ~{{ f.reorder }} {{ f.product.unit }}{% else %}<span style="color:var(--muted)">-</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state"><div class="empty-state-icon"><i data-lucide="check-circle" width="32" height="32"></i></div><h3>Aucune rupture prevue</h3><p>Le stock couvre la demande estimee.</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Cantine analysis -->
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="utensils-crossed" width="16" height="16"></i> Stock cantine</span></div>
+        <div class="surface-body">
+            <div class="stats-grid-3" style="margin-bottom:1rem">
+                <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="package" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ cantine_products|length }}</strong><span>Produits</span></div></div>
+                <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="arrow-up-right" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ cantine_exits_30d|round(0)|int }}</strong><span>Consommation 30j</span></div></div>
+                <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="coins" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ '{:,}'.format(cantine_cost_30d).replace(',', ' ') }} FCFA</strong><span>Cout 30j</span></div></div>
+            </div>
+            {% if student_count and cantine_exits_30d %}
+            <div style="font-size:0.85rem;margin-bottom:0.8rem">
+                <strong>Cout par enfant :</strong> {{ '{:,}'.format((cantine_cost_30d / student_count)|round|int).replace(',', ' ') }} FCFA / 30j
+                <span style="color:var(--muted)"> ({{ student_count }} eleves)</span>
+            </div>
+            {% endif %}
+            {% if cantine_forecasts %}
+            <table class="table">
+                <thead><tr><th>Article</th><th>Stock</th><th>Rupture</th></tr></thead>
+                <tbody>
+                {% for f in cantine_forecasts %}
+                <tr>
+                    <td>{{ f.product.name }}</td>
+                    <td><span class="badge {% if f.product.quantity <= (f.product.min_stock or f.product.alert_threshold or 0) %}badge-warning{% else %}badge-available{% endif %}">{{ f.product.quantity|round(1) }} {{ f.product.unit }}</span></td>
+                    <td>{% if f.product.quantity <= 0 %}<span class="badge badge-unavailable">Rupture</span>{% elif f.days_left %}<span class="badge {% if f.days_left <= 7 %}badge-unavailable{% else %}badge-warning{% endif %}">{{ f.days_left }} j</span>{% else %}<span class="badge badge-available">Stable</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent movements -->
+<div class="surface-card" style="margin-top:1rem">
     <div class="surface-head">
-        <span><i data-lucide="package" width="16" height="16"></i> Produits</span>
-        <div style="display:flex;gap:6px">
-            <a class="btn btn-sm btn-primary" href="/stock/add">+ Ajouter</a>
+        <span><i data-lucide="activity" width="16" height="16"></i> Mouvements recents</span>
+        <div style="display:flex;gap:6px;align-items:center">
+            {% set table_selector = '#recent-movements-table' %}{% set export_name = 'mouvements_recents' %}{% include 'components/export_buttons.html' %}
+            <a class="btn btn-xs" href="{{ url_for('stock.reports') }}">Tous les mouvements</a>
         </div>
     </div>
     <div class="surface-body">
-        <div class="table-toolbar">
-            <div class="table-toolbar-left">
-                <div class="search-bar search-bar-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" data-search-target="#stock-table" placeholder="Rechercher..." autocomplete="off">
-                </div>
-            </div>
-            <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#stock-table', 'stock.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
-            </div>
-        </div>
-
-        {% if products %}
-        <div class="table-wrap">
-            <table class="table sortable-table" id="stock-table">
-                <thead>
-                    <tr>
-                        <th class="sortable">Produit <span class="sort-icon">&#8597;</span></th>
-                        <th>Categorie</th>
-                        <th class="sortable">Quantite <span class="sort-icon">&#8597;</span></th>
-                        <th>Unite</th>
-                        <th>Prix</th>
-                        <th>Seuil d'alerte</th>
-                        <th style="width:200px">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for p in products %}
-                    <tr>
-                        <td><strong>{{ p.name }}</strong>{% if p.description %}<br><small style="color:var(--muted)">{{ p.description }}</small>{% endif %}</td>
-                        <td>{% if p.category %}<span class="badge badge-active">{{ p.category }}</span>{% else %}-{% endif %}</td>
-                        <td><span class="badge {% if p.quantity <= p.alert_threshold %}badge-unavailable{% else %}badge-available{% endif %}">{{ p.quantity }}</span></td>
-                        <td>{{ p.unit }}</td>
-                        <td>{% if p.price %}{{ p.price }} FCFA{% else %}-{% endif %}</td>
-                        <td>{{ p.alert_threshold }}</td>
-                        <td>
-                            <div class="action-cell">
-                                <a class="btn btn-xs" href="/stock/movement/{{ p.id }}">Entree/Sortie</a>
-                                <a class="btn btn-xs" href="/stock/history/{{ p.id }}">Historique</a>
-                                <a class="btn btn-xs" href="/stock/edit/{{ p.id }}">Modifier</a>
-                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer {{ p.name }} ?" data-modal-type="danger" data-modal-action="/stock/delete/{{ p.id }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="pagination" id="stock-pagination">
-            <span class="pagination-info">1-{{ [products|length, 10]|min }} sur {{ products|length }}</span>
-            <div class="pagination-pages"></div>
-        </div>
+        {% if recent_movements %}
+        <table class="table" id="recent-movements-table">
+            <thead><tr><th>Date</th><th>Produit</th><th>Type</th><th>Quantite</th><th>Reference</th><th>Total</th></tr></thead>
+            <tbody>
+            {% for m in recent_movements %}
+            <tr>
+                <td>{{ m.created_at[:16] }}</td>
+                <td>{{ m.product_name }}</td>
+                <td>{% if m.movement_type == 'in' %}<span class="badge badge-available">Entree</span>{% elif m.movement_type == 'out' %}<span class="badge badge-unavailable">Sortie</span>{% else %}<span class="badge badge-warning">Correction</span>{% endif %}</td>
+                <td>{{ m.quantity|round(2) }}</td>
+                <td>{% if m.reference %}{{ m.reference }}{% else %}-{% endif %}</td>
+                <td>{% if m.total_amount %}{{ '{:,}'.format(m.total_amount|round|int).replace(',', ' ') }} FCFA{% else %}-{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
         {% else %}
-        <div class="empty-state">
-            <div class="empty-state-icon"><i data-lucide="package" width="32" height="32"></i></div>
-            <h3>Aucun produit</h3>
-            <p>Ajoutez votre premier produit.</p>
-            <a class="btn btn-primary" href="/stock/add">Ajouter un produit</a>
-        </div>
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="activity" width="32" height="32"></i></div><h3>Aucun mouvement</h3><p>Enregistrez une entree ou une sortie.</p></div>
         {% endif %}
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-{% if products %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
-App.Pagination.init({
-    container: document.getElementById('stock-pagination'),
-    items: document.querySelectorAll('#stock-table tbody tr'),
-    perPage: 10,
+const monthsLabels = {{ months_labels|tojson }};
+const inValues = {{ in_values|tojson }};
+const outValues = {{ out_values|tojson }};
+const catLabels = {{ cat_labels|tojson }};
+const catData = {{ cat_data|tojson }};
+
+new Chart(document.getElementById('flowChart'), {
+    type: 'bar',
+    data: {
+        labels: monthsLabels,
+        datasets: [
+            { label: 'Entrees', data: inValues, backgroundColor: '#10b981', borderRadius: 4 },
+            { label: 'Sorties', data: outValues, backgroundColor: '#ef4444', borderRadius: 4 },
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: { y: { ticks: { callback: v => v >= 1000 ? (v/1000)+'k' : v } } }
+    }
+});
+
+new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+        labels: catLabels,
+        datasets: [{ data: catData, backgroundColor: ['#6366f1','#10b981','#f59e0b','#3b82f6','#ec4899','#14b8a6'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
 });
 </script>
-{% endif %}
 {% endblock %}

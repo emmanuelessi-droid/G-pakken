@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Nouveau bulletin{% endblock %}
+{% block page_title %}Nouveau bulletin de paie{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:980px">
+    <div class="surface-head">
+        <span><i data-lucide="receipt" width="16" height="16"></i> Nouveau bulletin de paie</span>
+        <a href="{{ url_for('sirh.paie', month=month) }}" class="btn btn-sm">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" id="paieForm">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <div class="form-row" style="display:grid;grid-template-columns:2fr 1fr;gap:0.75rem">
+                <div class="form-group">
+                    <label>Employe *</label>
+                    <select name="staff_id" class="form-control" required>
+                        <option value="">Choisir un employe...</option>
+                        {% for s in staff_list %}
+                        <option value="{{ s.id }}" data-salary="{{ s.monthly_salary|int }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %} ({{ s.monthly_salary|int }} F)</option>
+                        {% endfor %}
+                    </select>
+                    <small style="color:var(--text-secondary,#64748b)">Salaire mensuel affiche entre parentheses (suggestion pour la ligne Salaire de base).</small>
+                </div>
+                <div class="form-group">
+                    <label>Mois *</label>
+                    <input type="month" name="month" class="form-control" value="{{ default_month }}" required>
+                </div>
+            </div>
+
+            <div style="font-size:0.95rem;font-weight:700;margin:1rem 0 0.5rem;padding-bottom:0.35rem;border-bottom:2px solid var(--primary,#7c3aed)">Ray informations</div>
+            <div class="form-row" style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.75rem">
+                <div class="form-group">
+                    <label>Mode de paiement</label>
+                    <select name="mode_paiement" class="form-control">
+                        <option value="">--</option>
+                        {% for m in mode_paiement_list %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Heures travaillees</label>
+                    <input type="number" name="heures_travaillees" class="form-control" min="0" step="0.5" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Heures supp.</label>
+                    <input type="number" name="heures_supp" class="form-control" min="0" step="0.5" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Avantages en nature</label>
+                    <input type="number" name="avantages_nature" class="form-control" min="0" step="500" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Cumul mois prec. (impot)</label>
+                    <input type="number" name="impot_cumul" class="form-control" min="0" step="500" value="0">
+                </div>
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem">
+                <div class="form-group">
+                    <label>Conges acquis (jours)</label>
+                    <input type="number" name="conges_acquis" class="form-control" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Conges pris (jours)</label>
+                    <input type="number" name="conges_pris" class="form-control" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Conges restants (jours)</label>
+                    <input type="number" name="conges_reste" class="form-control" min="0" value="0">
+                </div>
+            </div>
+
+            {% macro item_rows() %}
+            {% endmacro %}
+
+            <div style="font-size:0.95rem;font-weight:700;margin:1.25rem 0 0.5rem;padding-bottom:0.35rem;border-bottom:2px solid var(--primary,#7c3aed)">1. Elements de remuneration (imposables)</div>
+            <div class="table-wrap">
+                <table class="table" id="remTable">
+                    <thead><tr><th style="width:46px">N°</th><th>Designation</th><th style="width:150px">Base (F)</th><th style="width:90px">Taux %</th><th style="width:150px">Gain (F)</th><th style="width:40px"></th></tr></thead>
+                    <tbody id="remBody">
+                        <tr>
+                            <td><input type="text" name="remuneration_numero" class="form-control" value="1"></td>
+                            <td><input type="text" name="remuneration_designation" class="form-control" value="Salaire de base"></td>
+                            <td><input type="number" name="remuneration_base" class="form-control calc-base" min="0" step="500" value="0"></td>
+                            <td><input type="number" name="remuneration_taux" class="form-control calc-taux" min="0" step="0.1" value="100"></td>
+                            <td><input type="number" name="remuneration_gain" class="form-control gain-input" min="0" step="500" value="0"></td>
+                            <td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)">x</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="addRem()">+ Ajouter une ligne</button>
+
+            <div style="font-size:0.95rem;font-weight:700;margin:1.25rem 0 0.5rem;padding-bottom:0.35rem;border-bottom:2px solid var(--primary,#7c3aed)">2. Cotisations & retenues (part salariale + patronale)</div>
+            <div class="table-wrap">
+                <table class="table" id="cotTable">
+                    <thead><tr><th>Code</th><th>Designation</th><th style="width:130px">Base (F)</th><th style="width:80px">Tx sal. %</th><th style="width:140px">Retenue (F)</th><th style="width:80px">Tx pat. %</th><th style="width:140px">Part patronale (F)</th><th style="width:40px"></th></tr></thead>
+                    <tbody id="cotBody">
+                        {% for c in cot_codes %}
+                        <tr>
+                            <td><select name="cotisations_code" class="form-control"><option value=""></option>{% for cc in cot_codes %}<option value="{{ cc.code }}" {% if cc.code==c.code %}selected{% endif %}>{{ cc.code }}</option>{% endfor %}</select></td>
+                            <td><input type="text" name="cotisations_designation" class="form-control" value="{{ c.designation }}"></td>
+                            <td><input type="number" name="cotisations_base" class="form-control" min="0" step="500" value="0"></td>
+                            <td><input type="number" name="cotisations_taux" class="form-control" min="0" step="0.1" value="0"></td>
+                            <td><input type="number" name="cotisations_retenue" class="form-control cot-ret" min="0" step="500" value="0"></td>
+                            <td><input type="number" name="cotisations_taux_pat" class="form-control" min="0" step="0.1" value="0"></td>
+                            <td><input type="number" name="cotisations_charge_patronale" class="form-control cot-pat" min="0" step="500" value="0"></td>
+                            <td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)">x</button></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="addCot()">+ Ajouter une ligne</button>
+
+            <div style="font-size:0.95rem;font-weight:700;margin:1.25rem 0 0.5rem;padding-bottom:0.35rem;border-bottom:2px solid var(--primary,#7c3aed)">3. Elements non imposables (indemnites, avantages)</div>
+            <div class="table-wrap">
+                <table class="table" id="niTable">
+                    <thead><tr><th>Designation</th><th style="width:170px">Montant (F)</th><th style="width:40px"></th></tr></thead>
+                    <tbody id="niBody">
+                        <tr>
+                            <td><input type="text" name="non_imposable_designation" class="form-control" value="{{ gratuit[0].designation }}"></td>
+                            <td><input type="number" name="non_imposable_gain" class="form-control ni-gain" min="0" step="500" value="0"></td>
+                            <td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)">x</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="addNi()">+ Ajouter une ligne</button>
+
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-top:1rem">
+                <div class="form-group">
+                    <label>Commentaire / observation</label>
+                    <textarea name="commentaire" class="form-control" rows="2" placeholder="Observations, rappels, avances..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Notes internes</label>
+                    <textarea name="notes" class="form-control" rows="2" placeholder="Notes reservees a l'administration"></textarea>
+                </div>
+            </div>
+
+            <div style="background:#f1f5f9;border-radius:12px;padding:1rem;margin:1rem 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem" id="synthBox">
+                <div><span style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Brut</span><div><strong id="sBrut">0</strong> F</div></div>
+                <div><span style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Cot. salariales</span><div><strong id="sCot">0</strong> F</div></div>
+                <div><span style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Non imposable</span><div><strong id="sNi">0</strong> F</div></div>
+                <div><span style="font-size:0.75rem;color:var(--text-secondary,#64748b)">Net a payer</span><div><strong id="sNet" style="color:#16a34a;font-size:1.15rem">0</strong> F</div></div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Creer le bulletin</button>
+                <a href="{{ url_for('sirh.paie', month=month) }}" class="btn">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function nf(v){return Number(v)||0;}
+function delRow(btn){ var tb=btn.closest('tbody'); if(tb.rows.length>1){ btn.closest('tr').remove(); } renum(); }
+function addRem(){
+    var tb=document.getElementById('remBody');
+    var tr=document.createElement('tr');
+    tr.innerHTML=vGainRow(); tb.appendChild(tr); renum(); calcAll();
+}
+function vGainRow(){
+    return '<td><input type="text" name="remuneration_numero" class="form-control" value=""></td>'+
+           '<td><input type="text" name="remuneration_designation" class="form-control" placeholder="Prime, sursalaire..."></td>'+
+           '<td><input type="number" name="remuneration_base" class="form-control calc-base" min="0" step="500" value="0"></td>'+
+           '<td><input type="number" name="remuneration_taux" class="form-control calc-taux" min="0" step="0.1" value="0"></td>'+
+           '<td><input type="number" name="remuneration_gain" class="form-control gain-input" min="0" step="500" value="0"></td>'+
+           '<td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)">x</button></td>';
+}
+function addCot(){
+    var tb=document.getElementById('cotBody');
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><select name="cotisations_code" class="form-control"><option value=""></option>{% for cc in cot_codes %}<option value="{{ cc.code }}">{{ cc.code }}</option>{% endfor %}</select></td>'+
+           '<td><input type="text" name="cotisations_designation" class="form-control" placeholder="Designation"></td>'+
+           '<td><input type="number" name="cotisations_base" class="form-control" min="0" step="500" value="0"></td>'+
+           '<td><input type="number" name="cotisations_taux" class="form-control" min="0" step="0.1" value="0"></td>'+
+           '<td><input type="number" name="cotisations_retenue" class="form-control cot-ret" min="0" step="500" value="0"></td>'+
+           '<td><input type="number" name="cotisations_taux_pat" class="form-control" min="0" step="0.1" value="0"></td>'+
+           '<td><input type="number" name="cotisations_charge_patronale" class="form-control cot-pat" min="0" step="500" value="0"></td>'+
+           '<td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)">x</button></td>';
+    tb.appendChild(tr); calcAll();
+}
+function addNi(){
+    var tb=document.getElementById('niBody');
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><input type="text" name="non_imposable_designation" class="form-control" placeholder="Indemnite"></td>'+
+           '<td><input type="number" name="non_imposable_gain" class="form-control ni-gain" min="0" step="500" value="0"></td>'+
+           '<td><button type="button" class="btn btn-xs btn-danger" onclick="delRow(this)">x</button></td>';
+    tb.appendChild(tr); calcAll();
+}
+function renum(){
+    document.querySelectorAll('#remBody tr input[name="remuneration_numero"]').forEach(function(inp,i){ inp.value=i+1; });
+}
+function rowCalc(tr){
+    var base=nf(tr.querySelector('.calc-base')?.value);
+    var taux=nf(tr.querySelector('.calc-taux')?.value);
+    var gain=tr.querySelector('.gain-input');
+    if(taux>0 && base>0 && !nf(gain.value)){ gain.value=Math.round(base*taux/100); }
+    var ret=tr.querySelector('.cot-ret'); var pat=tr.querySelector('.cot-pat');
+    if(ret){ var ts=nf(tr.cells[2]?tr.querySelector('input[name="cotisations_base"]').value:0); var tx=nf(tr.querySelector('input[name="cotisations_taux"]').value); if(tx>0 && !nf(ret.value)){ ret.value=Math.round(ts*tx/100); } }
+    if(pat){ var pat_tx=nf(tr.querySelector('input[name="cotisations_taux_pat"]').value); if(pat_tx>0 && !nf(pat.value)){ pat.value=Math.round(ts*pat_tx/100); } }
+}
+function calcAll(){
+    var brut=0; document.querySelectorAll('#remBody tr').forEach(function(tr){ var g=tr.querySelector('.gain-input'); if(g) brut+=nf(g.value); });
+    var cot=0; document.querySelectorAll('#cotBody tr').forEach(function(tr){ var r=tr.querySelector('.cot-ret'); if(r) cot+=nf(r.value); });
+    var ni=0; document.querySelectorAll('#niBody tr').forEach(function(tr){ var g=tr.querySelector('.ni-gain'); if(g) ni+=nf(g.value); });
+    document.getElementById('sBrut').textContent=brut.toLocaleString('fr-FR');
+    document.getElementById('sCot').textContent=cot.toLocaleString('fr-FR');
+    document.getElementById('sNi').textContent=ni.toLocaleString('fr-FR');
+    document.getElementById('sNet').textContent=(brut-cot+ni).toLocaleString('fr-FR');
+}
+document.addEventListener('DOMContentLoaded', function () {
+    var sel=document.querySelector('select[name="staff_id"]');
+    sel.addEventListener('change', function(){
+        var opt=sel.selectedOptions[0]; if(!opt) return;
+        var sal=parseInt(opt.dataset.salary||'0',10);
+        var first=document.querySelector('#remBody tr .gain-input');
+        if(first && sal>0){ first.value=sal; var td=first.closest('tr'); }
+        calcAll();
+    });
+    document.querySelector('#paieForm').addEventListener('input', function(e){
+        if(e.target.closest('tr')){ rowCalc(e.target.closest('tr')); }
+        calcAll();
+    });
+    renum(); calcAll();
+});
+</script>
+{% endblock %}

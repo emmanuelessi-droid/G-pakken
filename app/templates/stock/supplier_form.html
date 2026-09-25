@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{% if supplier %}Modifier{% else %}Ajouter{% endif %} un fournisseur{% endblock %}
+{% block page_title %}{% if supplier %}Modifier{% else %}Ajouter{% endif %} un fournisseur{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+<div class="surface-card" style="max-width:560px">
+    <div class="surface-head">
+        <span><i data-lucide="store" width="16" height="16"></i> {% if supplier %}Modifier{% else %}Ajouter{% endif %} un fournisseur</span>
+        <a class="btn btn-sm" href="{{ url_for('stock.suppliers') }}">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-group">
+                <label>Nom du fournisseur *</label>
+                <input type="text" name="name" value="{{ supplier.name if supplier else '' }}" required placeholder="Ex: Maison du Riz, Fournitures Scolaires SARL...">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Personne de contact</label>
+                    <input type="text" name="contact" value="{{ supplier.contact if supplier else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Telephone</label>
+                    <input type="text" name="phone" value="{{ supplier.phone if supplier else '' }}" placeholder="+221 ...">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" value="{{ supplier.email if supplier else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Adresse</label>
+                <input type="text" name="address" value="{{ supplier.address if supplier else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2" placeholder="Conditions, delais, remarques...">{{ supplier.notes if supplier else '' }}</textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="{{ url_for('stock.suppliers') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

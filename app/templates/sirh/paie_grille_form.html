@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier' if item else 'Ajouter' }} une ligne de grille{% endblock %}
+{% block page_title %}{{ 'Modifier' if item else 'Ajouter' }} une ligne de grille{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="settings-2" width="16" height="16"></i> {{ 'Modifier' if item else 'Ajouter' }} une ligne de grille</span>
+        <a href="{{ url_for('sirh.paie_grille') }}" class="btn btn-sm">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Code *</label>
+                    <input type="text" name="code" class="form-control" value="{{ item.code if item and item.code else '' }}" placeholder="Ex : CNPS, IPRES, IMPOTS..." required>
+                </div>
+                <div class="form-group">
+                    <label>Designation</label>
+                    <input type="text" name="designation" class="form-control" value="{{ item.designation if item and item.designation else '' }}" placeholder="Ex : Retraite, Assurance maladie...">
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Nature</label>
+                    <select name="nature" class="form-control">
+                        {% for k in ['salaire', 'primes', 'avantages', 'retenue', 'charge'] %}
+                        <option value="{{ k }}" {% if item and item.nature == k %}selected{% endif %}>{{ k }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Base</label>
+                    <select name="base_type" class="form-control">
+                        {% for k in ['brut', 'net', 'base'] %}
+                        <option value="{{ k }}" {% if item and item.base_type == k %}selected{% endif %}>{{ k }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Actif</label>
+                    <select name="actif" class="form-control">
+                        <option value="1" {% if not item or item.actif %}selected{% endif %}>Oui</option>
+                        <option value="0" {% if item and not item.actif %}selected{% endif %}>Non</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Taux salarial (%)</label>
+                    <input type="number" name="taux_salarial" class="form-control" min="0" step="0.1" value="{{ item.taux_salarial if item and item.taux_salarial is not none else 0 }}">
+                </div>
+                <div class="form-group">
+                    <label>Taux patronal (%)</label>
+                    <input type="number" name="taux_patronal" class="form-control" min="0" step="0.1" value="{{ item.taux_patronal if item and item.taux_patronal is not none else 0 }}">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a href="{{ url_for('sirh.paie_grille') }}" class="btn">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Integration{% endblock %}
+{% block page_title %}Integration{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="users" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Integrations au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="loader" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.en_cours }}</strong><span>En cours</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle-2" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.termines }}</strong><span>Terminees</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fef2f2;color:#dc2626;"><i data-lucide="user-x" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.sans_tuteur }}</strong><span>Sans tuteur</span></div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="list-checks" width="16" height="16"></i> Integrations</span>
+        <div style="display:flex;gap:0.5rem;align-items:center">
+            <form method="GET" style="display:flex;gap:0.5rem;align-items:center">
+                <select name="statut" class="form-control" style="width:auto">
+                    <option value="">Tous les statuts</option>
+                    <option value="en_cours" {% if statut_filter == 'en_cours' %}selected{% endif %}>En cours</option>
+                    <option value="termine" {% if statut_filter == 'termine' %}selected{% endif %}>Terminees</option>
+                </select>
+                <button type="submit" class="btn btn-sm">Filtrer</button>
+                {% if statut_filter %}
+                <a href="{{ url_for('sirh.integration') }}" class="btn btn-sm btn-ghost">Tout voir</a>
+                {% endif %}
+            </form>
+            <a href="{{ url_for('sirh.add_onboarding') }}" class="btn btn-sm btn-primary">
+                <i data-lucide="plus" width="15" height="15"></i> Nouvelle integration
+            </a>
+        </div>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-wrap">
+            <table class="table" id="integrationTable">
+                <thead>
+                    <tr><th>Employe</th><th>Date de debut</th><th>Tuteur</th><th>Checklist</th><th>Statut</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for o in items %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem">
+                                {% if o.photo_url %}
+                                <img src="{{ o.photo_url }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">
+                                {% else %}
+                                <div style="width:32px;height:32px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600">{{ o.full_name[:2]|upper }}</div>
+                                {% endif %}
+                                <div>
+                                    <strong>{{ o.full_name }}</strong>
+                                    <div style="font-size:0.72rem;color:#94a3b8">{{ o.position or 'Employe' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="white-space:nowrap">{{ o.date_debut }}</td>
+                        <td>
+                            {% if o.tuteur_name %}
+                            <span class="badge badge-primary">{{ o.tuteur_name }}</span>
+                            {% else %}<span class="badge badge-secondary">Non assigne</span>{% endif %}
+                        </td>
+                        <td style="min-width:220px;max-width:300px">
+                            {% if o.checklist_total %}
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem">
+                                <div style="flex:1;background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden">
+                                    <div style="height:100%;background:{{ '#22c55e' if o.checklist_pct >= 100 else '#6366f1' }};width:{{ o.checklist_pct }}%"></div>
+                                </div>
+                                <span style="font-size:0.72rem;font-weight:600">{{ o.checklist_done }}/{{ o.checklist_total }}</span>
+                            </div>
+                            <div style="max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:0.15rem">
+                                {% for i in o.checklist %}
+                                <form method="POST" action="{{ url_for('sirh.toggle_onboarding_check', id=o.id, idx=loop.index0) }}" style="display:flex;align-items:center;gap:0.4rem;margin:0">
+                                    <input type="checkbox" {% if i.done %}checked{% endif %} onchange="this.form.submit()" style="width:14px;height:14px;flex-shrink:0">
+                                    <span style="font-size:0.78rem;{{ 'text-decoration:line-through;color:#94a3b8' if i.done else 'color:#334155' }}">{{ i.t }}</span>
+                                </form>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <span class="text-muted" style="font-size:0.8rem">Checklist vide</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {{ 'badge-info' if o.statut == 'en_cours' else 'badge-success' }}">
+                                {{ 'En cours' if o.statut == 'en_cours' else 'Terminee' }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+                                {% if o.statut == 'en_cours' %}
+                                <form method="POST" action="{{ url_for('sirh.update_onboarding_status', id=o.id) }}" style="display:inline">
+                                    <input type="hidden" name="statut" value="termine">
+                                    <button type="submit" class="btn btn-xs btn-success" title="Marquer terminee"><i data-lucide="check" width="12" height="12"></i> Terminer</button>
+                                </form>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('sirh.update_onboarding_status', id=o.id) }}" style="display:inline">
+                                    <input type="hidden" name="statut" value="en_cours">
+                                    <button type="submit" class="btn btn-xs" title="Rouvrir"><i data-lucide="rotate-ccw" width="12" height="12"></i> Rouvrir</button>
+                                </form>
+                                {% endif %}
+                                <a href="{{ url_for('sirh.edit_onboarding', id=o.id) }}" class="btn btn-xs">Modifier</a>
+                                <form method="POST" action="{{ url_for('sirh.delete_onboarding', id=o.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette integration ?')">
+                                    <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted">Aucune integration enregistree</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#integrationTable').DataTable({language:datatable_lang,pageLength:25,order:[[1,'desc']]});});</script>
+{% endblock %}

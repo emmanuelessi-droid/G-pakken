@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Cahier de liaison{% endblock %}
+{% block page_title %}Cahier de liaison{% endblock %}
+{% block content %}
+{% include 'messaging/subnav.html' %}
+
+{% if children %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem">
+    {% for c in children %}
+    <div class="surface-card" style="margin:0">
+        <div class="surface-head">
+            <span style="display:flex;align-items:center;gap:10px">
+                {% if c.photo_url %}
+                <img src="{{ c.photo_url }}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">
+                {% else %}
+                <div style="width:36px;height:36px;border-radius:50%;background:#0EA5E9;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700">{{ c.full_name[:2]|upper }}</div>
+                {% endif %}
+                <div>
+                    <strong style="font-size:0.9rem">{{ c.full_name }}</strong>
+                    <div style="font-size:0.75rem;color:var(--muted)">{{ c.class_name or 'Classe inconnue' }}</div>
+                </div>
+            </span>
+            {% if c.unread > 0 %}<span class="badge badge-danger">{{ c.unread }} non lu(s)</span>{% endif %}
+        </div>
+        <div class="surface-body">
+            <div style="font-size:0.82rem;margin-bottom:0.5rem">
+                {% if c.last_note %}
+                <span class="badge {% if c.last_category %}{% if c.last_category == 'sante' %}badge-danger{% elif c.last_category == 'cantine' %}badge-warning{% else %}badge-info{% endif %}{% else %}badge-secondary{% endif %}">{{ categories.get(c.last_category, c.last_category or 'General') }}</span>
+                <div style="margin-top:0.4rem;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.last_note }}</div>
+                <div style="margin-top:0.2rem;font-size:0.72rem;color:var(--muted)">{{ c.last_at[:16] }}</div>
+                {% else %}
+                <span style="color:var(--muted)">Aucune note pour le moment</span>
+                {% endif %}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.6rem;padding-top:0.6rem;border-top:1px solid var(--border)">
+                <span style="font-size:0.75rem;color:var(--muted)">{{ c.notes_count }} note(s)</span>
+                <div style="display:flex;gap:4px">
+                    <a class="btn btn-xs" href="{{ url_for('messaging.parent_conversation', parent_id=c.parent_id) }}">Parent</a>
+                    <a class="btn btn-xs btn-primary" href="{{ url_for('messaging.child_thread', student_id=c.id) }}">Ouvrir</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="surface-card">
+    <div class="empty-state">
+        <div class="empty-state-icon"><i data-lucide="book-open" width="32" height="32"></i></div>
+        <h3>Aucun eleve inscrit</h3>
+        <p>Le cahier de liaison se remplit automatiquement pour chaque eleve.</p>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

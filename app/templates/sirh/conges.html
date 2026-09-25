@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Conges & Permissions{% endblock %}
+{% block page_title %}Conges & Permissions{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="stats-grid-3" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ items|selectattr('status','equalto','approved')|list|length }}</strong><span>Approuvees</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="clock" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ items|selectattr('status','equalto','pending')|list|length }}</strong><span>En attente</span></div></div>
+    <div class="stat-pro-card"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="x-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ items|selectattr('status','equalto','rejected')|list|length }}</strong><span>Rejetees</span></div></div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.5rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="calendar" width="16" height="16"></i> Demandes de conges</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Employe</th><th>Type</th><th>Dates</th><th>Statut</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for p in items %}
+                    <tr>
+                        <td><strong>{{ p.full_name }}</strong></td>
+                        <td><span style="text-transform:capitalize">{{ p.permission_type }}</span></td>
+                        <td style="font-size:0.82rem">
+                            {{ p.start_date }}{% if p.end_date %} → {{ p.end_date }}{% endif %}
+                            {% if p.proposed_start_date %}
+                            <div class="badge badge-info" style="margin-top:4px">Proposition : {{ p.proposed_start_date }}{% if p.proposed_end_date %} → {{ p.proposed_end_date }}{% endif %}</div>
+                            {% if p.admin_message %}<div style="margin-top:4px;color:var(--text-secondary)" title="{{ p.admin_message }}"><i data-lucide="message-square" width="13" height="13" style="vertical-align:-2px"></i> {{ p.admin_message }}</div>{% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p.status == 'approved' %}<span class="badge badge-success">Approuve</span>
+                            {% elif p.status == 'rejected' %}<span class="badge badge-danger">Rejete</span>
+                            {% else %}<span class="badge badge-warning">En attente</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if p.status == 'pending' %}
+                            <form method="POST" action="{{ url_for('sirh.approve_conge', id=p.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-sm btn-success">Approuver</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('sirh.reject_conge', id=p.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-sm btn-danger">Rejeter</button>
+                            </form>
+                            <button type="button" class="btn btn-sm" onclick="openProposeModal('{{ url_for('sirh.propose_conge', id=p.id) }}')">Proposer une date</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}<tr><td colspan="5" class="text-center text-muted">Aucune demande</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="bookmark" width="16" height="16"></i> Soldes de conges</span></div>
+        <div class="surface-body" style="padding:0">
+            <table class="table">
+                <thead><tr><th>Employe</th><th>Solde (jours)</th></tr></thead>
+                <tbody>
+                    {% for b in balances %}
+                    <tr>
+                        <td><strong>{{ b.full_name }}</strong></td>
+                        <td><span class="badge badge-info">{{ b.balance or b.solde or 0 }} jours</span></td>
+                    </tr>
+                    {% else %}<tr><td colspan="2" class="text-center text-muted">Aucun solde</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="propose-modal" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h3><i data-lucide="calendar-clock" width="16" height="16"></i> Proposer une nouvelle date</h3>
+            <button class="modal-close" onclick="document.getElementById('propose-modal').classList.remove('show')">&times;</button>
+        </div>
+        <form method="POST" id="propose-form" class="modal-body">
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                <div class="form-group floating-group">
+                    <input type="date" name="proposed_start_date" required>
+                    <label>Nouvelle date debut</label>
+                </div>
+                <div class="form-group floating-group">
+                    <input type="date" name="proposed_end_date">
+                    <label>Nouvelle date fin</label>
+                </div>
+            </div>
+            <div class="form-group floating-group">
+                <textarea name="message" rows="3" placeholder=" "></textarea>
+                <label>Message au personnel</label>
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Proposer</button>
+                <button class="btn" type="button" onclick="document.getElementById('propose-modal').classList.remove('show')">Annuler</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openProposeModal(action) {
+    document.getElementById('propose-form').action = action;
+    document.getElementById('propose-modal').classList.add('show');
+}
+</script>
+{% endblock %}

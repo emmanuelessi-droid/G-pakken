@@ -2,7 +2,7 @@ import os
 import time
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from werkzeug.utils import secure_filename
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 import config
 
@@ -10,6 +10,7 @@ events_bp = Blueprint('events', __name__)
 
 @events_bp.route('/pakken-event')
 @login_required
+@permission_required('events.view')
 def index():
     user = session['user']
     school_id = user['school_id']
@@ -27,6 +28,7 @@ def index():
 
 @events_bp.route('/pakken-event/booking/add', methods=['POST'])
 @login_required
+@permission_required('events.manage')
 def add_booking():
     user = session['user']
     school_id = user['school_id']
@@ -50,6 +52,7 @@ def add_booking():
 
 @events_bp.route('/pakken-event/subscription/add', methods=['POST'])
 @login_required
+@permission_required('events.manage')
 def add_subscription():
     user = session['user']
     school_id = user['school_id']

@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="subnav-horizontal">
+    <a class="subnav-item {% if request.path == '/admissions' %}active{% endif %}" href="/admissions">
+        <i data-lucide="user-plus" width="15" height="15"></i>Inscriptions
+    </a>
+    <a class="subnav-item {% if '/admissions/documents' in request.path %}active{% endif %}" href="{{ url_for('admissions.dossiers') }}">
+        <i data-lucide="folder-open" width="15" height="15"></i>Documents d'inscription
+    </a>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="folder-open" width="16" height="16"></i> Documents de {{ admission.student_name }}</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <a class="btn btn-sm" href="/admissions/{{ admission.id }}">Voir la fiche</a>
+            <a class="btn btn-sm" href="/admissions">Retour</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;margin-bottom:1rem;padding:0.9rem 1rem;background:var(--bg-subtle);border:1px solid var(--border);border-radius:12px">
+            <div class="avatar-sm" style="background:var(--orange-soft);color:var(--orange);flex-shrink:0">
+                {% if admission.documents %}
+                <img src="/static/uploads/admissions/{{ admission.documents }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">
+                {% else %}
+                {{ admission.student_name[:1] }}
+                {% endif %}
+            </div>
+            <div style="flex:1;min-width:180px">
+                <strong>{{ admission.student_name }}</strong>
+                <div style="font-size:0.8rem;color:var(--text-secondary)">
+                    Classe {{ admission.class_name or '-' }} — {{ 'Inscription spécialisée' if admission.type == 'specialise' else 'Inscription générale' }}
+                </div>
+            </div>
+            {% if admission.status == 'pending' %}
+            <span class="badge" style="background:#FEF3C7;color:#92400E">En attente</span>
+            {% elif admission.status == 'approved' %}
+            <span class="badge" style="background:#DCFCE7;color:#166534">Acceptée</span>
+            {% elif admission.status == 'rejected' %}
+            <span class="badge" style="background:#FEE2E2;color:#991B1B">Refusée</span>
+            {% elif admission.status == 'draft' %}
+            <span class="badge" style="background:#DBEAFE;color:#1D4ED8">Brouillon</span>
+            {% else %}
+            <span class="badge">{{ admission.status }}</span>
+            {% endif %}
+        </div>
+
+        <div class="stats-grid-4" style="margin-bottom:1.5rem">
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="upload" width="22" height="22"></i></div>
+                <div class="stat-copy"><strong>{{ doc_count }}</strong><span>Documents fournis</span></div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="layers" width="22" height="22"></i></div>
+                <div class="stat-copy"><strong>{{ dossiers|length }}</strong><span>Documents demandés</span></div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle-2" width="22" height="22"></i></div>
+                <div class="stat-copy"><strong>{{ dossiers|selectattr('provided')|list|length }}</strong><span>Demandés fournis</span></div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="alert-circle" width="22" height="22"></i></div>
+                <div class="stat-copy"><strong>{{ dossiers|rejectattr('provided')|list|length }}</strong><span>Manquants</span></div>
+            </div>
+        </div>
+
+        {% if has_perm('admissions.manage') %}
+        <div style="margin-bottom:1.5rem;padding:1rem;background:var(--bg-subtle);border:1px dashed var(--border);border-radius:12px">
+            <div style="font-weight:600;margin-bottom:0.5rem;display:flex;align-items:center;gap:6px"><i data-lucide="upload" width="16" height="16"></i> Ajouter un document</div>
+            <form method="POST" action="/admissions/{{ admission.id }}/upload" enctype="multipart/form-data" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <input type="file" name="fichier" required style="flex:2;min-width:200px;padding:6px;font-size:0.85rem">
+                <select name="category" style="flex:1;min-width:150px;padding:6px;font-size:0.85rem">
+                    <option value="">Document sans catégorie</option>
+                    {% for d in dossiers %}
+                    <option value="{{ d.document_name }}">{{ d.document_name }}</option>
+                    {% endfor %}
+                    <option value="autre">Autre</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary">Uploader</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="surface-card" style="border:1px solid var(--line);box-shadow:none">
+            <div class="surface-head">
+                <span><i data-lucide="list-checks" width="16" height="16"></i> Documents demandés</span>
+            </div>
+            <div class="surface-body">
+                {% if dossiers %}
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Document</th>
+                                <th>Catégorie</th>
+                                <th>Obligatoire</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in dossiers %}
+                            <tr>
+                                <td>
+                                    <strong>{{ d.document_name }}</strong>
+                                    {% if d.description %}<br><span style="font-size:0.8rem;color:var(--text-secondary)">{{ d.description }}</span>{% endif %}
+                                </td>
+                                <td><span class="badge badge-active">{{ d.category }}</span></td>
+                                <td>{% if d.is_required %}<span class="badge" style="background:#e8f5e9;color:#2e7d32">Obligatoire</span>{% else %}<span class="badge" style="background:#f5f5f5;color:#757575">Optionnel</span>{% endif %}</td>
+                                <td>
+                                    {% if d.provided %}
+                                    <span class="badge" style="background:#DCFCE7;color:#166534"><i data-lucide="check" width="12" height="12" style="vertical-align:-1px"></i> Fourni</span>
+                                    {% else %}
+                                    <span class="badge" style="background:#FEE2E2;color:#991B1B"><i data-lucide="x" width="12" height="12" style="vertical-align:-1px"></i> Manquant</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon"><i data-lucide="folder-open" width="32" height="32"></i></div>
+                    <h3>Aucun document demandé</h3>
+                    <p>Ajoutez des documents dans la liste « Documents d'inscription ».</p>
+                    <a class="btn btn-primary" href="{{ url_for('admissions.dossiers') }}">+ Ajouter un document</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="surface-card" style="border:1px solid var(--line);box-shadow:none;margin-top:1.5rem">
+            <div class="surface-head">
+                <span><i data-lucide="file-text" width="16" height="16"></i> Fichiers téléversés ({{ doc_count }})</span>
+            </div>
+            <div class="surface-body">
+                {% if admission_docs %}
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Fichier</th>
+                                <th>Catégorie</th>
+                                <th>Taille</th>
+                                <th>Date</th>
+                                <th style="width:120px">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in admission_docs %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('admissions.download_document', id=d.id) }}" style="display:flex;align-items:center;gap:6px">
+                                        <i data-lucide="file" width="14" height="14"></i>{{ d.original_name or d.filename }}
+                                    </a>
+                                </td>
+                                <td><span class="badge badge-active">{{ d.category or 'Document' }}</span></td>
+                                <td style="font-size:0.82rem;color:var(--ink-light)">{{ '%d Ko' % (d.file_size // 1024) if d.file_size and d.file_size >= 1024 else (d.file_size or 0) }} {% if d.file_size and d.file_size < 1024 %}o{% endif %}</td>
+                                <td style="font-size:0.82rem;color:var(--ink-light)">{{ d.uploaded_at[:10] if d.uploaded_at else '-' }}</td>
+                                <td>
+                                    <div class="action-cell">
+                                        <a class="btn btn-xs" href="{{ url_for('admissions.download_document', id=d.id) }}" title="Télécharger"><i data-lucide="download" width="13" height="13"></i></a>
+                                        {% if has_perm('admissions.manage') %}
+                                        <button class="btn btn-xs btn-ghost-danger" title="Supprimer" onclick="App.Modal.confirm({title:'Supprimer', message:'Supprimer ce fichier ?', type:'danger', confirmText:'Supprimer', onConfirm:function(){App.Safe.postForm('{{ url_for('admissions.delete_document', id=d.id) }}');}})"><i data-lucide="trash-2" width="13" height="13"></i></button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon"><i data-lucide="file-text" width="32" height="32"></i></div>
+                    <h3>Aucun fichier téléversé</h3>
+                    <p>Les documents remis pour cette demande d'inscription apparaîtront ici.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

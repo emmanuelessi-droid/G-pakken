@@ -42,6 +42,16 @@
                     <option value="staff" {% if edit_user and edit_user.role == 'staff' %}selected{% endif %}>Personnel</option>
                 </select>
             </div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Rôle de permissions</label>
+                <select name="role_id" class="form-control">
+                    <option value="">-- Aucun --</option>
+                    {% for r in roles %}
+                    <option value="{{ r.id }}" {% if edit_user and edit_user.role_id|string == r.id|string %}selected{% endif %}>{{ r.name }}{% if r.is_system %} (systeme){% endif %}</option>
+                    {% endfor %}
+                </select>
+                <span style="font-size:0.78rem;color:var(--text-secondary)">Determinent les permissions accordees a ce compte. Gerer les roles dans Roles & permissions.</span>
+            </div>
             <div class="form-group" id="linked-parent-group" style="display:none">
                 <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Lier a un parent</label>
                 <select name="linked_parent_id" class="form-control">

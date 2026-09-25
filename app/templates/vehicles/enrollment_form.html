@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Inscrire un élève au transport{% endblock %}
+{% block page_title %}Inscrire un élève au transport{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="user-plus" width="16" height="16"></i> Inscrire un élève au transport</span>
+        <a class="btn btn-sm" href="{{ url_for('vehicles.transport') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-group">
+                <label>Élève *</label>
+                <select name="student_id" required>
+                    <option value="">-- Choisir un élève --</option>
+                    {% for s in students %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.class_name %} ({{ s.class_name }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Circuit *</label>
+                <select name="circuit_id" id="circuit-select" required>
+                    <option value="">-- Choisir un circuit --</option>
+                    {% for c in circuits %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Arrêt de départ</label>
+                    <select name="pickup_stop_id" id="pickup-select">
+                        <option value="">-- Arrêt de prise en charge --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Arrêt d'arrivée (retour)</label>
+                    <select name="dropoff_stop_id" id="dropoff-select">
+                        <option value="">-- Arrêt de retour --</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Inscrire</button>
+                <a class="btn" href="{{ url_for('vehicles.transport') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+    var stopsByCircuit = {{ stops_json|default({})|tojson }};
+    var circuitSelect = document.getElementById('circuit-select');
+    function fillStops(){
+        var cid = circuitSelect.value;
+        var pickup = document.getElementById('pickup-select');
+        var dropoff = document.getElementById('dropoff-select');
+        var opts = (stopsByCircuit[cid] || []);
+        [pickup, dropoff].forEach(function(sel){
+            sel.innerHTML = '';
+            var none = document.createElement('option');
+            none.value = ''; none.textContent = '-- Choisir --';
+            sel.appendChild(none);
+            opts.forEach(function(s){
+                var o = document.createElement('option');
+                o.value = s.id; o.textContent = s.name + (s.pickup_time ? ' (' + s.pickup_time + ')' : '');
+                sel.appendChild(o);
+            });
+        });
+    }
+    circuitSelect.addEventListener('change', fillStops);
+    if (circuitSelect.value) fillStops();
+})();
+</script>
+{% endblock %}

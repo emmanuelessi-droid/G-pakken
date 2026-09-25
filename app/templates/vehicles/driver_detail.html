@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Profil chauffeur {{ driver.name }}{% endblock %}
+{% block page_title %}Profil chauffeur{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+    <a class="btn" href="{{ url_for('vehicles.drivers') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Chauffeurs</a>
+    <a class="btn" href="{{ url_for('vehicles.edit_driver', id=driver.id) }}"><i data-lucide="pencil" width="16" height="16"></i> Modifier</a>
+    <a class="btn" href="{{ url_for('vehicles.add_trip') }}"><i data-lucide="book-open" width="16" height="16"></i> Nouveau trajet</a>
+</div>
+
+<div class="surface-card" style="margin-bottom:1rem">
+    <div class="surface-body">
+        <div style="display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap">
+            {% if driver.photo_url %}
+            <img src="{{ driver.photo_url }}" alt="" style="width:90px;height:90px;border-radius:50%;object-fit:cover">
+            {% else %}
+            <div style="width:90px;height:90px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700">{{ driver.name[:2]|upper }}</div>
+            {% endif %}
+            <div style="flex:1;min-width:220px">
+                <h3 style="margin:0 0 0.25rem">{{ driver.name }} {% if driver.active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-unavailable">Inactif</span>{% endif %}</h3>
+                <div style="color:var(--muted);font-size:0.88rem">
+                    {% if driver.phone %}{{ driver.phone }} · {% endif %}
+                    Permis: {{ driver.license_number or '-' }} {% if license_label %}<span class="badge {{ license_cls }}">{{ license_label }}</span>{% endif %}
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.5rem;flex:1">
+                <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem;text-align:center"><strong style="font-size:1.1rem;display:block">{{ vehicles|length }}</strong><span style="font-size:0.72rem;color:var(--muted)">Véhicules</span></div>
+                <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem;text-align:center"><strong style="font-size:1.1rem;display:block">{{ trips|length }}</strong><span style="font-size:0.72rem;color:var(--muted)">Trajets</span></div>
+                <div style="background:var(--bg);border-radius:10px;padding:0.6rem 0.8rem;text-align:center"><strong style="font-size:1.1rem;display:block">{{ circuits|length }}</strong><span style="font-size:0.72rem;color:var(--muted)">Circuits</span></div>
+            </div>
+        </div>
+        {% if driver.notes %}<div style="margin-top:0.75rem;padding:0.7rem 0.9rem;background:#fffbeb;border-radius:10px;font-size:0.85rem;color:#92400e">{{ driver.notes }}</div>{% endif %}
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="bus" width="16" height="16"></i> Véhicules assignés</span></div>
+        <div class="surface-body">
+            {% if vehicles %}
+            <table class="table">
+                <thead><tr><th>Véhicule</th><th>Plaque</th><th>État</th></tr></thead>
+                <tbody>
+                {% for v in vehicles %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.detail', vehicle_id=v.id) }}" style="text-decoration:none;color:inherit;font-weight:600">{{ v.vehicle_number }}</a></td>
+                    <td><code>{{ v.plate }}</code></td>
+                    <td>{% if v.status == 'active' %}<span class="badge badge-available">En service</span>{% elif v.status == 'maintenance' %}<span class="badge badge-late">Entretien</span>{% else %}<span class="badge badge-unavailable">Hors service</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun véhicule assigné. <a href="{{ url_for('vehicles.assignments') }}">Affecter un véhicule</a></p>{% endif %}
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="route" width="16" height="16"></i> Circuits</span></div>
+        <div class="surface-body">
+            {% if circuits %}
+            <table class="table">
+                <thead><tr><th>Circuit</th><th>Départ</th><th>Fin</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for c in circuits %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.circuit_detail', id=c.id) }}" style="text-decoration:none;color:inherit;font-weight:600">{{ c.name }}</a></td>
+                    <td>{{ c.start_time or '-' }}</td>
+                    <td>{{ c.end_time or '-' }}</td>
+                    <td>{% if c.active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-unavailable">Inactif</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun circuit.</p>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1rem">
+    <div class="surface-head"><span><i data-lucide="book-open" width="16" height="16"></i> Historique des trajets</span></div>
+    <div class="surface-body">
+        {% if trips %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Véhicule</th><th>Départ</th><th>Arrivée</th><th>Km parcourus</th><th>Enfants</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for t in trips %}
+                <tr>
+                    <td><a href="{{ url_for('vehicles.trip_detail', id=t.id) }}" style="text-decoration:none;color:inherit">{{ t.trip_date }}</a></td>
+                    <td>{{ t.vehicle_number }}</td>
+                    <td>{{ t.departure_time or '-' }}</td>
+                    <td>{{ t.arrival_time or '-' }}</td>
+                    <td>{{ t.km_driven }} km</td>
+                    <td>{{ t.children_count or '-' }}</td>
+                    <td><span class="badge {% if t.status == 'completed' %}badge-available{% elif t.status == 'ongoing' %}badge-warning{% elif t.status == 'cancelled' %}badge-unavailable{% else %}badge-active{% endif %}">{{ trip_status_labels.get(t.status, t.status) }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun trajet enregistré.</p>{% endif %}
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> Documents du chauffeur</span></div>
+    <div class="surface-body">
+        {% if docs %}
+        <table class="table">
+            <thead><tr><th>Type</th><th>Échéance</th><th></th></tr></thead>
+            <tbody>
+            {% for d in docs %}
+            <tr>
+                <td>{{ doc_type_labels.get(d.doc_type, d.doc_type) }}{% if d.title %}<br><small style="color:var(--muted)">{{ d.title }}</small>{% endif %}</td>
+                <td>{% if d.expires_at %}<span class="badge badge-warning">{{ d.expires_at }}</span>{% else %}-{% endif %}</td>
+                <td>{% if d.file_path %}<a class="btn btn-xs" href="{{ url_for('vehicles.download_document', id=d.id) }}">Telecharger</a>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}<p style="color:var(--muted);font-size:0.85rem">Aucun document.</p>{% endif %}
+    </div>
+</div>
+{% endblock %}

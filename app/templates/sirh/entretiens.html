@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Entretiens{% endblock %}
+{% block page_title %}Entretiens{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="calendar-check" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Entretiens au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="clock" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.a_venir }}</strong><span>A venir</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="check-circle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.realises }}</strong><span>Realises</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fce4ec;color:#c62828;"><i data-lucide="x-circle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.annules }}</strong><span>Annules</span></div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="filter" width="16" height="16"></i> Filtres</span>
+        <form method="GET" style="display:flex;gap:0.5rem;align-items:center">
+            <select name="statut" class="form-control" style="width:auto">
+                <option value="">Tous les statuts</option>
+                {% for code, label in entretien_statut_labels.items() %}
+                <option value="{{ code }}" {% if statut_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <select name="type" class="form-control" style="width:auto">
+                <option value="">Tous les types</option>
+                {% for code, label in entretien_type_labels.items() %}
+                <option value="{{ code }}" {% if type_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm">Filtrer</button>
+            {% if statut_filter or type_filter %}
+            <a href="{{ url_for('sirh.entretiens') }}" class="btn btn-sm btn-ghost">Tout voir</a>
+            {% endif %}
+        </form>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div style="padding:0.75rem 1rem;border-bottom:1px solid #e2e8f0;text-align:right">
+            <a href="{{ url_for('sirh.add_entretien') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Nouvel entretien</a>
+        </div>
+        <table class="table" id="entretiensTable">
+            <thead>
+                <tr><th>Candidat</th><th>Date / Heure</th><th>Type</th><th>Interviewer</th><th>Evaluation</th><th>Statut</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for i in items %}
+                <tr>
+                    <td>
+                        <strong>{{ i.candidat_name }}</strong>
+                        <div style="font-size:0.72rem;color:#94a3b8">
+                            {% if i.poste %}{{ i.poste }}{% endif %}
+                            {% if i.phone %} &middot; {{ i.phone }}{% endif %}
+                        </div>
+                    </td>
+                    <td style="white-space:nowrap">
+                        <strong>{{ i.interview_date }}</strong>
+                        {% if i.heure %}<div style="font-size:0.75rem;color:#64748b">a {{ i.heure }}</div>{% endif %}
+                    </td>
+                    <td>
+                        {% set tc = {'physique':'badge-info','visio':'badge-primary','telephonique':'badge-secondary'}.get(i.type, 'badge-secondary') %}
+                        <span class="badge {{ tc }}">{{ entretien_type_labels.get(i.type, i.type) }}</span>
+                    </td>
+                    <td>{{ i.interviewer or '-' }}</td>
+                    <td>
+                        {% if i.evaluation %}
+                        <span style="color:#f59e0b">
+                            {% for n in range(i.evaluation) %}<i data-lucide="star" width="14" height="14" style="fill:currentColor"></i>{% endfor %}
+                        </span>
+                        {% else %}-{% endif %}
+                    </td>
+                    <td>
+                        {% set sc = {'planifie':'badge-info','realise':'badge-success','annule':'badge-secondary'}.get(i.statut, 'badge-secondary') %}
+                        <span class="badge {{ sc }}">{{ entretien_statut_labels.get(i.statut, i.statut) }}</span>
+                        {% if i.notes %}<div style="font-size:0.7rem;color:#94a3b8;max-width:150px">{{ i.notes }}</div>{% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:0.25rem;flex-wrap:wrap">
+                            {% if i.statut == 'planifie' %}
+                            <form method="POST" action="{{ url_for('sirh.update_entretien_status', id=i.id) }}" style="display:inline">
+                                <input type="hidden" name="status" value="realise">
+                                <button type="submit" class="btn btn-xs btn-success">Realiser</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('sirh.update_entretien_status', id=i.id) }}" style="display:inline">
+                                <input type="hidden" name="status" value="annule">
+                                <button type="submit" class="btn btn-xs" onclick="return confirm('Annuler cet entretien ?')">Annuler</button>
+                            </form>
+                            {% endif %}
+                            <a href="{{ url_for('sirh.edit_entretien', id=i.id) }}" class="btn btn-xs">Modifier</a>
+                            <form method="POST" action="{{ url_for('sirh.delete_entretien', id=i.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cet entretien ?')">
+                                <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted">Aucun entretien planifie</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#entretiensTable').DataTable({language:datatable_lang,pageLength:25,order:[[1,'desc']]});});</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:600px">
+    <div class="surface-head"><span><i data-lucide="target" width="16" height="16"></i> {{ page_title }}</span></div>
+    <div class="surface-body">
+        <form method="POST">
+            {% if not item %}
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label>Titre de l'objectif *</label>
+                <input type="text" name="title" class="form-control" value="{{ item.title if item else '' }}" placeholder="Ex: Atteindre 95% de presence" required>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" class="form-control" rows="3" placeholder="Description detaillee...">{{ item.description if item and item.description else '' }}</textarea>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Periode debut</label>
+                    <input type="date" name="periode_debut" class="form-control" value="{{ item.periode_debut if item and item.periode_debut else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Periode fin</label>
+                    <input type="date" name="periode_fin" class="form-control" value="{{ item.periode_fin if item and item.periode_fin else '' }}">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Indicateurs de succes</label>
+                    <input type="text" name="indicateurs" class="form-control" value="{{ item.indicateurs if item and item.indicateurs else '' }}" placeholder="Ex: Taux de satisfaction >= 90%">
+                </div>
+                <div class="form-group">
+                    <label>Progression (%)</label>
+                    <input type="number" name="progression" class="form-control" min="0" max="100" value="{{ item.progression|int if item else 0 }}">
+                </div>
+            </div>
+
+            {% if item %}
+            <div class="form-group">
+                <label>Statut</label>
+                <select name="statut" class="form-control">
+                    {% for code, label in objectif_statut_labels.items() %}
+                    <option value="{{ code }}" {% if item.statut == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('sirh.objectifs') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

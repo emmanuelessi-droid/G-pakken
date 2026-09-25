@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}Audit & Historique{% endblock %}
+{% block page_title %}Audit & Historique{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<!-- Ecritures comptables -->
+<div class="surface-card">
+    <div class="surface-head" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="cursor:pointer">
+        <span><i data-lucide="book-open" width="16" height="16"></i> Écritures comptables</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if entries %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Catégorie</th>
+                        <th>Description</th>
+                        <th style="text-align:right">Montant</th>
+                        <th>Créé par</th>
+                        <th>Créé le</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in entries[:20] %}
+                    <tr>
+                        <td>{{ e.entry_date[:10] if e.entry_date else '-' }}</td>
+                        <td>
+                            {% if e.entry_type == 'revenue' %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32">Revenu</span>
+                            {% elif e.entry_type == 'expense' %}
+                            <span class="badge" style="background:#ffebee;color:#c62828">Dépense</span>
+                            {% elif e.entry_type == 'transfer' %}
+                            <span class="badge" style="background:#e3f2fd;color:#1565c0">Transfert</span>
+                            {% else %}
+                            <span class="badge">{{ e.entry_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ e.category or '-' }}</td>
+                        <td>{{ e.description or '-' }}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(e.amount) }} FCFA</strong></td>
+                        <td>{{ e.created_by or '-' }}</td>
+                        <td>{{ e.created_at[:16] if e.created_at else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if entries|length > 20 %}
+        <div style="padding:12px 16px;text-align:center">
+            <span style="font-size:0.85rem;color:var(--text-secondary)">Affichage des 20 dernières écritures sur {{ entries|length }}</span>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="book-open" width="24" height="24"></i></div>
+            <h3>Aucune écriture</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Dépenses -->
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="cursor:pointer">
+        <span><i data-lucide="trending-down" width="16" height="16"></i> Dépenses</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if expenses %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Référence</th>
+                        <th>Description</th>
+                        <th style="text-align:right">Montant</th>
+                        <th>Catégorie</th>
+                        <th>Statut</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in expenses[:20] %}
+                    <tr>
+                        <td><code>{{ e.reference }}</code></td>
+                        <td>{{ e.description[:60] }}{% if e.description|length > 60 %}...{% endif %}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(e.amount) }} FCFA</strong></td>
+                        <td><span class="badge badge-active">{{ e.category }}</span></td>
+                        <td>
+                            {% if e.status == 'paid' %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32">Payée</span>
+                            {% elif e.status == 'pending' %}
+                            <span class="badge" style="background:#fff3e0;color:#e65100">En attente</span>
+                            {% elif e.status == 'cancelled' %}
+                            <span class="badge" style="background:#ffebee;color:#c62828">Annulée</span>
+                            {% else %}
+                            <span class="badge">{{ e.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ e.created_at[:10] if e.created_at else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="trending-down" width="24" height="24"></i></div>
+            <h3>Aucune dépense</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Transferts de caisse -->
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="cursor:pointer">
+        <span><i data-lucide="arrow-left-right" width="16" height="16"></i> Transferts de caisse</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if transfers %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Référence</th>
+                        <th>De</th>
+                        <th>A</th>
+                        <th style="text-align:right">Montant</th>
+                        <th>Transféré par</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transfers[:20] %}
+                    <tr>
+                        <td><code>{{ t.reference }}</code></td>
+                        <td>{{ t.from_name }}</td>
+                        <td><i data-lucide="arrow-right" width="14" height="14" style="color:var(--muted);vertical-align:middle"></i> {{ t.to_name }}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(t.amount) }} FCFA</strong></td>
+                        <td>{{ t.transferred_by or '-' }}</td>
+                        <td>{{ t.transferred_at[:16] if t.transferred_at else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="arrow-left-right" width="24" height="24"></i></div>
+            <h3>Aucun transfert</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Operations bancaires -->
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="cursor:pointer">
+        <span><i data-lucide="landmark" width="16" height="16"></i> Opérations bancaires</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if bank_transactions %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Référence</th>
+                        <th>Compte</th>
+                        <th>Type</th>
+                        <th style="text-align:right">Montant</th>
+                        <th>Date</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in bank_transactions[:20] %}
+                    <tr>
+                        <td><code>{{ t.reference }}</code></td>
+                        <td>{{ t.account_name }}</td>
+                        <td>
+                            {% if t.transaction_type == 'deposit' %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32">Dépôt</span>
+                            {% elif t.transaction_type == 'withdrawal' %}
+                            <span class="badge" style="background:#ffebee;color:#c62828">Retrait</span>
+                            {% elif t.transaction_type == 'transfer' %}
+                            <span class="badge" style="background:#e3f2fd;color:#1565c0">Virement</span>
+                            {% else %}
+                            <span class="badge">{{ t.transaction_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(t.amount) }} FCFA</strong></td>
+                        <td>{{ t.transaction_date[:10] if t.transaction_date else '-' }}</td>
+                        <td>{{ t.description[:40] }}{% if t.description|length > 40 %}...{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="landmark" width="24" height="24"></i></div>
+            <h3>Aucune opération bancaire</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Fiches de paie -->
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="cursor:pointer">
+        <span><i data-lucide="wallet" width="16" height="16"></i> Fiches de paie</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if payroll_items %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Employé</th>
+                        <th>Mois</th>
+                        <th style="text-align:right">Salaire base</th>
+                        <th style="text-align:right">Primes</th>
+                        <th style="text-align:right">Déductions</th>
+                        <th style="text-align:right">Net</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payroll_items[:20] %}
+                    <tr>
+                        <td><strong>{{ p.staff_name }}</strong></td>
+                        <td>{{ p.month }}</td>
+                        <td style="text-align:right">{{ "{:,.0f}".format(p.base_salary) }} FCFA</td>
+                        <td style="text-align:right">{{ "{:,.0f}".format(p.bonuses) }} FCFA</td>
+                        <td style="text-align:right">{{ "{:,.0f}".format(p.deductions) }} FCFA</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(p.net_salary) }} FCFA</strong></td>
+                        <td>
+                            {% if p.status == 'paid' %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32">Payé</span>
+                            {% elif p.status == 'pending' %}
+                            <span class="badge" style="background:#fff3e0;color:#e65100">En attente</span>
+                            {% elif p.status == 'cancelled' %}
+                            <span class="badge" style="background:#ffebee;color:#c62828">Annulé</span>
+                            {% else %}
+                            <span class="badge">{{ p.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="wallet" width="24" height="24"></i></div>
+            <h3>Aucune fiche de paie</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.surface-card .surface-head').forEach(function(header) {
+    var body = header.nextElementSibling;
+    if (body && header.hasAttribute('onclick')) return;
+});
+</script>
+{% endblock %}

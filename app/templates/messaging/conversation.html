@@ -1,58 +1,120 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Messages - {{ parent.full_name }}{% endblock %}
-{% block page_title %}
-<a href="/messaging" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px">
-    <i data-lucide="arrow-left" width="18" height="18"></i>
-</a>
-Messages avec {{ parent.full_name }}
-{% endblock %}
+{% block page_title %}Messages - {{ parent.full_name }}{% endblock %}
 {% block content %}
+{% include 'messaging/subnav.html' %}
+
 <div class="surface-card" style="margin-bottom:16px">
-    <div class="surface-head">
+    <div class="surface-head" style="flex-wrap:wrap">
         <span style="display:flex;align-items:center;gap:10px">
-            <div style="width:36px;height:36px;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700">{{ parent.full_name[:2]|upper }}</div>
+            <div style="width:36px;height:36px;border-radius:50%;background:#0EA5E9;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700">{{ parent.full_name[:2]|upper }}</div>
             <strong>{{ parent.full_name }}</strong>
             {% if parent.phone %}<span style="font-size:0.82rem;color:var(--text-secondary)">{{ parent.phone }}</span>{% endif %}
             {% if parent.email %}<span style="font-size:0.82rem;color:var(--text-secondary)">{{ parent.email }}</span>{% endif %}
         </span>
+        <div style="display:flex;gap:6px;margin-left:auto">
+            <form method="POST" action="{{ url_for('messaging.archive_conversation', parent_id=parent.id) }}" style="display:inline">
+                <button class="btn btn-xs" type="submit"><i data-lucide="archive" width="14" height="14"></i> Archiver</button>
+            </form>
+            <form method="POST" action="{{ url_for('messaging.delete_conversation', parent_id=parent.id) }}" style="display:inline">
+                <button class="btn btn-xs btn-danger" type="submit" data-confirm="Supprimer definitivement cette conversation ?">{{ 'Supprimer' }}</button>
+            </form>
+        </div>
     </div>
+    {% if students %}
+    <div class="surface-body" style="padding-top:0.5rem;padding-bottom:0.5rem">
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.4rem">ENFANTS</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+            {% for s in students %}
+            <a class="btn btn-xs" href="{{ url_for('messaging.child_thread', student_id=s.id) }}">📒 {{ s.full_name }}{% if s.class_name %} ({{ s.class_name }}){% endif %}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
     <div class="surface-body" style="padding:0">
-        <div style="display:flex;flex-direction:column;gap:0;max-height:500px;overflow-y:auto;padding:16px">
+        {% if messages %}
+        <div style="display:flex;flex-direction:column;gap:0;max-height:500px;overflow-y:auto;padding:16px" id="thread-box">
             {% for m in messages %}
             <div style="display:flex;{% if m.sender_role == 'parent' %}justify-content:flex-start{% else %}justify-content:flex-end{% endif %};margin-bottom:8px">
-                <div style="max-width:80%;padding:10px 14px;border-radius:12px;font-size:0.85rem;line-height:1.4;{% if m.sender_role == 'parent' %}background:var(--bg);border-bottom-left-radius:4px{% else %}background:#2563eb;color:#fff;border-bottom-right-radius:4px{% endif %}">
+                <div style="max-width:80%;padding:10px 14px;border-radius:12px;font-size:0.85rem;line-height:1.4;{% if m.sender_role == 'parent' %}background:var(--bg);border-bottom-left-radius:4px{% else %}background:#0EA5E9;color:#fff;border-bottom-right-radius:4px{% endif %}">
                     {% if loop.first or messages[loop.index0-1].subject != m.subject %}
                     <strong style="display:block;font-size:0.78rem;margin-bottom:4px;{% if m.sender_role == 'admin' %}opacity:0.8{% else %}color:var(--text-secondary){% endif %}">{{ m.subject }}</strong>
                     {% endif %}
-                    <div>{{ m.body }}</div>
+                    <div class="msg-body" data-msg="{{ m.body }}">{{ m.body }}</div>
+                    {% if attachments.get(m.id) %}
+                    <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">
+                        {% for a in attachments.get(m.id) %}
+                        <a href="{{ url_for('messaging.download_attachment', att_id=a.id) }}" style="display:inline-flex;align-items:center;gap:4px;font-size:0.72rem;padding:3px 8px;border-radius:6px;{% if m.sender_role == 'admin' %}background:rgba(255,255,255,0.25);color:#fff{% else %}background:var(--border);color:var(--text-secondary){% endif %}" class="attachment-link"><i data-lucide="paperclip" width="12" height="12"></i> {{ a.original_name }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                     <div style="font-size:0.68rem;margin-top:4px;{% if m.sender_role == 'admin' %}opacity:0.7{% endif %};text-align:right">
                         {% if m.sender_role == 'parent' %}{{ parent.full_name }}{% else %}Ecole{% endif %} &middot; {{ m.created_at[:16] }}
+                        {% if m.sender_role == 'parent' and m.is_read %}
+                        <span title="Lu le {{ m.read_at }}" style="margin-left:4px">✓✓</span>
+                        {% elif m.sender_role == 'parent' and not m.is_read %}
+                        <span title="Non lu" style="margin-left:4px;opacity:0.5">✓✓</span>
+                        {% endif %}
+                    </div>
+                    <div style="margin-top:4px;text-align:right">
+                        <button type="button" class="btn btn-xs" style="font-size:0.65rem;padding:2px 6px" onclick="translateMsg(this)">Traduire</button>
                     </div>
                 </div>
             </div>
             {% endfor %}
         </div>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="mail" width="32" height="32"></i></div><h3>Aucun message</h3><p>Ecrivez le premier message a ce parent.</p></div>
+        {% endif %}
     </div>
 </div>
 
 <div class="surface-card">
     <div class="surface-head"><span><i data-lucide="reply" width="16" height="16"></i> Repondre</span></div>
     <div class="surface-body">
-        <form method="POST" action="/messaging/{{ parent.id }}/reply" class="form">
+        <form method="POST" action="{{ url_for('messaging.parent_reply', parent_id=parent.id) }}" enctype="multipart/form-data" class="form">
             <div class="form-group">
-                <div class="floating-group">
-                    <input type="text" name="subject" value="{% if messages %}Re: {{ messages[-1].subject }}{% endif %}" placeholder=" ">
-                    <label>Sujet</label>
-                </div>
+                <label>Sujet</label>
+                <input type="text" name="subject" class="form-input" value="{% if messages %}Re: {{ messages[-1].subject }}{% endif %}">
             </div>
             <div class="form-group">
-                <textarea name="body" rows="4" placeholder="Ecrivez votre reponse..." style="width:100%;padding:0.75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;resize:vertical" required></textarea>
+                <label>Message</label>
+                <textarea name="body" rows="4" class="form-input" style="resize:vertical" required></textarea>
+            </div>
+            <div class="form-group">
+                <label>Piece jointe (optionnel)</label>
+                <input type="file" name="fichier" class="form-input">
             </div>
             <div class="form-actions">
-                <button class="btn btn-primary" type="submit">Envoyer</button>
-                <a class="btn" href="/messaging">Annuler</a>
+                <button class="btn btn-primary" type="submit" name="action" value="send">Envoyer</button>
+                <button class="btn" type="submit" name="action" value="draft">Brouillon</button>
+                <a class="btn" href="{{ url_for('messaging.inbox') }}">Annuler</a>
             </div>
         </form>
     </div>
 </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function translateMsg(btn) {
+    var el = btn.closest('div').parentElement.querySelector('.msg-body');
+    var q = el.getAttribute('data-msg');
+    if (!q) return;
+    var old = btn.innerHTML;
+    btn.innerHTML = '...';
+    btn.disabled = true;
+    fetch('/messaging/translate?q=' + encodeURIComponent(q) + '&to=en')
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+            el.textContent = data.translated || data.fallback || q;
+        })
+        .catch(function(){ el.textContent = q; })
+        .finally(function(){
+            btn.innerHTML = old;
+            btn.disabled = false;
+        });
+}
+</script>
 {% endblock %}

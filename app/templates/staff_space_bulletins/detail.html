@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Bulletin - {{ b.full_name }} - {{ month_label }}{% endblock %}
+{% block page_title %}Mon bulletin de paie{% endblock %}
+{% block content %}
+
+<div class="surface-card" style="max-width:920px;margin:0 auto">
+    <div class="surface-head">
+        <span><i data-lucide="receipt" width="16" height="16"></i> Bulletin de paie — {{ month_label }}</span>
+        <div style="display:flex;gap:0.35rem;flex-wrap:wrap">
+            <a href="{{ url_for('staff_space.bulletin_print', id=b.id) }}" class="btn btn-sm" target="_blank"><i data-lucide="printer" width="14" height="14"></i> Imprimer</a>
+            <a href="{{ url_for('staff_space.bulletin_pdf', id=b.id) }}" class="btn btn-sm btn-primary"><i data-lucide="file-down" width="14" height="14"></i> PDF</a>
+            <a href="{{ url_for('staff_space.bulletins') }}" class="btn btn-sm">Retour</a>
+        </div>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1.25rem">
+            <div style="width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">{{ b.full_name[:2]|upper }}</div>
+            <div>
+                <h3 style="margin:0">{{ b.full_name }}</h3>
+                <div style="font-size:0.85rem;color:#64748b">{{ b.position or 'Poste non renseigne' }} — {{ b.department or '-' }}</div>
+            </div>
+            <div style="margin-left:auto;text-align:right">
+                <span class="badge {{ paie_status_colors.get(b.status, 'badge-secondary') }}">{{ paie_status_labels.get(b.status, b.status) }}</span>
+                <div style="font-size:0.8rem;color:#64748b;margin-top:0.3rem">Paye le : {{ b.paid_date or 'Non paye' }}</div>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0.5rem;margin-bottom:1.5rem">
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:#64748b">Matricule</div><strong style="font-size:0.85rem">{{ b.matricule or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:#64748b">Niveau / Echelon</div><strong style="font-size:0.85rem">{{ b.niveau or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:#64748b">Coefficient</div><strong style="font-size:0.85rem">{{ b.coefficient or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:#64748b">Indice</div><strong style="font-size:0.85rem">{{ b.indice or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:#64748b">Categorie</div><strong style="font-size:0.85rem">{{ b.categorie or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:#64748b">N° CNPS</div><strong style="font-size:0.85rem">{{ b.social_security or '-' }}</strong>
+            </div>
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:#64748b">Mode de paiement</div><strong style="font-size:0.85rem">{{ b.mode_paiement or '-' }}</strong>
+            </div>
+            {% if anciennete %}
+            <div class="stat-mini" style="background:#f8fafc;border-radius:10px;padding:0.65rem">
+                <div style="font-size:0.72rem;color:#64748b">Anciennete</div><strong style="font-size:0.85rem">{{ anciennete.years }} an(s) {{ anciennete.months }} mois</strong>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if sections and sections.remuneration %}
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.4rem">Remuneration</div>
+        <div class="table-wrap" style="margin-bottom:1.25rem">
+            <table class="table">
+                <thead><tr><th>N°</th><th>Designation</th><th>Base</th><th>Taux</th><th>Gain</th></tr></thead>
+                <tbody>
+                    {% for it in sections.remuneration %}
+                    <tr><td>{{ it.numero or '·' }}</td><td>{{ it.designation }}</td><td>{{ "{:,.0f}".format(it.base or 0) }} F</td><td>{{ (it.taux or 0)|int }} %</td><td>{{ "{:,.0f}".format(it.gain or 0) }} F</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if sections and sections.cotisations %}
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.4rem">Cotisations & retenues</div>
+        <div class="table-wrap" style="margin-bottom:1.25rem">
+            <table class="table">
+                <thead><tr><th>Code</th><th>Designation</th><th>Base</th><th>Tx sal.</th><th>Retenue</th><th>Tx pat.</th><th>Part patronale</th></tr></thead>
+                <tbody>
+                    {% for it in sections.cotisations %}
+                    <tr><td>{{ it.code or '·' }}</td><td>{{ it.designation }}</td><td>{{ "{:,.0f}".format(it.base or 0) }} F</td><td>{{ (it.taux or 0)|int }} %</td><td>{{ "{:,.0f}".format(it.retenue or 0) }} F</td><td>{{ (it.taux_pat or it.taux or 0)|int }} %</td><td>{{ "{:,.0f}".format(it.charge_patronale or 0) }} F</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if sections and sections.non_imposable %}
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.4rem">Elements non imposables</div>
+        <div class="table-wrap" style="margin-bottom:1.25rem">
+            <table class="table">
+                <thead><tr><th>Designation</th><th>Montant</th></tr></thead>
+                <tbody>
+                    {% for it in sections.non_imposable %}
+                    <tr><td>{{ it.designation }}</td><td>{{ "{:,.0f}".format(it.gain or 0) }} F</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if synth %}
+        <div style="background:#f1f5f9;border-radius:12px;padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
+            <div>
+                <div style="font-size:0.75rem;color:#64748b">Net a payer</div>
+                <strong style="font-size:1.5rem;color:#16a34a">{{ "{:,.0f}".format(synth.net_a_payer) }} FCFA</strong>
+            </div>
+            <div style="font-size:0.8rem;color:#64748b;text-align:right">
+                Brut : <strong>{{ "{:,.0f}".format(synth.brut) }}</strong> &nbsp;·&nbsp;
+                Non imposable : <strong>{{ "{:,.0f}".format(synth.ni_extra) }}</strong> &nbsp;·&nbsp;
+                Impot : <strong>{{ "{:,.0f}".format(synth.impot) }}</strong><br>
+                Cot. salariales : <strong>{{ "{:,.0f}".format(synth.cot_sal) }}</strong> &nbsp;·&nbsp;
+                Net imposable : <strong>{{ "{:,.0f}".format(synth.net_imposable) }}</strong> &nbsp;·&nbsp;
+                Total patronal : <strong>{{ "{:,.0f}".format(synth.total_patronal) }}</strong>
+            </div>
+        </div>
+        {% else %}
+        <div style="background:#f1f5f9;border-radius:12px;padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
+            <div>
+                <div style="font-size:0.75rem;color:#64748b">Net a payer</div>
+                <strong style="font-size:1.5rem;color:#16a34a">{{ "{:,.0f}".format(b.net_salary or 0) }} FCFA</strong>
+            </div>
+            <div style="font-size:0.8rem;color:#64748b">
+                Brut : <strong>{{ "{:,.0f}".format((b.base_salary or 0) + (b.bonuses or 0)) }}</strong> &nbsp;·&nbsp; Retenues : <strong>{{ "{:,.0f}".format(b.deductions or 0) }}</strong>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if b.commentaire or b.notes %}
+        <div class="form-group" style="margin-top:1rem">
+            <label>Commentaire</label>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;font-size:0.85rem">{{ b.commentaire or b.notes }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

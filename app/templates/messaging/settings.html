@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Parametres de communication{% endblock %}
+{% block page_title %}Parametres de communication{% endblock %}
+{% block content %}
+{% include 'messaging/subnav.html' %}
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head"><span><i data-lucide="settings" width="16" height="16"></i> Parametres du centre de communication</span></div>
+    <div class="surface-body">
+        <form method="POST" action="{{ url_for('messaging.settings') }}" class="form">
+            <div class="form-group">
+                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+                    <span><strong>Notifications par email</strong><br><small style="color:var(--muted);font-weight:400">Envoi d'un email au parent/employe lors d'un nouveau message</small></span>
+                    <input type="checkbox" name="comm_email" {% if flags.email %}checked{% endif %} style="width:auto;height:auto">
+                </label>
+            </div>
+            <div class="form-group">
+                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+                    <span><strong>Notifications par SMS</strong><br><small style="color:var(--muted);font-weight:400">Envoi d'un SMS au parent/employe lors d'un nouveau message (si API configuree)</small></span>
+                    <input type="checkbox" name="comm_sms" {% if flags.sms %}checked{% endif %} style="width:auto;height:auto">
+                </label>
+            </div>
+            <div class="form-group">
+                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+                    <span><strong>Traduction automatique</strong><br><small style="color:var(--muted);font-weight:400">Active le bouton de traduction sur les messages</small></span>
+                    <input type="checkbox" name="comm_translate" {% if flags.translate %}checked{% endif %} style="width:auto;height:auto">
+                </label>
+            </div>
+            <div class="form-group">
+                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+                    <span><strong>Accuses de lecture</strong><br><small style="color:var(--muted);font-weight:400">Suivre si le parent/employe a lu vos messages</small></span>
+                    <input type="checkbox" name="comm_read_receipts" {% if flags.receipts %}checked{% endif %} style="width:auto;height:auto">
+                </label>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

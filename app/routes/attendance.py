@@ -1,11 +1,12 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 
 attendance_bp = Blueprint('attendance', __name__)
 
 @attendance_bp.route('/staff/pointage')
 @login_required
+@permission_required('staff.view')
 def pointage():
     user = session['user']
     school_id = user['school_id']
@@ -31,6 +32,7 @@ def pointage():
 
 @attendance_bp.route('/staff/pointage/add', methods=['POST'])
 @login_required
+@permission_required('staff.manage')
 def add_pointage():
     user = session['user']
     school_id = user['school_id']

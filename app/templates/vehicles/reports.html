@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Rapports - Véhicules{% endblock %}
+{% block page_title %}Rapports - Véhicules{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="wallet" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_cost }} FCFA</strong><span>Dépense totale</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="fuel" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ fuel_total.cost }} FCFA</strong><span>Carburant</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="wrench" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ maint_total.cost }} FCFA</strong><span>Entretien</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="alert-triangle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ inc_total.cost }} FCFA</strong><span>Incidents</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Dépenses mensuelles (6 mois)</span></div>
+    <div class="surface-body">
+        <div style="height:260px"><canvas id="monthly-chart"></canvas></div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="truck" width="16" height="16"></i> Coût par véhicule</span></div>
+        <div class="surface-body">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Véhicule</th><th>Km</th><th>Carburant</th><th>Entretien</th><th>Contrôles</th><th>Incidents</th></tr></thead>
+                    <tbody>
+                    {% for v in per_vehicle %}
+                    <tr>
+                        <td><strong>{{ v.vehicle_number }}</strong> <small style="color:var(--muted)">{{ v.plate }}</small></td>
+                        <td>{{ v.km_total|round|int }} km</td>
+                        <td>{{ v.fuel_cost }} FCFA</td>
+                        <td>{{ v.maint_cost }} FCFA</td>
+                        <td>{{ v.insp_cost }} FCFA</td>
+                        <td>{{ v.inc_cost }} FCFA</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="user" width="16" height="16"></i> Activité par chauffeur</span></div>
+        <div class="surface-body">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Chauffeur</th><th>Trajets</th><th>Km parcourus</th><th>Carburant</th></tr></thead>
+                    <tbody>
+                    {% for d in per_driver %}
+                    <tr>
+                        <td><strong>{{ d.name }}</strong></td>
+                        <td>{{ d.trips_count }}</td>
+                        <td>{{ d.km_total|round|int }} km</td>
+                        <td>{{ d.fuel_cost }} FCFA</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if journal %}
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="list" width="16" height="16"></i> Journal des mouvements</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Type</th><th>Véhicule</th><th>Detail</th><th>Montant</th></tr></thead>
+                <tbody>
+                {% for j in journal %}
+                <tr>
+                    <td>{{ j.date }}</td>
+                    <td><span class="badge badge-active">{{ maintenance_type_labels.get(j.type, j.type) if j.type in maintenance_type_labels else (inspection_result_labels.get(j.type, j.type) if j.type in inspection_result_labels else (incident_type_labels.get(j.type, j.type) if j.type in incident_type_labels else j.type)) }}</span></td>
+                    <td>{{ j.vehicle_number }}</td>
+                    <td>{{ j.detail or '-' }}</td>
+                    <td>{{ j.montant }} FCFA</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function () {
+    var months = {{ monthly|tojson }};
+    new Chart(document.getElementById('monthly-chart'), {
+        type: 'bar',
+        data: {
+            labels: months.map(function (m) { return m.label; }),
+            datasets: [
+                { label: 'Carburant', data: months.map(function (m) { return m.fuel; }), backgroundColor: '#f59e0b', borderRadius: 6 },
+                { label: 'Entretien', data: months.map(function (m) { return m.maint; }), backgroundColor: '#6366f1', borderRadius: 6 },
+            ],
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' } },
+            scales: { y: { beginAtZero: true } },
+        },
+    });
+})();
+</script>
+{% endblock %}

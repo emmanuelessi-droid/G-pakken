@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Bilans hebdomadaires{% endblock %}
 {% block page_title %}Bilans hebdomadaires du personnel{% endblock %}
 {% block content %}
@@ -16,16 +16,13 @@
                 </div>
             </div>
             <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#bilans-table', 'bilans-hebdo.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
+                {% set table_selector = '#bilans-table' %}{% set export_name = 'bilans-hebdo' %}{% include 'components/export_buttons.html' %}
             </div>
         </div>
 
         {% if bilans %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="bilans-table">
+            <table class="table datatable sortable-table" id="bilans-table">
                 <thead>
                     <tr>
                         <th class="sortable">Membre <span class="sort-icon">&#8597;</span></th>
@@ -33,7 +30,7 @@
                         <th class="sortable">Semaine <span class="sort-icon">&#8597;</span></th>
                         <th>Ponctualite</th>
                         <th>Absences</th>
-                        <th>Tâches realisees</th>
+                        <th>Taches realisees</th>
                         <th>Performances</th>
                         <th class="sortable">Note <span class="sort-icon">&#8597;</span></th>
                         <th style="width:100px">Actions</th>
@@ -52,7 +49,7 @@
                         <td><span style="font-size:0.85rem;white-space:nowrap">du {{ b.week_start[:10] }}<br>au {{ b.week_end[:10] }}</span></td>
                         <td><span style="font-size:0.82rem">{{ b.ponctualite[:60] if b.ponctualite else '-' }}{% if b.ponctualite and b.ponctualite|length > 60 %}...{% endif %}</span></td>
                         <td><span style="font-size:0.82rem">{{ b.absences[:60] if b.absences else '-' }}{% if b.absences and b.absences|length > 60 %}...{% endif %}</span></td>
-                        <td><span style="font-size:0.82rem">{{ b.tâches_realisees[:60] if b.tâches_realisees else '-' }}{% if b.tâches_realisees and b.tâches_realisees|length > 60 %}...{% endif %}</span></td>
+                        <td><span style="font-size:0.82rem">{{ b.taches_realisees[:60] if b.taches_realisees else '-' }}{% if b.taches_realisees and b.taches_realisees|length > 60 %}...{% endif %}</span></td>
                         <td><span style="font-size:0.82rem">{{ b.performances[:60] if b.performances else '-' }}{% if b.performances and b.performances|length > 60 %}...{% endif %}</span></td>
                         <td><span class="badge" style="background:{% if b.performance_score and b.performance_score|int >= 4 %}#e8f5e9;color:#2e7d32{% elif b.performance_score and b.performance_score|int >= 3 %}#fff3e0;color:#e65100{% else %}#ffebee;color:#c62828{% endif %}">{{ b.performance_score|default('-') }}/5</span></td>
                         <td>

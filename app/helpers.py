@@ -1,9 +1,31 @@
 from datetime import datetime
 import html
+import os
 import re
+import config
 
 def esc(value):
     return html.escape(str(value or ""))
+
+def validate_upload_file(fichier, allowed_extensions=None):
+    """Validate an uploaded Werkzeug FileStorage object.
+    Returns (True, None) if valid, or (False, error_message).
+    - Rejects empty filenames and filenames without an extension.
+    - Blocks BLOCKED_EXTENSIONS regardless of allowlist.
+    - If allowed_extensions is provided, the extension must be in it.
+    """
+    if fichier is None or not getattr(fichier, 'filename', None):
+        return False, "Aucun fichier selectionne."
+    name = os.path.basename(fichier.filename)
+    ext = os.path.splitext(name)[1].lower()
+    if not ext:
+        return False, "Le fichier doit avoir une extension (ex: .pdf, .jpg)."
+    if ext in config.BLOCKED_EXTENSIONS:
+        return False, f"Le type de fichier '{ext}' n'est pas autorise."
+    if allowed_extensions is not None and ext not in allowed_extensions:
+        liste = ', '.join(sorted(allowed_extensions))
+        return False, f"Type de fichier '{ext}' non autorise. Types acceptes : {liste}"
+    return True, None
 
 def validate_password(password):
     errors = []
@@ -26,23 +48,14 @@ def generate_staff_matricule(conn, school_id):
     ).fetchone()[0]
     return f"MP{count + 1}"
 
-def generate_matricule(conn, school_id, class_name):
-    class_lower = class_name.lower()
-    if 'creche' in class_lower or 'crèche' in class_lower or 'nursery' in class_lower:
-        prefix = 'D'
-    elif 'garderie' in class_lower or 'daycare' in class_lower:
-        return None
-    elif 'moyen' in class_lower or class_lower.startswith('ms'):
-        prefix = 'J'
-    elif 'grande' in class_lower or class_lower.startswith('gs'):
-        prefix = 'S'
-    else:
-        prefix = class_name.upper()
-    year = datetime.now().strftime('%y')
-    pattern = f"MPK-{prefix}-{year}-%"
-    count = conn.execute(
-        "SELECT COUNT(*) FROM students WHERE school_id = ? AND matricule LIKE ?",
-        (school_id, pattern),
-    ).fetchone()[0]
-    seq = count + 1
-    return f"MPK-{prefix}-{year}-{seq:04d}"
+def generate_matricule(conn, school_id, class_name=''):
+    """GENERE un matricule officiel MP-YYYY-NNNNN (annee de PREMIERE inscription,
+    numero sequentiel global a 5 chiffres, reinitialise par annee)."""
+    year = datetime.now().strftime('%Y')
+    prefix = f"MP-{year}-"
+    row = conn.execute(
+        "SELECT MAX(CAST(SUBSTR(matricule, 9) AS INTEGER)) AS m FROM students WHERE matricule LIKE ?",
+        (prefix + '%',),
+    ).fetchone()
+    seq = (row[0] or 0) + 1
+    return f"{prefix}{seq:05d}"

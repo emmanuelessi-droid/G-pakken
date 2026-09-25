@@ -1,23 +1,20 @@
 {% extends "base.html" %}
-{% block title %}{% if vehicle %}Modifier{% else %}Ajouter{% endif %} un vehicule{% endblock %}
-{% block page_title %}{% if vehicle %}Modifier{% else %}Ajouter{% endif %} un vehicule{% endblock %}
+{% block title %}{% if vehicle %}Modifier{% else %}Ajouter{% endif %} un véhicule{% endblock %}
+{% block page_title %}{% if vehicle %}Modifier{% else %}Ajouter{% endif %} un véhicule{% endblock %}
 {% block content %}
-<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
-    <a class="btn" href="/vehicles">
-        <i data-lucide="arrow-left" width="16" height="16"></i> Liste des véhicules
-    </a>
-</div>
+{% include 'vehicles/subnav.html' %}
 
-<div class="surface-card" style="max-width:720px">
+<div class="surface-card" style="max-width:860px">
     <div class="surface-head">
-        <span><i data-lucide="truck" width="16" height="16"></i> {% if vehicle %}Modifier{% else %}Ajouter{% endif %} un vehicule</span>
+        <span><i data-lucide="truck" width="16" height="16"></i> {% if vehicle %}Modifier{% else %}Ajouter{% endif %} un véhicule</span>
+        <a class="btn btn-sm" href="{{ url_for('vehicles.fleet') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour</a>
     </div>
     <div class="surface-body">
-        <form method="POST" class="form">
+        <form method="POST" enctype="multipart/form-data" class="form">
             <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Informations générales</h4>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Numero du vehicule *</label>
+                    <label>Numéro du véhicule *</label>
                     <input type="text" name="vehicle_number" value="{{ vehicle.vehicle_number if vehicle else '' }}" required placeholder="Ex: V-001">
                 </div>
                 <div class="form-group">
@@ -27,59 +24,132 @@
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Capacite (personnes)</label>
-                    <input type="number" name="capacity" value="{{ vehicle.capacity if vehicle else '1' }}" min="1">
+                    <label>Type de véhicule</label>
+                    <select name="vehicle_type">
+                        {% for k, lab in vehicle_type_labels.items() %}
+                        <option value="{{ k }}" {% if vehicle and vehicle.vehicle_type == k %}selected{% elif not vehicle and k == 'bus' %}selected{% endif %}>{{ lab }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
                 <div class="form-group">
-                    <label>Etat</label>
+                    <label>Capacite (personnes)</label>
+                    <input type="number" name="capacity" value="{{ vehicle.capacity if vehicle else '20' }}" min="1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Marque</label>
+                    <input type="text" name="make" value="{{ vehicle.make if vehicle else '' }}" placeholder="Ex: Toyota, Mercedes...">
+                </div>
+                <div class="form-group">
+                    <label>Modele</label>
+                    <input type="text" name="model" value="{{ vehicle.model if vehicle else '' }}" placeholder="Ex: Coaster, Hiace...">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Année</label>
+                    <input type="number" name="year" value="{{ vehicle.year if vehicle else '' }}" min="1970" max="2100" placeholder="Ex: 2019">
+                </div>
+                <div class="form-group">
+                    <label>État général</label>
+                    <select name="condition">
+                        {% for k, lab in condition_labels.items() %}
+                        <option value="{{ k }}" {% if vehicle and vehicle.condition == k %}selected{% elif not vehicle and k == 'bon' %}selected{% endif %}>{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Kilométrage actuel (km)</label>
+                    <input type="number" name="mileage" value="{{ vehicle.mileage|round|int if vehicle else '' }}" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Date de mise en circulation</label>
+                    <input type="date" name="registration_date" value="{{ vehicle.registration_date if vehicle else '' }}">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>État</label>
                     <select name="status">
-                        <option value="active" {% if vehicle and vehicle.status == 'active' %}selected{% endif %}>Actif</option>
+                        <option value="active" {% if vehicle and vehicle.status == 'active' %}selected{% endif %}>En service</option>
                         <option value="maintenance" {% if vehicle and vehicle.status == 'maintenance' %}selected{% endif %}>En entretien</option>
                         <option value="out_of_service" {% if vehicle and vehicle.status == 'out_of_service' %}selected{% endif %}>Hors service</option>
                     </select>
                 </div>
-            </div>
-
-            <hr style="border:none;border-top:1px solid var(--line-subtle);margin:1rem 0">
-
-            <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Identification du chauffeur</h4>
-            <div class="form-row">
                 <div class="form-group">
-                    <label>Nom complet</label>
-                    <input type="text" name="driver_name" value="{{ vehicle.driver_name if vehicle else '' }}" placeholder="Nom du chauffeur">
-                </div>
-                <div class="form-group">
-                    <label>Permis de conduire</label>
-                    <input type="text" name="driver_license" value="{{ vehicle.driver_license if vehicle else '' }}" placeholder="N° de permis">
-                </div>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>Téléphone</label>
-                    <input type="text" name="driver_phone" value="{{ vehicle.driver_phone if vehicle else '' }}" placeholder="+225 01 02 03 04 05">
-                </div>
-                <div class="form-group">
-                    <label>Pièce d'identité</label>
-                    <input type="text" name="driver_id_card" value="{{ vehicle.driver_id_card if vehicle else '' }}" placeholder="N° CNI ou passeport">
+                    <label>Photo du véhicule</label>
+                    <input type="file" name="photo" accept="image/*">
+                    {% if vehicle and vehicle.photo_url %}<small style="color:var(--muted)">Photo actuelle: {{ vehicle.photo_url }}</small>{% endif %}
                 </div>
             </div>
 
             <hr style="border:none;border-top:1px solid var(--line-subtle);margin:1rem 0">
 
-            <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Autres informations</h4>
+            <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Chauffeur & accompagnatrice</h4>
             <div class="form-row">
+                <div class="form-group">
+                    <label>Chauffeur (fichier chauffeurs)</label>
+                    <select name="driver_id">
+                        <option value="">-- Choisir un chauffeur --</option>
+                        {% for d in drivers %}
+                        <option value="{{ d.id }}" {% if vehicle and vehicle.driver_id == d.id %}selected{% endif %}>{{ d.name }}{% if d.phone %} ({{ d.phone }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
                 <div class="form-group">
                     <label>Accompagnatrice</label>
                     <input type="text" name="escort_name" value="{{ vehicle.escort_name if vehicle else '' }}" placeholder="Nom de l'accompagnatrice">
                 </div>
-                <div class="form-group">
-                    <label>Information assurance</label>
-                    <textarea name="insurance_info" rows="2" placeholder="Compagnie, numero police, date validite...">{{ vehicle.insurance_info if vehicle else '' }}</textarea>
+            </div>
+            {% if not vehicle %}
+            <details style="margin-bottom:0.5rem">
+                <summary style="font-size:0.8rem;color:var(--muted);cursor:pointer">Ou saisir les infos chauffeur directement (ancien format)</summary>
+                <div class="form-row" style="margin-top:0.5rem">
+                    <div class="form-group">
+                        <label>Nom complet</label>
+                        <input type="text" name="driver_name" placeholder="Nom du chauffeur">
+                    </div>
+                    <div class="form-group">
+                        <label>Permis de conduire</label>
+                        <input type="text" name="driver_license" placeholder="N° de permis">
+                    </div>
                 </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Telephone</label>
+                        <input type="text" name="driver_phone" placeholder="+225 01 02 03 04 05">
+                    </div>
+                    <div class="form-group">
+                        <label>Pièce d'identité</label>
+                        <input type="text" name="driver_id_card" placeholder="N° CNI ou passeport">
+                    </div>
+                </div>
+            </details>
+            {% endif %}
+
+            <hr style="border:none;border-top:1px solid var(--line-subtle);margin:1rem 0">
+
+            <h4 style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--muted)">Assurance & conformité</h4>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Assurance expire le</label>
+                    <input type="date" name="insurance_expiry" value="{{ vehicle.insurance_expiry if vehicle else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Visite technique expire le</label>
+                    <input type="date" name="inspection_expiry" value="{{ vehicle.inspection_expiry if vehicle else '' }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Information assurance</label>
+                <textarea name="insurance_info" rows="2" placeholder="Compagnie, numéro police...">{{ vehicle.insurance_info if vehicle else '' }}</textarea>
             </div>
             <div class="form-actions" style="margin-top:1rem">
                 <button class="btn btn-primary" type="submit">Enregistrer</button>
-                <a class="btn" href="/vehicles">Annuler</a>
+                <a class="btn" href="{{ url_for('vehicles.fleet') }}">Annuler</a>
             </div>
         </form>
     </div>

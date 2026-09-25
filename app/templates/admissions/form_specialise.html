@@ -1,0 +1,476 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier' if admission else 'Nouvelle' }} inscription spécialisée{% endblock %}
+{% block page_title %}{{ 'Modifier' if admission else 'Nouvelle' }} inscription spécialisée{% endblock %}
+
+{% block content %}
+<div class="surface-card" style="max-width:860px">
+    <div class="surface-head">
+        <span><i data-lucide="heart-handshake" width="16" height="16"></i> {{ 'Modifier' if admission else 'Nouvelle' }} inscription spécialisée</span>
+        <a class="btn btn-sm" href="/admissions?type=specialise">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="multi-step-form" enctype="multipart/form-data">
+            <input type="hidden" name="type" value="specialise">
+            {% if admission %}<input type="hidden" name="edit_id" value="{{ admission.id }}">{% endif %}
+            {% set sd = admission.specialise_data|from_json if admission and admission.specialise_data else {} %}
+
+            <!-- 1. INFORMATIONS GÉNÉRALES SUR L'ENFANT -->
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="graduation-cap" width="16" height="16"></i> 1. Informations générales sur l'enfant</div>
+
+            <div class="photo-upload" style="margin-bottom:1rem">
+                <div class="img-preview-circle" id="photoPreview">
+                    {% if admission and admission.documents %}
+                    <img src="/static/uploads/admissions/{{ admission.documents }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">
+                    {% else %}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-light)"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    {% endif %}
+                </div>
+                <div class="file-drop" style="flex:1">
+                    <div class="file-drop-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+                    <div class="file-drop-text">{{ 'Changer la photo' if admission and admission.documents else 'Cliquez ou glissez une photo' }}</div>
+                    <div class="file-drop-hint">PNG, JPG, WEBP (max 2 Mo)</div>
+                    <input type="file" name="photo" accept="image/*" style="display:none">
+                </div>
+            </div>
+            <div class="file-preview-list"></div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="student_name" id="v2_student_name" placeholder=" " required value="{{ admission.student_name or '' }}">
+                        <label for="v2_student_name">Nom et prénom de l'enfant *</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="date" name="birth_date" id="v2_birth_date" placeholder=" " value="{{ admission.birth_date or '' }}">
+                        <label for="v2_birth_date">Date de naissance</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="age" id="v2_age" placeholder=" " value="{{ sd.age if sd else '' }}">
+                        <label for="v2_age">Âge</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">Sexe</label>
+                    {% set g = admission.gender if admission else '' %}
+                    <div style="display:flex;flex-wrap:wrap;gap:0.6rem 1.2rem">
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="gender" value="F" {{ 'checked' if g == 'F' else '' }}> Fille</label>
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="gender" value="M" {{ 'checked' if g == 'M' else '' }}> Garçon</label>
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="gender" value="A" {{ 'checked' if g == 'A' else '' }}> Autre</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">Personnes vivant avec l'enfant</label>
+                {% set lw = sd.lives_with if sd else [] %}
+                <div style="display:flex;flex-wrap:wrap;gap:0.6rem 1.2rem">
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="checkbox" name="lives_with" value="pere" {{ 'checked' if 'pere' in lw else '' }}> Père</label>
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="checkbox" name="lives_with" value="mere" {{ 'checked' if 'mere' in lw else '' }}> Mère</label>
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="checkbox" name="lives_with" value="fratrie" {{ 'checked' if 'fratrie' in lw else '' }}> Fratrie</label>
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="checkbox" name="lives_with" value="famille" {{ 'checked' if 'famille' in lw else '' }}> Famille élargie</label>
+                </div>
+            </div>
+
+            <!-- 2. SCOLARITÉ ET NIVEAU ACADÉMIQUE -->
+            <hr style="border:none;border-top:1.5px solid var(--line);margin:1.2rem 0">
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="route" width="16" height="16"></i> 2. Scolarité et niveau académique</div>
+
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">L'enfant est-il/elle scolarisé(e) ?</label>
+                {% set sc = sd.scolarise if sd else '' %}
+                <div style="display:flex;flex-wrap:wrap;gap:0.6rem 1.2rem">
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="scolarise" value="oui" {{ 'checked' if sc == 'oui' else '' }}> Oui</label>
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="scolarise" value="non" {{ 'checked' if sc == 'non' else '' }}> Non</label>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="class_name" id="v2_class_name" placeholder=" " required value="{{ admission.class_name or '' }}">
+                        <label for="v2_class_name">Classe / Niveau *</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">Type d'établissement fréquenté</label>
+                {% set et = sd.etablissement_type if sd else '' %}
+                <div style="display:flex;flex-wrap:wrap;gap:0.6rem 1.2rem">
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="etablissement_type" value="ordinaire" {{ 'checked' if et == 'ordinaire' else '' }}> Ordinaire</label>
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="etablissement_type" value="inclusif" {{ 'checked' if et == 'inclusif' else '' }}> Inclusif</label>
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="etablissement_type" value="specialise" {{ 'checked' if et == 'specialise' else '' }}> Spécialisé</label>
+                    <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.88rem;cursor:pointer"><input type="radio" name="etablissement_type" value="autre" {{ 'checked' if et == 'autre' else '' }}> Autre</label>
+                </div>
+                <div class="floating-group" style="margin-top:0.5rem">
+                    <input type="text" name="etablissement_autre" id="v2_etablissement_autre" placeholder=" " value="{{ sd.etablissement_autre if sd else '' }}">
+                    <label for="v2_etablissement_autre">Si autre, précisez</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">Difficultés scolaires observées</label>
+                {% set ds = sd.difficultes_scolaires if sd else [] %}
+                <div class="chip-group">
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="lecture" {{ 'checked' if 'lecture' in ds else '' }}> Lecture</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="ecriture" {{ 'checked' if 'ecriture' in ds else '' }}> Écriture</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="comprehension" {{ 'checked' if 'comprehension' in ds else '' }}> Compréhension</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="calcul" {{ 'checked' if 'calcul' in ds else '' }}> Calcul</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="attention" {{ 'checked' if 'attention' in ds else '' }}> Attention</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="organisation" {{ 'checked' if 'organisation' in ds else '' }}> Organisation</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="memoire" {{ 'checked' if 'memoire' in ds else '' }}> Mémoire</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="motricite_fine" {{ 'checked' if 'motricite_fine' in ds else '' }}> Motricité fine</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="comportement_classe" {{ 'checked' if 'comportement_classe' in ds else '' }}> Comportement en classe</label>
+                    <label class="chip"><input type="checkbox" name="difficultes_scolaires" value="autre" {{ 'checked' if 'autre' in ds else '' }}> Autre</label>
+                </div>
+                <div class="floating-group" style="margin-top:0.5rem">
+                    <input type="text" name="difficultes_scolaires_autre" id="v2_difficultes_autre" placeholder=" " value="{{ sd.difficultes_scolaires_autre if sd else '' }}">
+                    <label for="v2_difficultes_autre">Si autre, précisez</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <div class="floating-group">
+                    <textarea name="points_forts" id="v2_points_forts" rows="3" placeholder=" " style="width:100%;padding:1rem 0.9rem 0.4rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical">{{ sd.points_forts if sd else '' }}</textarea>
+                    <label for="v2_points_forts">Points forts académiques / centres d'intérêt</label>
+                </div>
+            </div>
+
+            <!-- 3. DÉVELOPPEMENT ET BESOINS DE L'ENFANT -->
+            <hr style="border:none;border-top:1.5px solid var(--line);margin:1.2rem 0">
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="brain" width="16" height="16"></i> 3. Développement et besoins de l'enfant</div>
+
+            <div class="form-section-title" style="margin-bottom:0.5rem;font-size:0.85rem">A. Langage et communication</div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">L'enfant :</label>
+                {% set lg = sd.langage if sd else [] %}
+                <div class="chip-grid">
+                    <label class="chip"><input type="checkbox" name="langage" value="comprend_parle" {{ 'checked' if 'comprend_parle' in lg else '' }}> Comprend et parle facilement</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="phrases_courtes" {{ 'checked' if 'phrases_courtes' in lg else '' }}> Utilise des phrases courtes</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="difficulte_expression" {{ 'checked' if 'difficulte_expression' in lg else '' }}> A des difficultés à s'exprimer</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="consignes_simples" {{ 'checked' if 'consignes_simples' in lg else '' }}> Comprend les consignes simples</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="consignes_complexes" {{ 'checked' if 'consignes_complexes' in lg else '' }}> Comprend les consignes complexes</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="repete_mots" {{ 'checked' if 'repete_mots' in lg else '' }}> Répète souvent des phrases/mots</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="gestes" {{ 'checked' if 'gestes' in lg else '' }}> Utilise des gestes pour communiquer</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="prononciation" {{ 'checked' if 'prononciation' in lg else '' }}> A des difficultés de prononciation</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="non_verbal" {{ 'checked' if 'non_verbal' in lg else '' }}> Est non verbal</label>
+                    <label class="chip"><input type="checkbox" name="langage" value="outils_comm" {{ 'checked' if 'outils_comm' in lg else '' }}> Utilise des outils de communication (PECS, tablette, pictogrammes…)</label>
+                </div>
+            </div>
+
+            <div class="form-section-title" style="margin-bottom:0.5rem;font-size:0.85rem">B. Relations sociales</div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">L'enfant :</label>
+                {% set rs = sd.relations_sociales if sd else [] %}
+                <div class="chip-grid">
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="recherche_contact" {{ 'checked' if 'recherche_contact' in rs else '' }}> Recherche le contact avec les autres</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="joue_seul" {{ 'checked' if 'joue_seul' in rs else '' }}> Préfère jouer seul</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="difficulte_partage" {{ 'checked' if 'difficulte_partage' in rs else '' }}> A des difficultés à partager</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="attend_tour" {{ 'checked' if 'attend_tour' in rs else '' }}> A du mal à attendre son tour</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="emotions" {{ 'checked' if 'emotions' in rs else '' }}> Comprend difficilement les émotions des autres</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="a_des_amis" {{ 'checked' if 'a_des_amis' in rs else '' }}> A des amis</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="interaction_facile" {{ 'checked' if 'interaction_facile' in rs else '' }}> Entre facilement en interaction</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="interaction_difficile" {{ 'checked' if 'interaction_difficile' in rs else '' }}> A des difficultés d'interaction avec les autres</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="imite_autres" {{ 'checked' if 'imite_autres' in rs else '' }}> Imite les autres enfants</label>
+                    <label class="chip"><input type="checkbox" name="relations_sociales" value="conflits_frequents" {{ 'checked' if 'conflits_frequents' in rs else '' }}> A des conflits fréquents</label>
+                </div>
+            </div>
+
+            <div class="form-section-title" style="margin-bottom:0.5rem;font-size:0.85rem">C. Attention et comportement</div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">L'enfant :</label>
+                {% set ac = sd.attention_comportement if sd else [] %}
+                <div class="chip-grid">
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="concentration" {{ 'checked' if 'concentration' in ac else '' }}> A des difficultés à se concentrer</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="tres_actif" {{ 'checked' if 'tres_actif' in ac else '' }}> Est très actif / agité</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="rester_assis" {{ 'checked' if 'rester_assis' in ac else '' }}> A des difficultés à rester assis 5 min</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="comportements_repetitifs" {{ 'checked' if 'comportements_repetitifs' in ac else '' }}> A des comportements répétitifs</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="crises" {{ 'checked' if 'crises' in ac else '' }}> Fait des crises / colères importantes</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="changements" {{ 'checked' if 'changements' in ac else '' }}> Supporte difficilement les changements</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="routines" {{ 'checked' if 'routines' in ac else '' }}> A besoin de routines</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="impulsif" {{ 'checked' if 'impulsif' in ac else '' }}> Est impulsif</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="danger" {{ 'checked' if 'danger' in ac else '' }}> Peut se mettre en danger</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="gestion_emotion" {{ 'checked' if 'gestion_emotion' in ac else '' }}> A des difficultés de gestion émotionnelle</label>
+                    <label class="chip"><input type="checkbox" name="attention_comportement" value="autorite" {{ 'checked' if 'autorite' in ac else '' }}> A des difficultés avec l'autorité (n'obéit pas)</label>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <textarea name="crise_declencheurs" id="v2_crise_declencheurs" rows="2" placeholder=" " style="width:100%;padding:1rem 0.9rem 0.4rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical">{{ sd.crise_declencheurs if sd else '' }}</textarea>
+                        <label for="v2_crise_declencheurs">En cas de crise : déclencheurs connus</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <textarea name="crise_aide" id="v2_crise_aide" rows="2" placeholder=" " style="width:100%;padding:1rem 0.9rem 0.4rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical">{{ sd.crise_aide if sd else '' }}</textarea>
+                        <label for="v2_crise_aide">Ce qui aide l'enfant à se calmer</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section-title" style="margin-bottom:0.5rem;font-size:0.85rem">D. Autonomie</div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <p style="font-size:0.82rem;color:var(--muted);margin-bottom:0.5rem">Évaluer le degré d'autonomie de l'enfant :</p>
+                {% set auto_labels = ['S\'habiller seul', 'Aller aux toilettes seul', 'Manger seul', 'Ranger ses affaires', 'Suivre une routine simple', 'Demander de l\'aide', 'Se laver les mains seul', 'Travailler en autonomie (suivre des consignes simples)'] %}
+                {% set auto_keys = ['auto_1','auto_2','auto_3','auto_4','auto_5','auto_6','auto_7','auto_8'] %}
+                {% set auto_vals = sd.autonomie if sd else {} %}
+                <div style="display:grid;gap:0.5rem">
+                    {% for i in range(8) %}
+                    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+                        <span style="font-size:0.85rem;min-width:200px;color:var(--ink-light)">{{ auto_labels[i] }}</span>
+                        {% set av = auto_vals.get(auto_keys[i]) or '' %}
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.85rem;cursor:pointer"><input type="radio" name="{{ auto_keys[i] }}" value="oui" {{ 'checked' if av == 'oui' else '' }}> Oui</label>
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.85rem;cursor:pointer"><input type="radio" name="{{ auto_keys[i] }}" value="en_cours" {{ 'checked' if av == 'en_cours' else '' }}> En cours</label>
+                        <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.85rem;cursor:pointer"><input type="radio" name="{{ auto_keys[i] }}" value="non" {{ 'checked' if av == 'non' else '' }}> Non</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-section-title" style="margin-bottom:0.5rem;font-size:0.85rem">E. Motricité et sensorialité</div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">Motricité</label>
+                {% set mt = sd.motricite if sd else [] %}
+                <div class="chip-group">
+                    <label class="chip"><input type="checkbox" name="motricite" value="maladresse" {{ 'checked' if 'maladresse' in mt else '' }}> Maladresse fréquente</label>
+                    <label class="chip"><input type="checkbox" name="motricite" value="difficultes_ecrire" {{ 'checked' if 'difficultes_ecrire' in mt else '' }}> Difficultés pour écrire</label>
+                    <label class="chip"><input type="checkbox" name="motricite" value="coordination_yeux" {{ 'checked' if 'coordination_yeux' in mt else '' }}> Difficultés de coordination yeux et gestes</label>
+                    <label class="chip"><input type="checkbox" name="motricite" value="ciseaux" {{ 'checked' if 'ciseaux' in mt else '' }}> Difficultés avec les ciseaux/coloriage</label>
+                    <label class="chip"><input type="checkbox" name="motricite" value="coordination_globale" {{ 'checked' if 'coordination_globale' in mt else '' }}> Difficultés de coordination globale (marche/course/lancer/attraper)</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">Particularités sensorielles — l'enfant est sensible :</label>
+                {% set sn = sd.sensorialite if sd else [] %}
+                <div class="chip-group">
+                    <label class="chip"><input type="checkbox" name="sensorialite" value="bruit" {{ 'checked' if 'bruit' in sn else '' }}> Au bruit</label>
+                    <label class="chip"><input type="checkbox" name="sensorialite" value="odeurs" {{ 'checked' if 'odeurs' in sn else '' }}> Aux odeurs</label>
+                    <label class="chip"><input type="checkbox" name="sensorialite" value="lumiere" {{ 'checked' if 'lumiere' in sn else '' }}> À la lumière</label>
+                    <label class="chip"><input type="checkbox" name="sensorialite" value="toucher" {{ 'checked' if 'toucher' in sn else '' }}> Au toucher</label>
+                    <label class="chip"><input type="checkbox" name="sensorialite" value="textures" {{ 'checked' if 'textures' in sn else '' }}> Aux textures</label>
+                    <label class="chip"><input type="checkbox" name="sensorialite" value="foules" {{ 'checked' if 'foules' in sn else '' }}> Aux foules</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">L'enfant recherche souvent :</label>
+                {% set rch = sd.recherche_sensoriel if sd else [] %}
+                <div class="chip-group">
+                    <label class="chip"><input type="checkbox" name="recherche_sensoriel" value="mouvement" {{ 'checked' if 'mouvement' in rch else '' }}> Le mouvement</label>
+                    <label class="chip"><input type="checkbox" name="recherche_sensoriel" value="pressions" {{ 'checked' if 'pressions' in rch else '' }}> Les pressions/câlins forts</label>
+                    <label class="chip"><input type="checkbox" name="recherche_sensoriel" value="objets" {{ 'checked' if 'objets' in rch else '' }}> Les objets sensoriels</label>
+                    <label class="chip"><input type="checkbox" name="recherche_sensoriel" value="mouvements_repetitifs" {{ 'checked' if 'mouvements_repetitifs' in rch else '' }}> Les mouvements répétitifs</label>
+                    <label class="chip"><input type="checkbox" name="recherche_sensoriel" value="autre" {{ 'checked' if 'autre' in rch else '' }}> Autres</label>
+                </div>
+                <div class="floating-group" style="margin-top:0.5rem">
+                    <input type="text" name="recherche_sensoriel_autre" id="v2_recherche_autre" placeholder=" " value="{{ sd.recherche_sensoriel_autre if sd else '' }}">
+                    <label for="v2_recherche_autre">Si autres, précisez</label>
+                </div>
+            </div>
+
+            <!-- 4. SANTÉ ET SUIVI MÉDICAL -->
+            <hr style="border:none;border-top:1.5px solid var(--line);margin:1.2rem 0">
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="stethoscope" width="16" height="16"></i> 4. Santé et suivi médical</div>
+
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">L'enfant a-t-il un diagnostic ou une suspicion de :</label>
+                {% set dg = sd.diagnostic if sd else [] %}
+                <div class="chip-grid">
+                    <label class="chip"><input type="checkbox" name="diagnostic" value="TSA" {{ 'checked' if 'TSA' in dg else '' }}> TSA (autisme)</label>
+                    <label class="chip"><input type="checkbox" name="diagnostic" value="trouble_langage" {{ 'checked' if 'trouble_langage' in dg else '' }}> Trouble du langage</label>
+                    <label class="chip"><input type="checkbox" name="diagnostic" value="dys" {{ 'checked' if 'dys' in dg else '' }}> Trouble DYS</label>
+                    <label class="chip"><input type="checkbox" name="diagnostic" value="deficience" {{ 'checked' if 'deficience' in dg else '' }}> Déficience intellectuelle</label>
+                    <label class="chip"><input type="checkbox" name="diagnostic" value="TDAH" {{ 'checked' if 'TDAH' in dg else '' }}> TDAH</label>
+                    <label class="chip"><input type="checkbox" name="diagnostic" value="trouble_comportement" {{ 'checked' if 'trouble_comportement' in dg else '' }}> Trouble du comportement</label>
+                    <label class="chip"><input type="checkbox" name="diagnostic" value="epilepsie" {{ 'checked' if 'epilepsie' in dg else '' }}> Epilepsie</label>
+                    <label class="chip"><input type="checkbox" name="diagnostic" value="autre" {{ 'checked' if 'autre' in dg else '' }}> Autre</label>
+                </div>
+                <div class="form-row" style="margin-top:0.5rem">
+                    <div class="floating-group">
+                        <input type="text" name="diagnostic_autre" id="v2_diagnostic_autre" placeholder=" " value="{{ sd.diagnostic_autre if sd else '' }}">
+                        <label for="v2_diagnostic_autre">Si autre, précisez</label>
+                    </div>
+                    <div class="floating-group">
+                        <input type="text" name="diagnostic_precise" id="v2_diagnostic_precise" placeholder=" " value="{{ sd.diagnostic_precise if sd else '' }}">
+                        <label for="v2_diagnostic_precise">Précisez le diagnostic</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">Bilans déjà réalisés</label>
+                {% set bl = sd.bilans if sd else [] %}
+                <div class="chip-group">
+                    <label class="chip"><input type="checkbox" name="bilans" value="orthophonie" {{ 'checked' if 'orthophonie' in bl else '' }}> Orthophonie</label>
+                    <label class="chip"><input type="checkbox" name="bilans" value="psychomotricite" {{ 'checked' if 'psychomotricite' in bl else '' }}> Psychomotricité</label>
+                    <label class="chip"><input type="checkbox" name="bilans" value="orthoptie" {{ 'checked' if 'orthoptie' in bl else '' }}> Orthoptie</label>
+                    <label class="chip"><input type="checkbox" name="bilans" value="pedopsychiatrie" {{ 'checked' if 'pedopsychiatrie' in bl else '' }}> Pédopsychiatrie</label>
+                    <label class="chip"><input type="checkbox" name="bilans" value="psychologie" {{ 'checked' if 'psychologie' in bl else '' }}> Psychologie</label>
+                    <label class="chip"><input type="checkbox" name="bilans" value="ergotherapie" {{ 'checked' if 'ergotherapie' in bl else '' }}> Ergothérapie</label>
+                    <label class="chip"><input type="checkbox" name="bilans" value="neuropediatrie" {{ 'checked' if 'neuropediatrie' in bl else '' }}> Neuropédiatrie</label>
+                    <label class="chip"><input type="checkbox" name="bilans" value="autre" {{ 'checked' if 'autre' in bl else '' }}> Autre</label>
+                </div>
+                <div class="floating-group" style="margin-top:0.5rem">
+                    <input type="text" name="bilans_autre" id="v2_bilans_autre" placeholder=" " value="{{ sd.bilans_autre if sd else '' }}">
+                    <label for="v2_bilans_autre">Si autre, précisez</label>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="professionnels_suivi" id="v2_professionnels" placeholder=" " value="{{ sd.professionnels_suivi if sd else '' }}">
+                        <label for="v2_professionnels">Professionnels qui suivent l'enfant</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="traitements" id="v2_traitements" placeholder=" " value="{{ sd.traitements if sd else '' }}">
+                        <label for="v2_traitements">Traitements / allergies / précautions médicales</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. CENTRES D'INTÉRÊT ET FORCES DE L'ENFANT -->
+            <hr style="border:none;border-top:1.5px solid var(--line);margin:1.2rem 0">
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="star" width="16" height="16"></i> 5. Centres d'intérêt et forces de l'enfant</div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <div class="floating-group">
+                    <textarea name="centres_interet" id="v2_centres_interet" rows="3" placeholder=" " style="width:100%;padding:1rem 0.9rem 0.4rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical">{{ sd.centres_interet if sd else '' }}</textarea>
+                    <label for="v2_centres_interet">Ce que l'enfant aime particulièrement</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <div class="floating-group">
+                    <textarea name="qualites" id="v2_qualites" rows="3" placeholder=" " style="width:100%;padding:1rem 0.9rem 0.4rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical">{{ sd.qualites if sd else '' }}</textarea>
+                    <label for="v2_qualites">Ses qualités / points forts</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <div class="floating-group">
+                    <textarea name="motivation" id="v2_motivation" rows="3" placeholder=" " style="width:100%;padding:1rem 0.9rem 0.4rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical">{{ sd.motivation if sd else '' }}</textarea>
+                    <label for="v2_motivation">Ce qui le/la motive</label>
+                </div>
+            </div>
+
+            <!-- 6. ATTENTES DES PARENTS -->
+            <hr style="border:none;border-top:1.5px solid var(--line);margin:1.2rem 0">
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="target" width="16" height="16"></i> 6. Attentes des parents</div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <div class="floating-group">
+                    <textarea name="preoccupations" id="v2_preoccupations" rows="3" placeholder=" " style="width:100%;padding:1rem 0.9rem 0.4rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical">{{ sd.preoccupations if sd else '' }}</textarea>
+                    <label for="v2_preoccupations">Quelles sont vos principales préoccupations actuellement ?</label>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <label style="font-weight:600;font-size:0.82rem;color:var(--ink-light);display:block;margin-bottom:0.4rem">Quels objectifs aimeriez-vous atteindre pour votre enfant ?</label>
+                {% set obj = sd.objectifs if sd else [] %}
+                <div class="chip-grid">
+                    <label class="chip"><input type="checkbox" name="objectifs" value="communication" {{ 'checked' if 'communication' in obj else '' }}> Communication</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="autonomie" {{ 'checked' if 'autonomie' in obj else '' }}> Autonomie</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="socialisation" {{ 'checked' if 'socialisation' in obj else '' }}> Socialisation</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="gestion_emotions" {{ 'checked' if 'gestion_emotions' in obj else '' }}> Gestion des émotions</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="attention" {{ 'checked' if 'attention' in obj else '' }}> Attention/concentration</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="langage" {{ 'checked' if 'langage' in obj else '' }}> Langage</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="lecture_ecriture" {{ 'checked' if 'lecture_ecriture' in obj else '' }}> Lecture/écriture</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="comportement" {{ 'checked' if 'comportement' in obj else '' }}> Comportement</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="confiance" {{ 'checked' if 'confiance' in obj else '' }}> Confiance en soi</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="aide_devoirs" {{ 'checked' if 'aide_devoirs' in obj else '' }}> Aide aux devoirs</label>
+                    <label class="chip"><input type="checkbox" name="objectifs" value="autre" {{ 'checked' if 'autre' in obj else '' }}> Autre</label>
+                </div>
+                <div class="floating-group" style="margin-top:0.5rem">
+                    <input type="text" name="objectifs_autre" id="v2_objectifs_autre" placeholder=" " value="{{ sd.objectifs_autre if sd else '' }}">
+                    <label for="v2_objectifs_autre">Si autre, précisez</label>
+                </div>
+            </div>
+
+            <!-- 8. INFORMATIONS COMPLÉMENTAIRES -->
+            <hr style="border:none;border-top:1.5px solid var(--line);margin:1.2rem 0">
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="file-text" width="16" height="16"></i> 8. Informations complémentaires</div>
+            <div class="form-group" style="margin-bottom:1rem">
+                <div class="floating-group">
+                    <textarea name="infos_complementaires" id="v2_infos" rows="3" placeholder=" " style="width:100%;padding:1rem 0.9rem 0.4rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:0.88rem;font-family:inherit;outline:none;resize:vertical">{{ sd.infos_complementaires if sd else '' }}</textarea>
+                    <label for="v2_infos">Y a-t-il des éléments importants à nous partager concernant votre enfant ?</label>
+                </div>
+            </div>
+
+            <!-- PARENT / RESPONSABLE -->
+            <hr style="border:none;border-top:1.5px solid var(--line);margin:1.2rem 0">
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="user" width="16" height="16"></i> Parent / responsable</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="father_name" id="v2_father_name" placeholder=" " value="{{ admission.father_name or '' }}">
+                        <label for="v2_father_name">Nom du parent / responsable</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="tel" name="father_mobile" id="v2_father_mobile" placeholder=" " value="{{ admission.father_mobile or '' }}">
+                        <label for="v2_father_mobile">Téléphone mobile</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="email" name="father_email" id="v2_father_email" placeholder=" " value="{{ admission.father_email or '' }}">
+                        <label for="v2_father_email">Email</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="father_address" id="v2_father_address" placeholder=" " value="{{ admission.father_address or '' }}">
+                        <label for="v2_father_address">Adresse</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CERTIFICATION -->
+            <hr style="border:none;border-top:1.5px solid var(--line);margin:1.2rem 0">
+            <div class="form-section-title" style="margin-bottom:1rem"><i data-lucide="file-signature" width="16" height="16"></i> Certification</div>
+            <div style="font-size:0.82rem;color:var(--muted);padding:0.6rem;background:var(--surface-hov);border-radius:var(--radius-sm);margin-bottom:1rem">
+                Je certifie que les informations communiquées sont exactes.
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="signature_date" id="v2_signature_date" placeholder=" " value="{{ admission.signature_date or 'Fait à Abidjan, le' }}">
+                        <label for="v2_signature_date">Fait à ... le ...</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="signature" id="v2_signature" placeholder=" " value="{{ admission.signature or '' }}">
+                        <label for="v2_signature">Signature</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-step-actions" style="margin-top:1rem">
+                <span></span>
+                <button class="btn btn-primary" type="submit">{{ 'Enregistrer les modifications' if admission else 'Enregistrer' }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var photoDrop = document.querySelector('.file-drop');
+    var photoInput = photoDrop ? photoDrop.querySelector('input[type=file]') : null;
+    var preview = document.getElementById('photoPreview');
+    if (photoDrop && photoInput) {
+        photoDrop.addEventListener('click', function() { photoInput.click(); });
+        photoInput.addEventListener('change', function(e) {
+            var file = e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function(ev) {
+                preview.innerHTML = '<img src="' + ev.target.result + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+});
+</script>
+{% endblock %}

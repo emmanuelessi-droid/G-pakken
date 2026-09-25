@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Historique des pointages{% endblock %}
 {% block page_title %}Historique des pointages{% endblock %}
 {% block content %}
@@ -63,7 +63,7 @@
                 {% for r in day_logs %}
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--line-subtle)">
                     <div style="display:flex;align-items:center;gap:10px">
-                        <span style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;background:{% if r.event_type == 'check_in' %}#EFF6FF;color:#2563EB{% else %}#FFF7ED;color:#F57C00{% endif %}">
+                        <span style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;background:{% if r.event_type == 'check_in' %}#F0F9FF;color:#0EA5E9{% else %}#FFF7ED;color:#F57C00{% endif %}">
                             {{ r.staff_name[:1] }}
                         </span>
                         <div>
@@ -94,3 +94,4 @@
     </div>
 </div>
 {% endblock %}
+

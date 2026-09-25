@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Enfants{% endblock %}
 {% block page_title %}Enfants{% endblock %}
 
@@ -17,16 +17,13 @@
                 </div>
             </div>
             <div class="table-toolbar-right">
-                <button class="btn-export btn-export-excel" onclick="App.Export.csv('#students-table', 'eleves.csv')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export</span>
-                </button>
+                {% set table_selector = '#students-table' %}{% set export_name = 'eleves' %}{% include 'components/export_buttons.html' %}
             </div>
         </div>
 
         {% if students %}
         <div class="table-wrap">
-            <table class="table sortable-table" id="students-table">
+            <table class="table datatable sortable-table" id="students-table">
                 <thead>
                     <tr>
                         <th class="sortable">Nom <span class="sort-icon">&#8597;</span></th>
@@ -45,7 +42,7 @@
                                 {% if s.photo_url %}
                                 <img src="{{ s.photo_url }}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover">
                                 {% else %}
-                                <div class="avatar-sm" style="background:#EFF6FF;color:#2563EB">{{ s.full_name[:1] }}</div>
+                                <div class="avatar-sm" style="background:#F0F9FF;color:#0EA5E9">{{ s.full_name[:1] }}</div>
                                 {% endif %}
                                 <strong>{{ s.full_name }}</strong>
                             </div>
@@ -96,3 +93,5 @@ App.Pagination.init({
 </script>
 {% endif %}
 {% endblock %}
+
+

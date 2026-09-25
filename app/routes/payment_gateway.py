@@ -1,13 +1,28 @@
 import json
+import hmac
+import hashlib
 import secrets
 from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from auth import hash_password
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from helpers import create_notification
+import config
 
 payment_gw_bp = Blueprint('payment_gateway', __name__)
+
+def _verify_wave_signature():
+    """Verify the Wave webhook signature (HMAC-SHA256 of raw body using the
+    configured secret key). Fails closed when no secret is configured."""
+    secret = config.WEBHOOK_SECRET
+    if not secret:
+        return False
+    signature = request.headers.get('X-Wave-Signature', '') or request.headers.get('X-Signature', '')
+    if not signature:
+        return False
+    computed = hmac.new(secret.encode('utf-8'), request.get_data(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(computed, signature.lower())
 
 @payment_gw_bp.route('/payments/requests')
 @login_required
@@ -28,6 +43,7 @@ def list_requests():
 
 @payment_gw_bp.route('/payments/requests/approve/<int:id>', methods=['POST'])
 @login_required
+@permission_required('payments.manage')
 def approve_request(id):
     user = session['user']
     school_id = user['school_id']
@@ -54,6 +70,7 @@ def approve_request(id):
 
 @payment_gw_bp.route('/payments/requests/reject/<int:id>', methods=['POST'])
 @login_required
+@permission_required('payments.manage')
 def reject_request(id):
     user = session['user']
     school_id = user['school_id']
@@ -157,19 +174,7 @@ def initier_paiement_wave():
 @payment_gw_bp.route('/paiement/wave/succes')
 def paiement_succes():
     reference = request.args.get('reference', '')
-    if reference:
-        conn = get_db()
-        req = conn.execute("SELECT * FROM payment_requests WHERE reference = ?", (reference,)).fetchone()
-        if req and req['status'] == 'pending':
-            school_id = req['school_id']
-            conn.execute(
-                "INSERT INTO payments(school_id, parent_name, student_name, payment_type, amount, description, payment_method) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (school_id, req['parent_name'], req['student_name'], req['payment_type'], req['amount'],
-                 'Paiement Wave ref: ' + reference, 'wave'),
-            )
-            conn.execute("UPDATE payment_requests SET status='approved' WHERE id=?", (req['id'],))
-            conn.commit()
-        flash('Paiement reussi ! Merci.', 'success')
+    flash('Votre paiement est en cours de validation. Vous serez informe une fois le paiement confirme.', 'success')
     return redirect(url_for('parents_space.index'))
 
 @payment_gw_bp.route('/paiement/wave/erreur')
@@ -179,6 +184,8 @@ def paiement_erreur():
 
 @payment_gw_bp.route('/api/webhook/wave', methods=['POST'])
 def wave_webhook():
+    if not _verify_wave_signature():
+        return jsonify({'received': False, 'error': 'Signature invalide.'}), 401
     data = request.get_json(silent=True) or {}
     reference = data.get('reference', '') or data.get('client_reference', '')
     status = data.get('status', '') or data.get('event_type', '')

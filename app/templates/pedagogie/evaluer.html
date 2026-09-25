@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Evaluer par competences{% endblock %}
+{% block page_title %}Evaluer par competences{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div class="surface-card" style="max-width:800px">
+    <div class="surface-head"><span><i data-lucide="clipboard-check" width="16" height="16"></i> Evaluer par competences</span></div>
+    <div class="surface-body">
+        <form method="POST" id="evalForm">
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Eleve *</label>
+                    <select name="student_id" class="form-control" required>
+                        <option value="">Choisir...</option>
+                        {% for s in students %}
+                        <option value="{{ s.id }}">{{ s.full_name }} ({{ s.class_name }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Domaine *</label>
+                    <select name="domain" class="form-control" required>
+                        <option value="">Choisir...</option>
+                        {% for domain, skills in ide_domains %}
+                        <option value="{{ domain }}">{{ domain }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" name="eval_date" class="form-control" value="{{ today }}" required>
+                </div>
+            </div>
+
+            <div id="skillsPanel">
+                <p class="text-muted" style="font-size:.85rem">Choisissez un domaine pour voir les competences a evaluer.</p>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Enregistrer l'evaluation</button>
+            <a href="{{ url_for('pedagogie.competences') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+
+<script>
+var DOMAINS = {{ ide_domains|tojson }};
+document.addEventListener('DOMContentLoaded',function(){
+    var sel = document.querySelector('[name="domain"]');
+    var panel = document.getElementById('skillsPanel');
+    function render(){
+        var d = sel.value;
+        if(!d){ panel.innerHTML = '<p class="text-muted" style="font-size:.85rem">Choisissez un domaine pour voir les competences a evaluer.</p>'; return; }
+        var skills = (DOMAINS.find(function(x){return x[0]===d}) || [null,[]])[1];
+        var html = '<div style="display:flex;flex-direction:column;gap:.5rem;margin:.5rem 0 1rem">';
+        skills.forEach(function(sk){
+            html += '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:.6rem .8rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap">';
+            html += '<span style="font-size:.85rem"><strong>'+sk+'</strong></span>';
+            html += '<div style="display:flex;gap:.4rem">';
+            [['acquis','Acquis','#22c55e'],['en_cours','En cours','#f59e0b'],['a_renforcer','A renforcer','#ef4444']].forEach(function(o){
+                html += '<label style="display:flex;align-items:center;gap:.25rem;font-size:.78rem;cursor:pointer;border:1.5px solid '+o[2]+';color:'+o[2]+';border-radius:8px;padding:.25rem .6rem">';
+                html += '<input type="radio" name="skill_'+sk+'" value="'+o[0]+'"> '+o[1]+'</label>';
+            });
+            html += '</div></div>';
+        });
+        html += '</div>';
+        panel.innerHTML = html;
+    }
+    sel.addEventListener('change', render);
+});
+</script>
+{% endblock %}

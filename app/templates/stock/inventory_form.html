@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Nouvel inventaire{% endblock %}
+{% block page_title %}Nouvel inventaire{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+<div class="surface-card" style="max-width:560px">
+    <div class="surface-head">
+        <span><i data-lucide="search-check" width="16" height="16"></i> Nouvel inventaire</span>
+        <a class="btn btn-sm" href="{{ url_for('stock.inventory') }}">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-group">
+                <label>Type d'inventaire</label>
+                <select name="type">
+                    <option value="monthly">Mensuel</option>
+                    <option value="annual">Annuel</option>
+                    <option value="partial">Partiel</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2" placeholder="Contexte de l'inventaire"></textarea>
+            </div>
+            <p style="font-size:0.82rem;color:var(--muted)">L'inventaire sera cree avec tous les articles actifs en brouillon. Vous saisirez ensuite les quantites reelles.</p>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Creer l'inventaire</button>
+                <a class="btn" href="{{ url_for('stock.inventory') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

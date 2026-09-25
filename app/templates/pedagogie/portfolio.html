@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Portfolio des eleves{% endblock %}
+{% block page_title %}Portfolio des eleves{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div style="display:flex;gap:.5rem;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
+    <form method="GET" style="display:flex;gap:.5rem;align-items:center">
+        <select name="class_name" class="form-control" style="width:auto" onchange="this.form.submit()">
+            <option value="">Toutes les classes</option>
+            {% for c in classes %}
+            <option value="{{ c }}" {% if class_filter == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+        <select name="type" class="form-control" style="width:auto" onchange="this.form.submit()">
+            <option value="">Tous les types</option>
+            {% for code, label in item_labels.items() %}
+            <option value="{{ code }}" {% if type_filter == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        {% if class_filter or type_filter %}<a href="{{ url_for('pedagogie.portfolio') }}" class="btn btn-sm btn-ghost">Tout voir</a>{% endif %}
+    </form>
+    <a href="{{ url_for('pedagogie.add_portfolio_item') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Ajouter un element</a>
+</div>
+
+{% for class_name, students_list in by_class.items() %}
+<div class="surface-card" style="margin-bottom:1rem">
+    <div class="surface-head"><span><i data-lucide="folder" width="16" height="16"></i> {{ class_name }}</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table">
+            <thead><tr><th>Eleve</th><th>Elements</th></tr></thead>
+            <tbody>
+                {% for s in students_list %}
+                <tr>
+                    <td><strong>{{ s.full_name }}</strong></td>
+                    <td>
+                        {% for p in s.items %}
+                        <span class="badge badge-secondary" style="margin-right:.25rem">
+                            <a href="{{ p.file_url }}" target="_blank" style="color:inherit;text-decoration:none">
+                                {% if p.file_url and p.file_url|lower|endswith(('.jpg','.jpeg','.png','.gif','.webp')) %}<i data-lucide="image" width="12" height="12"></i>{% elif p.file_url %}<i data-lucide="file" width="12" height="12"></i>{% else %}<i data-lucide="tag" width="12" height="12"></i>{% endif %}
+                                {{ item_labels.get(p.item_type, p.item_type) }}{% if p.title %} : {{ p.title }}{% endif %}
+                            </a>
+                        </span>
+                        {% else %}
+                        <span class="text-muted" style="font-size:.8rem">Aucun element</span>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="surface-card"><div class="surface-body" style="padding:2rem;text-align:center;color:#64748b">Aucun eleve dans ce filtre</div></div>
+{% endfor %}
+{% endblock %}

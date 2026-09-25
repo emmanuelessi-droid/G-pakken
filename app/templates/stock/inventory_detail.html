@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Inventaire {{ inv.reference }}{% endblock %}
+{% block page_title %}Inventaire {{ inv.reference }}{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="search-check" width="16" height="16"></i> {{ inv.reference }} - {% if inv.type == 'monthly' %}Mensuel{% elif inv.type == 'annual' %}Annuel{% else %}Partiel{% endif %}</span>
+        <div style="display:flex;gap:6px;align-items:center">
+            {% if inv.status == 'completed' %}<span class="badge badge-available">Termine</span>{% else %}<span class="badge badge-warning">Brouillon</span>{% endif %}
+            <span class="badge {% if total_diff == 0 %}badge-available{% else %}badge-unavailable{% endif %}">Ecart total: {{ total_diff }}</span>
+        </div>
+    </div>
+    <div class="surface-body">
+        <table class="table" style="margin-bottom:1rem;max-width:600px">
+            <tbody>
+                <tr><td style="width:180px;color:var(--muted)">Cree par</td><td>{{ inv.created_by }}</td></tr>
+                <tr><td style="color:var(--muted)">Cree le</td><td>{{ inv.created_at[:16] }}</td></tr>
+                {% if inv.completed_at %}<tr><td style="color:var(--muted)">Termine le</td><td>{{ inv.completed_at[:16] }}</td></tr>{% endif %}
+                {% if inv.notes %}<tr><td style="color:var(--muted)">Notes</td><td>{{ inv.notes }}</td></tr>{% endif %}
+            </tbody>
+        </table>
+
+        {% if inv.status == 'draft' %}
+        <form method="POST" class="form" id="inventory-form">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Article</th><th>Stock theorique</th><th>Stock reel</th><th>Ecart</th></tr></thead>
+                    <tbody>
+                        {% for it in items %}
+                        <tr>
+                            <td>{{ it.product_name }}</td>
+                            <td>{{ it.expected_qty|round(1) }} {{ it.unit }}</td>
+                            <td style="max-width:160px"><input type="number" name="actual_{{ it.id }}" value="{{ it.actual_qty }}" min="0" step="0.01" style="width:100%;padding:0.4rem 0.6rem;border:1.5px solid var(--line);border-radius:8px"></td>
+                            <td>{{ it.difference|round(2) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="form-group" style="margin-top:0.8rem">
+                <label>Notes de cloture</label>
+                <textarea name="complete_notes" rows="2" placeholder="Observations"></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" name="action" value="complete" type="submit" onclick="return confirm('Valider l\'inventaire ? Le stock sera mis a jour selon les ecarts.')">Valider l'inventaire</button>
+                <button class="btn" name="action" value="save" type="submit">Enregistrer sans valider</button>
+                <a class="btn" href="{{ url_for('stock.inventory') }}">Annuler</a>
+            </div>
+        </form>
+        {% else %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Article</th><th>Stock theorique</th><th>Stock reel</th><th>Ecart</th><th>Notes</th></tr></thead>
+                <tbody>
+                    {% for it in items %}
+                    <tr>
+                        <td>{{ it.product_name }}</td>
+                        <td>{{ it.expected_qty|round(1) }} {{ it.unit }}</td>
+                        <td>{{ it.actual_qty|round(1) }} {{ it.unit }}</td>
+                        <td><span class="badge {% if it.difference == 0 %}badge-available{% else %}badge-unavailable{% endif %}">{{ it.difference|round(2) }}</span></td>
+                        <td>{{ it.notes or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div style="margin-top:1rem"><a class="btn" href="{{ url_for('stock.inventory') }}">Retour aux inventaires</a></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

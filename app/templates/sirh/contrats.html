@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Contrats{% endblock %}
+{% block page_title %}Gestion des Contrats{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="file-text" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Contrats au total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="check-circle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.actif }}</strong><span>Contrats actifs</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="badge-check" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.cdi }}</strong><span>CDI actifs</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="alert-triangle" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.expire }}</strong><span>Contrats expires</span></div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="filter" width="16" height="16"></i> Filtres</span>
+        <form method="GET" class="form-inline" style="display:flex;gap:0.5rem;align-items:center">
+            <select name="status" class="form-control" style="width:auto">
+                <option value="">Tous les statuts</option>
+                <option value="actif" {% if status_filter == 'actif' %}selected{% endif %}>Actif</option>
+                <option value="termine" {% if status_filter == 'termine' %}selected{% endif %}>Termine</option>
+                <option value="resilie" {% if status_filter == 'resilie' %}selected{% endif %}>Resilie</option>
+                <option value="renouvele" {% if status_filter == 'renouvele' %}selected{% endif %}>Renouvele</option>
+            </select>
+            <select name="type" class="form-control" style="width:auto">
+                <option value="">Tous les types</option>
+                <option value="CDI" {% if type_filter == 'CDI' %}selected{% endif %}>CDI</option>
+                <option value="CDD" {% if type_filter == 'CDD' %}selected{% endif %}>CDD</option>
+                <option value="Stage" {% if type_filter == 'Stage' %}selected{% endif %}>Stage</option>
+                <option value="Prestation" {% if type_filter == 'Prestation' %}selected{% endif %}>Prestation</option>
+                <option value="Essai" {% if type_filter == 'Essai' %}selected{% endif %}>Essai</option>
+            </select>
+            <button type="submit" class="btn btn-sm">Filtrer</button>
+            {% if status_filter or type_filter %}
+            <a href="{{ url_for('sirh.contrats') }}" class="btn btn-sm btn-ghost">Reinitialiser</a>
+            {% endif %}
+        </form>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div style="padding:0.75rem 1rem;border-bottom:1px solid #e2e8f0;text-align:right">
+            <a href="{{ url_for('sirh.add_contrat') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Nouveau contrat</a>
+        </div>
+        <table class="table" id="contratsTable">
+            <thead>
+                <tr>
+                    <th>Employe</th>
+                    <th>Type</th>
+                    <th>Debut</th>
+                    <th>Fin</th>
+                    <th>Salaire</th>
+                    <th>Renouvellements</th>
+                    <th>Statut</th>
+                    <th>Contrat papier</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in items %}
+                <tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:0.5rem">
+                            {% if c.photo_url %}
+                            <img src="{{ c.photo_url }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">
+                            {% else %}
+                            <div style="width:32px;height:32px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600">{{ c.full_name[:2]|upper }}</div>
+                            {% endif %}
+                            <div>
+                                <strong>{{ c.full_name }}</strong>
+                                <div style="font-size:0.72rem;color:#94a3b8">{{ c.position or c.staff_position or 'Employe' }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-info">{{ c.type }}</span></td>
+                    <td>{{ c.start_date }}</td>
+                    <td>
+                        {% if c.end_date %}
+                            {% if c.status == 'actif' and c.end_date < today %}<span class="badge badge-danger">{{ c.end_date }}</span>
+                            {% else %}{{ c.end_date }}{% endif %}
+                        {% else %}<span style="color:#94a3b8">Indeterminee</span>{% endif %}
+                    </td>
+                    <td>{{ "{:,.0f}".format(c.monthly_salary or 0) }} FCFA</td>
+                    <td>{% if c.renewal_count %}<span class="badge badge-warning">{{ c.renewal_count }}x</span>{% else %}0{% endif %}</td>
+                    <td>
+                        {% if c.status == 'actif' %}<span class="badge badge-success">Actif</span>
+                        {% elif c.status == 'termine' %}<span class="badge badge-secondary">Termine</span>
+                        {% elif c.status == 'resilie' %}<span class="badge badge-danger">Resilie</span>
+                        {% elif c.status == 'renouvele' %}<span class="badge badge-info">Renouvele</span>
+                        {% else %}<span class="badge badge-secondary">{{ c.status }}</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if c.document_path %}
+                        <a href="{{ url_for('sirh.download_contrat', id=c.id) }}" class="btn btn-xs" target="_blank" title="Telecharger le contrat papier">
+                            <i data-lucide="paperclip" width="14" height="14"></i> PDF
+                        </a>
+                        {% else %}
+                        <span style="color:#94a3b8;font-size:0.75rem">Non joint</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:0.25rem;flex-wrap:wrap">
+                            <a href="{{ url_for('sirh.edit_contrat', id=c.id) }}" class="btn btn-xs">Modifier</a>
+                            <form method="POST" action="{{ url_for('sirh.renew_contrat', id=c.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-xs btn-info" title="Renouveler">Renouveler</button>
+                            </form>
+                            {% if c.status != 'termine' and c.status != 'resilie' %}
+                            <form method="POST" action="{{ url_for('sirh.contrat_status', id=c.id) }}" style="display:inline">
+                                <select name="status" onchange="this.form.submit()" class="form-control" style="width:auto;font-size:0.7rem;padding:0.2rem 0.4rem">
+                                    <option value="actif" {% if c.status == 'actif' %}selected{% endif %}>Actif</option>
+                                    <option value="termine" {% if c.status == 'termine' %}selected{% endif %}>Termine</option>
+                                    <option value="resilie" {% if c.status == 'resilie' %}selected{% endif %}>Resilie</option>
+                                </select>
+                            </form>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('sirh.delete_contrat', id=c.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce contrat ?')">
+                                <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="text-center text-muted">Aucun contrat trouve</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+    $('#contratsTable').DataTable({language:datatable_lang,pageLength:25,order:[[2,'desc']]});
+    document.querySelectorAll('#contratsTable tbody tr').forEach(function(tr){
+        var endTd = tr.cells[3];
+        if (endTd && endTd.querySelector('.badge-danger')) {
+            tr.style.backgroundColor = '#fff5f5';
+        }
+    });
+});
+</script>
+{% endblock %}

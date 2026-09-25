@@ -4,7 +4,7 @@ import string
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from werkzeug.utils import secure_filename
 from auth import hash_password
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from app.helpers import generate_staff_matricule, validate_password
 from helpers import notify_deletion
@@ -14,6 +14,7 @@ staff_bp = Blueprint('staff', __name__)
 
 @staff_bp.route('/staff')
 @login_required
+@permission_required('staff.view')
 def list_staff():
     user = session['user']
     school_id = user['school_id']
@@ -35,6 +36,7 @@ def list_staff():
 
 @staff_bp.route('/staff/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('staff.manage')
 def add_staff():
     user = session['user']
     school_id = user['school_id']
@@ -66,19 +68,30 @@ def add_staff():
         emergency_name = request.form.get('emergency_name', '').strip()
         emergency_contact = request.form.get('emergency_contact', '').strip()
         emergency_relationship = request.form.get('emergency_relationship', '').strip()
+        parent_id = request.form.get('parent_id', '').strip()
+        niveau = request.form.get('niveau', '').strip()
+        coefficient = request.form.get('coefficient', '').strip()
+        indice = request.form.get('indice', '').strip()
+        categorie = request.form.get('categorie', '').strip()
+        convention_collective = request.form.get('convention_collective', '').strip()
+        horaire = request.form.get('horaire', '').strip()
 
         cur = conn.execute("""
             INSERT INTO staff(school_id, full_name, last_name, first_name, birth_date, phone, email, address,
                 marital_status, children_count, spouse_name, social_security, disability, disability_details,
                 position, department, hire_date, qualification, contract_type, contract_details,
-                monthly_salary, last_diploma, emergency_name, emergency_contact, emergency_relationship)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                monthly_salary, last_diploma, emergency_name, emergency_contact, emergency_relationship, parent_id,
+                niveau, coefficient, indice, categorie, convention_collective, horaire)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (school_id, full_name, last_name, first_name, birth_date, phone or None, email or None, address or None,
               marital_status or None, int(children_count) if children_count.isdigit() else None, spouse_name or None,
               social_security or None, disability or None, disability_details or None,
               position, department or None, hire_date or None, qualification or None,
               contract_type or None, contract_details or None, monthly_salary or None,
-              last_diploma or None, emergency_name or None, emergency_contact or None,               emergency_relationship or None))
+              last_diploma or None, emergency_name or None, emergency_contact or None, emergency_relationship or None,
+              int(parent_id) if parent_id.isdigit() else None,
+              niveau or None, coefficient or None, indice or None, categorie or None,
+              convention_collective or None, horaire or None))
         staff_id = cur.lastrowid
         matricule = generate_staff_matricule(conn, school_id)
         conn.execute("UPDATE staff SET matricule=? WHERE id=?", (matricule, staff_id))
@@ -90,7 +103,7 @@ def add_staff():
             os.makedirs(upload_dir, exist_ok=True)
             ext = os.path.splitext(photo.filename)[1].lower()
             if ext in ('.jpg', '.jpeg', '.png', '.gif', '.webp'):
-                filename = f"staff_{staff_id}{ext}"
+                filename = secure_filename(f"staff_{staff_id}{ext}")
                 photo.save(os.path.join(upload_dir, filename))
                 photo_url = '/static/uploads/staff/' + filename
 
@@ -105,24 +118,31 @@ def add_staff():
             username = f"{base_username}{counter}"
             counter += 1
         password = ''.join(secrets.choice(string.ascii_letters + string.digits + "!@#$%^&*") for _ in range(12))
+        pid = int(parent_id) if parent_id.isdigit() else None
         conn.execute(
-            "INSERT INTO users(school_id, username, full_name, password_hash, role, linked_staff_id) VALUES (?, ?, ?, ?, 'staff', ?)",
-            (school_id, username, full_name, hash_password(password), staff_id),
+            "INSERT INTO users(school_id, username, full_name, password_hash, role, linked_staff_id, linked_parent_id) VALUES (?, ?, ?, ?, 'staff', ?, ?)",
+            (school_id, username, full_name, hash_password(password), staff_id, pid),
         )
 
         conn.commit()
         flash(f'Membre ajoute avec succes. Identifiant: {username}, Mot de passe: {password}', 'success')
         return redirect(url_for('staff.list_staff'))
 
+    parents_list = conn.execute(
+        "SELECT id, full_name, phone FROM parents WHERE school_id = ? ORDER BY full_name",
+        (school_id,),
+    ).fetchall()
     return render_template('staff/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         page_title='Ajouter un membre',
         member=None,
+        parents_list=[dict(p) for p in parents_list],
     )
 
 @staff_bp.route('/staff/profile/<int:id>')
 @login_required
+@permission_required('staff.view')
 def profile(id):
     user = session['user']
     school_id = user['school_id']
@@ -155,6 +175,7 @@ def profile(id):
 
 @staff_bp.route('/staff/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('staff.manage')
 def edit_staff(id):
     user = session['user']
     school_id = user['school_id']
@@ -186,6 +207,13 @@ def edit_staff(id):
         emergency_name = request.form.get('emergency_name', '').strip()
         emergency_contact = request.form.get('emergency_contact', '').strip()
         emergency_relationship = request.form.get('emergency_relationship', '').strip()
+        parent_id = request.form.get('parent_id', '').strip()
+        niveau = request.form.get('niveau', '').strip()
+        coefficient = request.form.get('coefficient', '').strip()
+        indice = request.form.get('indice', '').strip()
+        categorie = request.form.get('categorie', '').strip()
+        convention_collective = request.form.get('convention_collective', '').strip()
+        horaire = request.form.get('horaire', '').strip()
 
         photo = request.files.get('photo')
         photo_url = None
@@ -194,16 +222,18 @@ def edit_staff(id):
             os.makedirs(upload_dir, exist_ok=True)
             ext = os.path.splitext(photo.filename)[1].lower()
             if ext in ('.jpg', '.jpeg', '.png', '.gif', '.webp'):
-                filename = f"staff_{id}{ext}"
+                filename = secure_filename(f"staff_{id}{ext}")
                 photo.save(os.path.join(upload_dir, filename))
                 photo_url = '/static/uploads/staff/' + filename
 
+        pid = int(parent_id) if parent_id.isdigit() else None
         if photo_url:
             conn.execute("""
                 UPDATE staff SET full_name=?, last_name=?, first_name=?, birth_date=?, phone=?, email=?, address=?,
                     marital_status=?, children_count=?, spouse_name=?, social_security=?, disability=?, disability_details=?,
                     position=?, department=?, hire_date=?, qualification=?, contract_type=?, contract_details=?,
-                    monthly_salary=?, last_diploma=?, emergency_name=?, emergency_contact=?, emergency_relationship=?, photo_url=?
+                    monthly_salary=?, last_diploma=?, emergency_name=?, emergency_contact=?, emergency_relationship=?,
+                    parent_id=?, photo_url=?, niveau=?, coefficient=?, indice=?, categorie=?, convention_collective=?, horaire=?
                 WHERE id=? AND school_id=?
             """, (full_name, last_name, first_name, birth_date or None, phone or None, email or None, address or None,
                   marital_status or None, int(children_count) if children_count.isdigit() else None, spouse_name or None,
@@ -211,13 +241,15 @@ def edit_staff(id):
                   position, department or None, hire_date or None, qualification or None,
                   contract_type or None, contract_details or None, monthly_salary or None,
                   last_diploma or None, emergency_name or None, emergency_contact or None, emergency_relationship or None,
-                  photo_url, id, school_id))
+                  pid, photo_url, niveau or None, coefficient or None, indice or None, categorie or None,
+                  convention_collective or None, horaire or None, id, school_id))
         else:
             conn.execute("""
                 UPDATE staff SET full_name=?, last_name=?, first_name=?, birth_date=?, phone=?, email=?, address=?,
                     marital_status=?, children_count=?, spouse_name=?, social_security=?, disability=?, disability_details=?,
                     position=?, department=?, hire_date=?, qualification=?, contract_type=?, contract_details=?,
-                    monthly_salary=?, last_diploma=?, emergency_name=?, emergency_contact=?, emergency_relationship=?
+                    monthly_salary=?, last_diploma=?, emergency_name=?, emergency_contact=?, emergency_relationship=?,
+                    parent_id=?, niveau=?, coefficient=?, indice=?, categorie=?, convention_collective=?, horaire=?
                 WHERE id=? AND school_id=?
             """, (full_name, last_name, first_name, birth_date or None, phone or None, email or None, address or None,
                   marital_status or None, int(children_count) if children_count.isdigit() else None, spouse_name or None,
@@ -225,7 +257,8 @@ def edit_staff(id):
                   position, department or None, hire_date or None, qualification or None,
                   contract_type or None, contract_details or None, monthly_salary or None,
                   last_diploma or None, emergency_name or None, emergency_contact or None, emergency_relationship or None,
-                  id, school_id))
+                  pid, niveau or None, coefficient or None, indice or None, categorie or None,
+                  convention_collective or None, horaire or None, id, school_id))
 
         # Update or create user account
         username = request.form.get('username', '').strip()
@@ -239,11 +272,18 @@ def edit_staff(id):
             "SELECT id, username FROM users WHERE linked_staff_id = ? AND school_id = ?",
             (id, school_id),
         ).fetchone()
+        to_update = {}
+        if username:
+            to_update['username'] = username
+        if password:
+            to_update['password_hash'] = hash_password(password)
+        if pid is not None:
+            to_update['linked_parent_id'] = pid
         if existing_user:
-            if username:
-                conn.execute("UPDATE users SET username = ? WHERE id = ?", (username, existing_user['id']))
-            if password:
-                conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(password), existing_user['id']))
+            if to_update:
+                sets = ', '.join(f"{k}=?" for k in to_update)
+                vals = list(to_update.values()) + [existing_user['id']]
+                conn.execute(f"UPDATE users SET {sets} WHERE id=?", vals)
         else:
             base_username = username or full_name.lower().replace(' ', '.').replace("'", '').replace('-', '')[:20]
             uname = base_username
@@ -254,8 +294,8 @@ def edit_staff(id):
             if not password:
                 password = ''.join(secrets.choice(string.ascii_letters + string.digits + "!@#$%^&*") for _ in range(12))
             conn.execute(
-                "INSERT INTO users(school_id, username, full_name, password_hash, role, linked_staff_id) VALUES (?, ?, ?, ?, 'staff', ?)",
-                (school_id, uname, full_name, hash_password(password), id),
+                "INSERT INTO users(school_id, username, full_name, password_hash, role, linked_staff_id, linked_parent_id) VALUES (?, ?, ?, ?, 'staff', ?, ?)",
+                (school_id, uname, full_name, hash_password(password), id, pid),
             )
             flash(f'Compte cree. Identifiant: {uname}, Mot de passe: {password}', 'success')
 
@@ -272,15 +312,21 @@ def edit_staff(id):
     if not member:
         flash('Membre introuvable.', 'error')
         return redirect(url_for('staff.list_staff'))
+    parents_list = conn.execute(
+        "SELECT id, full_name, phone FROM parents WHERE school_id = ? ORDER BY full_name",
+        (school_id,),
+    ).fetchall()
     return render_template('staff/form.html',
         user=user, settings=settings,
         initials=get_user_initials(user['full_name']),
         page_title='Modifier un membre',
         member=dict(member),
+        parents_list=[dict(p) for p in parents_list],
     )
 
 @staff_bp.route('/staff/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('staff.manage')
 def delete_staff(id):
     user = session['user']
     school_id = user['school_id']
@@ -291,6 +337,11 @@ def delete_staff(id):
     conn.execute("DELETE FROM staff_permissions WHERE staff_id = ?", (id,))
     conn.execute("DELETE FROM staff_messages WHERE staff_id = ?", (id,))
     conn.execute("DELETE FROM payroll WHERE staff_id = ?", (id,))
+    conn.execute("DELETE FROM hr_contracts WHERE staff_id = ?", (id,))
+    conn.execute("DELETE FROM hr_leave_balances WHERE staff_id = ?", (id,))
+    conn.execute("DELETE FROM hr_trainings WHERE staff_id = ?", (id,))
+    conn.execute("DELETE FROM hr_discipline WHERE staff_id = ?", (id,))
+    conn.execute("DELETE FROM hr_documents WHERE staff_id = ?", (id,))
     conn.execute("DELETE FROM users WHERE linked_staff_id = ? AND school_id = ?", (id, school_id))
     conn.execute("DELETE FROM staff WHERE id = ? AND school_id = ?", (id, school_id))
     notify_deletion(conn, session['user'], "un membre du personnel", url_for('staff.list_staff'), session['user']['school_id'])
@@ -300,6 +351,7 @@ def delete_staff(id):
 
 @staff_bp.route('/staff/evaluations')
 @login_required
+@permission_required('staff.view')
 def evaluations():
     user = session['user']
     school_id = user['school_id']
@@ -326,6 +378,7 @@ def evaluations():
 
 @staff_bp.route('/staff/evaluations/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('staff.manage')
 def add_evaluation():
     user = session['user']
     school_id = user['school_id']
@@ -451,6 +504,7 @@ def add_evaluation():
 
 @staff_bp.route('/staff/permissions', methods=['GET', 'POST'])
 @login_required
+@permission_required('staff.manage')
 def permissions():
     user = session['user']
     school_id = user['school_id']
@@ -492,6 +546,7 @@ def permissions():
 
 @staff_bp.route('/staff/permissions/delete/<int:perm_id>', methods=['POST'])
 @login_required
+@permission_required('staff.manage')
 def delete_permission(perm_id):
     user = session['user']
     school_id = user['school_id']
@@ -504,6 +559,7 @@ def delete_permission(perm_id):
 
 @staff_bp.route('/staff/permissions/approve/<int:perm_id>', methods=['POST'])
 @login_required
+@permission_required('staff.manage')
 def approve_permission(perm_id):
     user = session['user']
     school_id = user['school_id']
@@ -526,6 +582,7 @@ def approve_permission(perm_id):
 
 @staff_bp.route('/staff/permissions/reject/<int:perm_id>', methods=['POST'])
 @login_required
+@permission_required('staff.manage')
 def reject_permission(perm_id):
     user = session['user']
     school_id = user['school_id']
@@ -546,8 +603,43 @@ def reject_permission(perm_id):
         flash('Permission refusee.', 'success')
     return redirect('/staff/permissions')
 
+@staff_bp.route('/staff/permissions/propose/<int:perm_id>', methods=['POST'])
+@login_required
+@permission_required('staff.manage')
+def propose_permission(perm_id):
+    user = session['user']
+    school_id = user['school_id']
+    conn = get_db()
+    perm = conn.execute("""
+        SELECT sp.*, s.full_name as staff_name
+        FROM staff_permissions sp
+        JOIN staff s ON sp.staff_id = s.id
+        WHERE sp.id = ? AND sp.school_id = ?
+    """, (perm_id, school_id)).fetchone()
+    proposed_start = request.form.get('proposed_start_date', '').strip()
+    proposed_end = request.form.get('proposed_end_date', '').strip() or None
+    message = request.form.get('message', '').strip() or None
+    if not perm:
+        flash('Demande introuvable.', 'error')
+    elif not proposed_start:
+        flash('La nouvelle date de debut est obligatoire.', 'error')
+    else:
+        conn.execute("""
+            UPDATE staff_permissions
+            SET proposed_start_date=?, proposed_end_date=?, admin_message=?, responded_at=NULL
+            WHERE id=?
+        """, (proposed_start, proposed_end, message, perm_id))
+        conn.execute(
+            "INSERT INTO notifications(type, message, link, school_id) VALUES (?, ?, ?, ?)",
+            ('info', f"Nouvelle date proposee pour {perm['permission_type']} de {perm['staff_name']} : {proposed_start}", '/staff-space', school_id),
+        )
+        conn.commit()
+        flash('Nouvelle date proposee au personnel.', 'success')
+    return redirect('/staff/permissions')
+
 @staff_bp.route('/staff/bilan-hebdo')
 @login_required
+@permission_required('staff.view')
 def bilan_hebdo():
     user = session['user']
     school_id = user['school_id']
@@ -569,6 +661,7 @@ def bilan_hebdo():
 
 @staff_bp.route('/staff/bilan-hebdo/add', methods=['GET', 'POST'])
 @login_required
+@permission_required('staff.manage')
 def add_bilan_hebdo():
     user = session['user']
     school_id = user['school_id']
@@ -614,6 +707,7 @@ def add_bilan_hebdo():
 
 @staff_bp.route('/staff/bilan-hebdo/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
+@permission_required('staff.manage')
 def edit_bilan_hebdo(id):
     user = session['user']
     school_id = user['school_id']
@@ -659,6 +753,7 @@ def edit_bilan_hebdo(id):
 
 @staff_bp.route('/staff/bilan-hebdo/delete/<int:id>', methods=['POST'])
 @login_required
+@permission_required('staff.manage')
 def delete_bilan_hebdo(id):
     user = session['user']
     school_id = user['school_id']

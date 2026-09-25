@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Parametres RH{% endblock %}
+{% block page_title %}Parametres RH{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:700px">
+    <div class="surface-head"><span><i data-lucide="settings" width="16" height="16"></i> Parametres du module RH</span></div>
+    <div class="surface-body">
+        <p style="color:var(--text-secondary);margin-bottom:1rem">Configuration du module Ressources Humaines.</p>
+
+        <div style="padding:1rem;background:#f8fafc;border-radius:8px;margin-bottom:1rem">
+            <h4 style="margin:0 0 0.5rem">Types de conges</h4>
+            <p style="font-size:0.85rem;color:var(--text-secondary)">Conges annuels, Maladie, Maternite/Paternite, Permission exceptionnelle, Sans solde</p>
+        </div>
+
+        <div style="padding:1rem;background:#f8fafc;border-radius:8px;margin-bottom:1rem">
+            <h4 style="margin:0 0 0.5rem">Categories de personnel</h4>
+            <p style="font-size:0.85rem;color:var(--text-secondary)">Enseignant, Administratif, Cantine, Chauffeur, Securite, Ménage, Direction</p>
+        </div>
+
+        <div style="padding:1rem;background:#f8fafc;border-radius:8px;margin-bottom:1rem">
+            <h4 style="margin:0 0 0.5rem">Calcul IPP</h4>
+            <p style="font-size:0.85rem;color:var(--text-secondary)">Presence (30 pts), Ponctualite (20 pts), Evaluations (30 pts), Discipline (10 pts), Formations (10 pts)</p>
+        </div>
+
+        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:1rem">Configuration detaillee disponible dans une version future.</p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle immobilisation{% endblock %}
+{% block page_title %}Nouvelle immobilisation{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="building-2" width="16" height="16"></i> Ajouter une immobilisation</span>
+        <a class="btn btn-sm" href="/accounting/assets">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nom de l'immobilisation *</label>
+                    <input type="text" name="asset_name" required placeholder="Ex: Imprimante Xerox">
+                </div>
+                <div class="form-group">
+                    <label>Catégorie *</label>
+                    <select name="category" required>
+                        <option value="">-- Sélectionner --</option>
+                        {% for c in categories %}
+                        <option value="{{ c }}">{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Prix d'achat (FCFA) *</label>
+                    <input type="number" name="purchase_price" min="0" step="100" required placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label>Date d'achat *</label>
+                    <input type="date" name="purchase_date" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Emplacement</label>
+                    <input type="text" name="location" placeholder="Ex: Bâtiment A, salle 12">
+                </div>
+                <div class="form-group">
+                    <label>Fournisseur</label>
+                    <input type="text" name="supplier" placeholder="Nom du fournisseur">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Numéro de série</label>
+                    <input type="text" name="serial_number" placeholder="N° de série">
+                </div>
+                <div class="form-group"></div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="3" placeholder="Informations complémentaires..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="/accounting/assets">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

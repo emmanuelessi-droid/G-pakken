@@ -1,0 +1,154 @@
+﻿{% extends "base.html" %}
+{% block title %}{% if expense %}Modifier{% else %}Ajouter{% endif %} une dépense{% endblock %}
+{% block page_title %}{% if expense %}Modifier{% else %}Ajouter{% endif %} une dépense{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+<span><i data-lucide="trending-down" width="16" height="16"></i> {% if expense %}Modifier{% else %}Ajouter{% endif %} une dépense</span>
+        <a class="btn btn-sm" href="/accounting/expenses{% if preselect_family %}/{{ preselect_family }}{% endif %}">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data" action="{% if expense %}/accounting/expenses/{{ expense.id }}/edit{% else %}/accounting/expenses/add{% endif %}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="description" id="description" value="{{ expense.description if expense else '' }}" placeholder=" " required>
+                        <label for="description">Description *</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="number" name="amount" id="amount" value="{{ expense.amount if expense else '' }}" placeholder=" " min="0" required>
+                        <label for="amount">Montant (FCFA) *</label>
+                    </div>
+                </div>
+            </div>
+<div class="form-row">
+                <div class="form-group" style="grid-column:1/-1">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Famille</label>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                        {% for f in expense_families %}
+                        <label class="checkbox-chip">
+                            <input type="radio" name="family" value="{{ f.key }}" onchange="updateCatGroup()" {% if (preselect_family == f.key) or (not preselect_family and loop.first) %}checked{% endif %}>
+                            {{ f.label }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Catégorie *</label>
+                    <select name="category" id="category-select" required>
+                        <option value="">-- Sélectionner --</option>
+                        {% for f in expense_families %}
+                        <optgroup label="{{ f.label }}" data-family="{{ f.key }}">
+                            {% for c in f.categories %}
+                            <option value="{{ c }}" {% if expense and expense.category == c %}selected{% endif %}>{{ c }}</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% endfor %}
+                        {% if expense and expense.category and expense.category not in expense_families|map(attribute='categories')|sum(start=[]) %}
+                        <optgroup label="Catégorie existante" data-family="{{ preselect_family }}">
+                            <option value="{{ expense.category }}" selected>{{ expense.category }}</option>
+                        </optgroup>
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="floating-group">
+                        <input type="text" name="subcategory" id="subcategory" value="{{ expense.subcategory if expense else '' }}" placeholder=" ">
+                        <label for="subcategory">Sous-catégorie</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Service</label>
+                    <select name="service">
+                        {% for s in services %}
+                        <option value="{{ s }}" {% if expense and expense.service == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Statut</label>
+                    <select name="status">
+                        <option value="draft" {% if expense and expense.status == 'draft' %}selected{% endif %}>Brouillon</option>
+                        <option value="pending" {% if expense and expense.status == 'pending' %}selected{% endif %}>Soumettre directement</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px">Justificatif</label>
+                <div class="file-drop" style="flex:1">
+                    <div class="file-drop-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </div>
+                    <div class="file-drop-text">Cliquez ou glissez un fichier</div>
+                    <div class="file-drop-hint">PDF, JPG, PNG (max 5 Mo)</div>
+                    <input type="file" name="justification" accept=".pdf,.jpg,.jpeg,.png" style="display:none">
+                </div>
+                <div class="file-preview-list"></div>
+                {% if expense and expense.justification_file %}
+<p style="margin-top:0.5rem;font-size:0.85rem">
+                    Fichier actuel : <a href="{{ expense.justification_file }}" target="_blank">Télécharger</a>
+                </p>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <div class="floating-group">
+                    <textarea name="notes" id="notes" rows="3" placeholder=" ">{{ expense.notes if expense else '' }}</textarea>
+                    <label for="notes">Notes (optionnelles)</label>
+                </div>
+            </div>
+<div class="form-actions" style="margin-top:1.5rem">
+                <button class="btn btn-primary" type="submit">{% if expense %}Enregistrer les modifications{% else %}Ajouter la dépense{% endif %}</button>
+                <a class="btn" href="/accounting/expenses{% if preselect_family %}/{{ preselect_family }}{% endif %}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+<style>
+.checkbox-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-light);
+    transition: var(--transition);
+    user-select: none;
+}
+.checkbox-chip:hover { border-color: var(--orange); color: var(--orange); }
+.checkbox-chip:has(input:checked) {
+    border-color: var(--orange);
+    background: var(--orange-soft);
+    color: var(--orange);
+    font-weight: 600;
+}
+.checkbox-chip input { display: none; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+function updateCatGroup() {
+    const fam = document.querySelector('input[name="family"]:checked');
+    if (!fam) return;
+    const sel = document.getElementById('category-select');
+    const og = sel.querySelector('optgroup[data-family="' + fam.value + '"]');
+    if (og && !sel.value) {
+        const op = og.querySelector('option');
+        if (op) op.selected = true;
+    }
+}
+</script>
+{% endblock %}

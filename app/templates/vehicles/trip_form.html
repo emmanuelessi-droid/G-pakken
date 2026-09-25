@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{% if trip %}Modifier{% else %}Nouveau{% endif %} trajet{% endblock %}
+{% block page_title %}{% if trip %}Modifier{% else %}Nouveau{% endif %} trajet - Carnet de bord{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="surface-card" style="max-width:860px">
+    <div class="surface-head">
+        <span><i data-lucide="book-open" width="16" height="16"></i> {% if trip %}Modifier{% else %}Nouveau{% endif %} trajet</span>
+        <a class="btn btn-sm" href="{{ url_for('vehicles.trips') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date du trajet</label>
+                    <input type="date" name="trip_date" value="{{ trip.trip_date if trip else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="status">
+                        {% for k, lab in trip_status_labels.items() %}
+                        <option value="{{ k }}" {% if trip and trip.status == k %}selected{% elif not trip and k == 'completed' %}selected{% endif %}>{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Véhicule *</label>
+                    <select name="vehicle_id" required>
+                        <option value="">-- Choisir un véhicule --</option>
+                        {% for v in vehicles %}
+                        <option value="{{ v.id }}" {% if trip and trip.vehicle_id == v.id %}selected{% endif %}>{{ v.vehicle_number }} ({{ v.plate }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Chauffeur</label>
+                    <select name="driver_id">
+                        <option value="">-- Choisir --</option>
+                        {% for d in drivers %}
+                        <option value="{{ d.id }}" {% if trip and trip.driver_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Circuit (optionnel)</label>
+                    <select name="circuit_id">
+                        <option value="">-- Choisir --</option>
+                        {% for c in circuits %}
+                        <option value="{{ c.id }}" {% if trip and trip.circuit_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nombre d'enfants (auto si selectionnes)</label>
+                    <input type="number" name="children_count" value="{{ trip.children_count if trip else '' }}" min="0">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Heure de départ</label>
+                    <input type="time" name="departure_time" value="{{ trip.departure_time if trip else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Heure d'arrivée</label>
+                    <input type="time" name="arrival_time" value="{{ trip.arrival_time if trip else '' }}">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Kilométrage de départ</label>
+                    <input type="number" name="km_start" value="{{ trip.km_start|round|int if trip else '' }}" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Kilométrage d'arrivée</label>
+                    <input type="number" name="km_end" value="{{ trip.km_end|round|int if trip else '' }}" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Consommation moyenne (L/100km)</label>
+                    <input type="number" name="avg_consumption" value="{{ trip.avg_consumption if trip else '' }}" step="0.1" min="0" placeholder="Ex: 12.5">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Enfants transportes</label>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0.6rem">
+                    {% for s in students %}
+                    <label style="font-size:0.85rem;display:flex;align-items:center;gap:6px">
+                        <input type="checkbox" name="student_ids" value="{{ s.id }}" {% if trip and s.id in selected_ids %}checked{% endif %}>
+                        {{ s.full_name }}{% if s.class_name %} <small style="color:var(--muted)">({{ s.class_name }})</small>{% endif %}
+                    </label>
+                    {% endfor %}
+                </div>
+                <small style="color:var(--muted)">Cochez les enfants pour le nombre d'enfants automatique.</small>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2">{{ trip.notes if trip else '' }}</textarea>
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="{{ url_for('vehicles.trips') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

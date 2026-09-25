@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Recherche{% endblock %}
+{% block page_title %}Recherche{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="search" width="16" height="16"></i> Recherche</span></div>
+    <div class="surface-body">
+        <form method="get" action="/recherche" style="display:flex;gap:10px;margin-bottom:20px">
+            <input type="text" name="q" value="{{ q }}" placeholder="Rechercher..." style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid var(--border);font-size:.9rem;outline:none">
+            <button type="submit" class="btn">Rechercher</button>
+        </form>
+        {% if q %}
+        <h4 style="margin:0 0 12px;font-size:.9rem">Eleves ({{ students|length }})</h4>
+        {% if students %}
+        <div class="table-wrap" style="margin-bottom:20px">
+            <table class="table"><thead><tr><th>Nom</th><th>Classe</th><th>Matricule</th><th></th></tr></thead>
+                <tbody>{% for s in students %}<tr><td>{{ s.full_name }}</td><td>{{ s.class_name }}</td><td>{{ s.matricule or '-' }}</td><td><a class="btn btn-sm" href="/students/profile/{{ s.id }}">Voir</a></td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+        {% else %}<p style="color:var(--text-secondary)">Aucun eleve trouve.</p>{% endif %}
+        <h4 style="margin:0 0 12px;font-size:.9rem">Parents ({{ parents|length }})</h4>
+        {% if parents %}
+        <div class="table-wrap" style="margin-bottom:20px">
+            <table class="table"><thead><tr><th>Nom</th><th>Telephone</th><th>Email</th><th></th></tr></thead>
+                <tbody>{% for p in parents %}<tr><td>{{ p.full_name }}</td><td>{{ p.phone or '-' }}</td><td>{{ p.email or '-' }}</td><td><a class="btn btn-sm" href="/parents/edit/{{ p.id }}">Voir</a></td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+        {% else %}<p style="color:var(--text-secondary)">Aucun parent trouve.</p>{% endif %}
+        <h4 style="margin:0 0 12px;font-size:.9rem">Personnel ({{ staff|length }})</h4>
+        {% if staff %}
+        <div class="table-wrap" style="margin-bottom:20px">
+            <table class="table"><thead><tr><th>Nom</th><th>Poste</th><th>Departement</th><th></th></tr></thead>
+                <tbody>{% for s in staff %}<tr><td>{{ s.full_name }}</td><td>{{ s.position }}</td><td>{{ s.department or '-' }}</td><td><a class="btn btn-sm" href="/staff/profile/{{ s.id }}">Voir</a></td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+        {% else %}<p style="color:var(--text-secondary)">Aucun personnel trouve.</p>{% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

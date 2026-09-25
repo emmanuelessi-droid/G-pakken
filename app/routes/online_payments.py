@@ -1,18 +1,33 @@
-import json
 import secrets
-from datetime import datetime, timedelta
+import hmac
+import hashlib
+from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
-from app.auth import login_required, get_user_initials
+from app.auth import login_required, permission_required, get_user_initials
 from app.db import get_db, fetch_settings
 from helpers import create_notification, notify_deletion
+import config
 
 online_payments_bp = Blueprint('online_payments', __name__)
+
+def _verify_payment_webhook_signature():
+    """Verify the payment gateway webhook signature (HMAC-SHA256 of the raw
+    body). Fails closed when no WEBHOOK_SECRET is configured."""
+    secret = config.WEBHOOK_SECRET
+    if not secret:
+        return False
+    signature = request.headers.get('X-Webhook-Signature', '') or request.headers.get('X-Signature', '')
+    if not signature:
+        return False
+    computed = hmac.new(secret.encode('utf-8'), request.get_data(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(computed, signature.lower())
 
 def _generate_ref(prefix='ONL'):
     return f"{prefix}-{datetime.now().strftime('%Y%m%d')}-{secrets.token_hex(4).upper()}"
 
 @online_payments_bp.route('/paiements')
 @login_required
+@permission_required('online_payments.view')
 def dashboard():
     user = session['user']
     school_id = user['school_id']
@@ -105,6 +120,7 @@ def dashboard():
 
 @online_payments_bp.route('/paiements/effectuer', methods=['GET', 'POST'])
 @login_required
+@permission_required('online_payments.manage')
 def effectuer():
     user = session['user']
     school_id = user['school_id']
@@ -189,6 +205,7 @@ def effectuer():
 
 @online_payments_bp.route('/paiements/transactions')
 @login_required
+@permission_required('online_payments.view')
 def transactions():
     user = session['user']
     school_id = user['school_id']
@@ -229,6 +246,7 @@ def transactions():
 
 @online_payments_bp.route('/paiements/recu/<int:id>')
 @login_required
+@permission_required('online_payments.view')
 def recu(id):
     user = session['user']
     school_id = user['school_id']
@@ -266,6 +284,7 @@ def recu(id):
 
 @online_payments_bp.route('/paiements/requetes')
 @login_required
+@permission_required('online_payments.view')
 def requetes():
     user = session['user']
     school_id = user['school_id']
@@ -286,6 +305,7 @@ def requetes():
 
 @online_payments_bp.route('/paiements/requetes/<int:id>/approuver', methods=['POST'])
 @login_required
+@permission_required('online_payments.manage')
 def approuver_requete(id):
     user = session['user']
     school_id = user['school_id']
@@ -319,6 +339,7 @@ def approuver_requete(id):
 
 @online_payments_bp.route('/paiements/requetes/<int:id>/rejeter', methods=['POST'])
 @login_required
+@permission_required('online_payments.manage')
 def rejeter_requete(id):
     user = session['user']
     school_id = user['school_id']
@@ -344,6 +365,7 @@ def rejeter_requete(id):
 
 @online_payments_bp.route('/paiements/transactions/<int:id>/supprimer', methods=['POST'])
 @login_required
+@permission_required('online_payments.manage')
 def supprimer_transaction(id):
     user = session['user']
     school_id = user['school_id']
@@ -366,6 +388,7 @@ def supprimer_transaction(id):
 
 @online_payments_bp.route('/paiements/api/stats')
 @login_required
+@permission_required('online_payments.view')
 def api_stats():
     user = session['user']
     school_id = user['school_id']
@@ -439,6 +462,8 @@ def initier_paiement():
 
 @online_payments_bp.route('/paiements/webhook', methods=['POST'])
 def webhook():
+    if not _verify_payment_webhook_signature():
+        return jsonify({'received': False, 'error': 'Signature invalide.'}), 401
     data = request.get_json(silent=True) or {}
     reference = data.get('reference', '') or data.get('client_reference', '')
     gateway_status = data.get('status', '') or data.get('event_type', '')

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Reçus & factures{% endblock %}
+{% block content %}
+{% include "payments/subnav.html" %}
+
+<div class="hero-dashboard">
+  <div>
+    <h1><i data-lucide="file-check" width="22" height="22"></i> Reçus & factures</h1>
+    <p class="text-muted">Reçus émis automatiquement lors de la validation des paiements scolaires.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('payments.billing_payments') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour aux paiements</a>
+</div>
+
+<div class="surface-card">
+  <div class="surface-header">
+    <h3 style="margin:0"><i data-lucide="receipt-text" width="18" height="18"></i> Liste des reçus</h3>
+    <div class="btn-group">{% include "components/export_buttons.html" %}</div>
+  </div>
+  <div class="surface-body" style="padding-top:0">
+    <table class="table table-hover table-striped" id="billing-receipts-datatable">
+      <thead>
+        <tr>
+          <th>N°</th><th>Élève</th><th>Date</th><th>Montant</th><th>Statut</th><th class="no-export">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in recus %}
+        <tr>
+          <td><code>{{ r['receipt_number'] }}</code></td>
+          <td><strong>{{ r['student_name'] }}</strong></td>
+          <td>{{ r['payment_date'] or r['generated_at'] or '—' }}</td>
+          <td class="t-right"><strong>{{ "{:,.0f}".format(r['amount']) }} F</strong></td>
+          <td>
+            {% set st = r['status'] %}
+            {% if st == 'validated' %}
+            <span class="badge badge-success">{{ status_labels.get(st, st) }}</span>
+            {% elif st == 'pending' %}
+            <span class="badge badge-warning">{{ status_labels.get(st, st) }}</span>
+            {% elif st == 'cancelled' %}
+            <span class="badge badge-error">{{ status_labels.get(st, st) }}</span>
+            {% else %}
+            <span class="badge badge-info">{{ status_labels.get(st, st) }}</span>
+            {% endif %}
+          </td>
+          <td class="no-export">
+            <a class="btn btn-primary btn-sm" href="{{ url_for('payments.billing_receipt', id=r['payment_id']) }}"><i data-lucide="eye" width="14" height="14"></i> Voir le reçu</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-state">Aucun reçu émis pour l'instant.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  App.DataTable.init('#billing-receipts-datatable', { order: [[0, 'desc']] });
+  lucide.createIcons();
+});
+</script>
+{% endblock %}

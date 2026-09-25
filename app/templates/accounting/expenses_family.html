@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}{{ family.label }}{% endblock %}
+{% block page_title %}{{ family.label }}{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div style="display:flex;align-items:center;gap:0.9rem;margin-bottom:1.25rem;flex-wrap:wrap">
+    <a class="btn btn-sm" href="/accounting/expenses">&larr; Dépenses</a>
+    <div class="stat-icon" style="background:{% if family.key == 'personnel' %}#e8f5e9;color:#2e7d32{% elif family.key == 'fonctionnement' %}#fff3e0;color:#e65100{% else %}#e3f2fd;color:#1565c0{% endif %}">
+        <i data-lucide="{{ family.icon }}" width="22" height="22"></i>
+    </div>
+    <strong style="font-size:1.2rem">{{ family.label }}</strong>
+</div>
+
+<div class="stats-grid-3" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:{% if family.key == 'personnel' %}#e8f5e9;color:#2e7d32{% elif family.key == 'fonctionnement' %}#fff3e0;color:#e65100{% else %}#e3f2fd;color:#1565c0{% endif %};">
+            <i data-lucide="{{ family.icon }}" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(fam_total) }} FCFA</strong>
+            <span>Total {{ family.label }}</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;">
+            <i data-lucide="calendar" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(month_total) }} FCFA</strong>
+            <span>Dépenses du mois</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;">
+            <i data-lucide="list" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ expenses|length }}</strong>
+            <span>Opérations</span>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-bottom:1.5rem">
+    <div class="surface-head">
+        <span><i data-lucide="pie-chart" width="16" height="16"></i> Catégories de {{ family.short }}</span>
+    </div>
+    <div class="surface-body">
+        <div class="grid-2">
+            {% for c in fam_cats %}
+            <a href="?category={{ c.name }}" style="text-decoration:none" class="activity-card {% if category == c.name %}nav-card-keep{% endif %}">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-weight:600">{{ c.name }}</span>
+                    <strong>{{ "{:,.0f}".format(c.total) }} FCFA</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <small style="color:var(--muted)">{{ c.total|int }} FCFA enregistres</small>
+                    <i data-lucide="eye" width="16" height="16" style="color:var(--muted)"></i>
+                </div>
+            </a>
+            {% else %}
+            <div class="empty-state" style="grid-column:1/-1">
+                <div class="empty-state-icon"><i data-lucide="inbox" width="32" height="32"></i></div>
+                <h3>Aucune catégorie</h3>
+                <p>Les dépenses de cette famille apparaîtront ici.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="trending-down" width="16" height="16"></i> Dépenses {{ family.short }}</span>
+        <a class="btn btn-sm btn-primary" href="/accounting/expenses/add?family={{ family.key }}">+ Ajouter une dépense</a>
+    </div>
+    <div class="surface-body">
+        <div style="display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap;align-items:center">
+            <a class="btn btn-sm {% if period == 'all' %}btn-primary{% endif %}" href="?period=all{% if year %}&year={{ year }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Tout</a>
+            <a class="btn btn-sm {% if period == 'month' %}btn-primary{% endif %}" href="?period=month{% if year %}&year={{ year }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Ce mois</a>
+            <a class="btn btn-sm {% if period == 'year' %}btn-primary{% endif %}" href="?period=year{% if year %}&year={{ year }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Cette année</a>
+            <select style="width:auto" aria-label="Filtrer par année" onchange="window.location='?period={{ period }}&year='+this.value{% if category %}+'&category={{ category }}'{% endif %}">
+                <option value="" {% if not year %}selected{% endif %}>Toutes les années</option>
+                {% for y in years %}
+                <option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+            {% if category %}
+            <a class="btn btn-sm" href="?period={{ period }}{% if year %}&year={{ year }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Effacer le filtre catégorie</a>
+            {% endif %}
+            <form method="get" style="display:inline-flex;gap:6px;align-items:center;margin:0">
+                <input type="hidden" name="period" value="{{ period }}">
+                <input type="hidden" name="year" value="{{ year }}">
+                {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+                <label style="margin:0;font-size:0.8rem;color:#6b7280">Du</label>
+                <input type="date" name="date_from" value="{{ date_from }}" onchange="this.form.submit()" style="width:auto;font-size:0.8rem">
+                <label style="margin:0;font-size:0.8rem;color:#6b7280">Au</label>
+                <input type="date" name="date_to" value="{{ date_to }}" onchange="this.form.submit()" style="width:auto;font-size:0.8rem">
+                {% if date_from or date_to %}
+                <a class="btn btn-sm" href="?period={{ period }}">Effacer</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#family-expenses-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#family-expenses-table' %}{% set export_name = 'depenses-' + family.key %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if expenses %}
+        <div class="table-wrap">
+            <table class="table datatable sortable-table" id="family-expenses-table">
+                <thead>
+                    <tr>
+                        <th class="sortable">Référence <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Date <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Catégorie <span class="sort-icon">&#8597;</span></th>
+                        <th>Description</th>
+                        <th class="sortable" style="text-align:right">Montant <span class="sort-icon">&#8597;</span></th>
+                        <th class="sortable">Statut <span class="sort-icon">&#8597;</span></th>
+                        <th>Justificatif</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in expenses %}
+                    <tr>
+                        <td><strong>{{ e.reference }}</strong></td>
+                        <td>{{ e.created_at[:10] }}</td>
+                        <td><a href="?category={{ e.category_label }}" style="text-decoration:none"><span class="badge badge-active">{{ e.category_label }}</span></a>{% if e.subcategory %}<br><small style="color:var(--text-secondary)">{{ e.subcategory }}</small>{% endif %}</td>
+                        <td>{{ e.description }}{% if e.notes %}<br><small style="color:var(--text-secondary)">{{ e.notes[:80] }}{% if e.notes|length > 80 %}...{% endif %}</small>{% endif %}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(e.amount) }} FCFA</strong></td>
+                        <td>
+                            {% if e.status == 'draft' %}
+                            <span class="badge badge-secondary">Brouillon</span>
+                            {% elif e.status == 'pending' %}
+                            <span class="badge badge-warning">En attente</span>
+                            {% elif e.status == 'validated' %}
+                            <span class="badge badge-info">Validée</span>
+                            {% elif e.status == 'paid' %}
+                            <span class="badge badge-success">Payée</span>
+                            {% elif e.status == 'rejected' %}
+                            <span class="badge badge-danger">Rejetée</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if e.justification_file %}
+                            <a class="btn btn-sm btn-outline" href="{{ e.justification_file }}" target="_blank" title="Télécharger le justificatif">
+                                <i data-lucide="file-text" width="14" height="14"></i>
+                            </a>
+                            {% else %}
+                            <span style="color:var(--text-secondary);font-size:0.8rem">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if e.status == 'draft' %}
+                            <div style="display:flex;gap:4px;flex-wrap:wrap">
+                                <form method="POST" action="/accounting/expenses/{{ e.id }}/submit" style="display:inline">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-primary" type="submit"><i data-lucide="send" width="14" height="14"></i> Soumettre</button>
+                                </form>
+                                <a class="btn btn-sm" href="/accounting/expenses/{{ e.id }}/edit"><i data-lucide="pencil" width="14" height="14"></i> Modifier</a>
+                                <form method="POST" action="/accounting/expenses/{{ e.id }}/delete" style="display:inline" onsubmit="return confirm('Supprimer cette dépense ?')">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-danger" type="submit"><i data-lucide="trash-2" width="14" height="14"></i> Supprimer</button>
+                                </form>
+                            </div>
+                            {% elif e.status == 'pending' %}
+                            <div style="display:flex;gap:4px;flex-wrap:wrap">
+                                <form method="POST" action="/accounting/expenses/{{ e.id }}/validate" style="display:inline">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-success" type="submit"><i data-lucide="check" width="14" height="14"></i> Valider</button>
+                                </form>
+                                <form method="POST" action="/accounting/expenses/{{ e.id }}/reject" style="display:inline" onsubmit="return confirm('Rejeter cette dépense ?')">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-danger" type="submit"><i data-lucide="x" width="14" height="14"></i> Rejeter</button>
+                                </form>
+                            </div>
+                            {% elif e.status == 'validated' %}
+                            <form method="POST" action="/accounting/expenses/{{ e.id }}/pay" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                <select name="payment_source" id="payment_source_{{ e.id }}" onchange="updateAccounts({{ e.id }})" style="font-size:0.8rem;padding:2px 4px">
+                                    <option value="cash">Caisse</option>
+                                    <option value="bank">Banque</option>
+                                </select>
+                                <select name="account_id" id="account_select_{{ e.id }}" style="font-size:0.8rem;padding:2px 4px">
+                                    <optgroup label="Caisses">
+                                        {% for a in cash_accounts %}
+                                        <option value="{{ a.id }}" data-type="cash">{{ a.name }} ({{ "{:,.0f}".format(a.balance) }} FCFA)</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                    <optgroup label="Banques">
+                                        {% for a in bank_accounts %}
+                                        <option value="{{ a.id }}" data-type="bank">{{ a.account_name }} — {{ a.bank_name }} ({{ "{:,.0f}".format(a.balance) }} FCFA)</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                </select>
+                                <button class="btn btn-sm btn-primary" type="submit"><i data-lucide="credit-card" width="14" height="14"></i> Payer</button>
+                            </form>
+                            {% elif e.status == 'paid' %}
+                            <span class="badge badge-success" style="font-size:0.85rem"><i data-lucide="check-circle" width="14" height="14"></i> Payée</span>
+                            {% elif e.status == 'rejected' %}
+                            <span style="color:var(--text-secondary);font-size:0.8rem">Aucune action</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="family-expenses-pagination">
+            <span class="pagination-info">1-{{ [expenses|length, 10]|min }} sur {{ expenses|length }}</span>
+            <div class="pagination-pages"></div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="trending-down" width="32" height="32"></i></div>
+            <h3>Aucune dépense dans {{ family.label }}</h3>
+            <p>Ajoutez la première dépense de cette famille.</p>
+            <a class="btn btn-primary" href="/accounting/expenses/add?family={{ family.key }}">Ajouter une dépense</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateAccounts(id) {
+    var source = document.getElementById('payment_source_' + id).value;
+    var select = document.getElementById('account_select_' + id);
+    for (var i = 0; i < select.options.length; i++) {
+        var opt = select.options[i];
+        if (opt.tagName === 'OPTGROUP') continue;
+        if (source === 'cash' && opt.getAttribute('data-type') === 'cash') {
+            opt.style.display = '';
+        } else if (source === 'bank' && opt.getAttribute('data-type') === 'bank') {
+            opt.style.display = '';
+        } else {
+            opt.style.display = 'none';
+        }
+    }
+    var firstVisible = null;
+    for (var i = 0; i < select.options.length; i++) {
+        if (select.options[i].style.display !== 'none') {
+            firstVisible = select.options[i].value;
+            break;
+        }
+    }
+    if (firstVisible) select.value = firstVisible;
+}
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('[id^="payment_source_"]').forEach(function(el) {
+        var id = el.id.replace('payment_source_', '');
+        updateAccounts(id);
+    });
+});
+</script>
+{% if expenses %}
+<script>
+App.Pagination.init({
+    container: document.getElementById('family-expenses-pagination'),
+    items: document.querySelectorAll('#family-expenses-table tbody tr'),
+    perPage: 10,
+});
+</script>
+{% endif %}
+{% endblock %}

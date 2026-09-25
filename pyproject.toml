@@ -1,13 +1,60 @@
 [project]
-name = "2026-04-20-je-veux-une-application-de-gestion"
-version = "0.1.0"
-description = "Add your description here"
+name = "maison-pakken-gestion"
+version = "2.0.0"
+description = "Application de gestion scolaire tout-en-un"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = [
-    "openpyxl>=3.1.5",
-    "pyinstaller>=6.19.0",
-    "pywebview>=6.2.1",
-    "reportlab>=4.4.10",
-    "uvicorn>=0.44.0",
+license = { text = "Proprietary" }
+authors = [
+    { name = "Maison Pakken" },
 ]
+
+dependencies = [
+    "flask>=3.1",
+    "python-dotenv>=1.0",
+    "reportlab>=6.3",
+    "openpyxl>=3.1",
+    "gunicorn>=21.2",
+    "pywebpush>=2.3.0",
+    "py-vapid>=1.9.0",
+    "cryptography>=48.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "PL"]
+ignore = ["E501", "PLR0913", "PLR0912", "PLR0911", "PLR0915"]
+
+[tool.ruff.lint.per-file-ignores]
+"db.py" = ["E402"]
+"app/__init__.py" = ["E402"]
+"helpers.py" = ["E402"]
+"auth.py" = ["E402"]
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "space"
+line-ending = "auto"
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

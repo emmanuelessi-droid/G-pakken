@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:760px">
+    <div class="surface-head">
+        <span><i data-lucide="book-open" width="16" height="16"></i> {{ page_title }}</span>
+        <a href="{{ url_for('sirh.formations') }}" class="btn btn-sm">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            {% if not item %}
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}" {% if pre_staff_id|string == s.id|string %}selected{% endif %}>{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <div class="form-group">
+                <label>Employe</label>
+                <input type="text" class="form-control" value="{{ item.full_name if item.full_name else '' }}" disabled>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label>Intitule de la formation *</label>
+                <input type="text" name="titre" class="form-control" value="{{ item.titre if item else '' }}" placeholder="Ex : Formation premiers secours, Atelier pedagogique..." required>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Organisme / Prestataire</label>
+                    <input type="text" name="organisme" class="form-control" value="{{ item.organisme if item and item.organisme else '' }}" placeholder="Ex : Croix-Rouge, Ministere...">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select name="type" class="form-control">
+                        {% for k, v in type_labels.items() %}
+                        <option value="{{ k }}" {% if item and item.type == k %}selected{% endif %}>{{ v }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Date de debut</label>
+                    <input type="date" name="start_date" class="form-control" value="{{ item.start_date if item and item.start_date else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Date de fin</label>
+                    <input type="date" name="end_date" class="form-control" value="{{ item.end_date if item and item.end_date else '' }}">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Duree (heures)</label>
+                    <input type="number" name="duree_heures" class="form-control" min="0" step="0.5" value="{{ item.duree_heures if item and item.duree_heures is not none and item.duree_heures else 0 }}">
+                </div>
+                <div class="form-group">
+                    <label>Cout (FCFA)</label>
+                    <input type="number" name="cout" class="form-control" min="0" step="500" value="{{ item.cout|int if item and item.cout else 0 }}">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Financement</label>
+                    <select name="financement" class="form-control">
+                        {% for k, v in financement_labels.items() %}
+                        <option value="{{ k }}" {% if item and item.financement == k %}selected{% endif %}>{{ v }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Certification / Diplome</label>
+                    <input type="text" name="certification" class="form-control" value="{{ item.certification if item and item.certification else '' }}" placeholder="Ex : Attestation PSC1">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Statut</label>
+                <select name="statut" class="form-control">
+                    {% for k, v in statut_labels.items() %}
+                    <option value="{{ k }}" {% if item and item.statut == k %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" class="form-control" rows="2" placeholder="Objectifs, contenu de la formation...">{{ item.description if item and item.description else '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" class="form-control" rows="2" placeholder="Commentaires internes...">{{ item.notes if item and item.notes else '' }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a href="{{ url_for('sirh.formations') }}" class="btn">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

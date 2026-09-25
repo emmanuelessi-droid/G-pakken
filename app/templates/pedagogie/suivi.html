@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Suivi individuel{% endblock %}
+{% block page_title %}Suivi individuel{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div style="display:flex;gap:.5rem;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
+    <form method="GET" style="display:flex;gap:.5rem;align-items:center">
+        <select name="student_id" class="form-control" style="width:auto" onchange="this.form.submit()">
+            <option value="">Tous les eleves</option>
+            {% for s in students %}
+            <option value="{{ s.id }}" {% if student_filter|int == s.id %}selected{% endif %}>{{ s.full_name }} ({{ s.class_name }})</option>
+            {% endfor %}
+        </select>
+        {% if student_filter %}<a href="{{ url_for('pedagogie.suivi') }}" class="btn btn-sm btn-ghost">Tout voir</a>{% endif %}
+    </form>
+    <a href="{{ url_for('pedagogie.add_suivi') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Ajouter un suivi</a>
+</div>
+
+<div class="grid-2">
+    {% for s in items %}
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="user" width="16" height="16"></i> {{ s.student_name }} <span class="badge badge-primary">{{ s.class_name }}</span></span>
+            <span style="font-size:.75rem;color:#64748b">{{ s.suivi_date }}</span>
+        </div>
+        <div class="surface-body">
+            {% if s.forces %}<div style="margin-bottom:.5rem"><strong style="color:#16a34a;font-size:.8rem">Forces</strong><div style="font-size:.83rem">{{ s.forces }}</div></div>{% endif %}
+            {% if s.difficultes %}<div style="margin-bottom:.5rem"><strong style="color:#dc2626;font-size:.8rem">Difficultes</strong><div style="font-size:.83rem">{{ s.difficultes }}</div></div>{% endif %}
+            {% if s.evolution %}<div style="margin-bottom:.5rem"><strong style="color:#2563eb;font-size:.8rem">Evolution</strong><div style="font-size:.83rem">{{ s.evolution }}</div></div>{% endif %}
+            {% if s.observations %}<div style="margin-bottom:.5rem"><strong style="font-size:.8rem">Observations</strong><div style="font-size:.83rem;color:#475569">{{ s.observations }}</div></div>{% endif %}
+            {% if s.photos %}
+            <div class="pedagogie-gallery" style="margin:.5rem 0">
+                {% for p in s.photos.split('\n') %}
+                <a href="{{ p }}" target="_blank"><img src="{{ p }}" alt=""></a>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.5rem;font-size:.72rem;color:#94a3b8">
+                <span>{{ s.teacher_name or '' }}</span>
+                <div style="display:flex;gap:.25rem">
+                    <a href="{{ url_for('pedagogie.edit_suivi', id=s.id) }}" class="btn btn-xs">Modifier</a>
+                    <form method="POST" action="{{ url_for('pedagogie.delete_suivi', id=s.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce suivi ?')">
+                        <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="surface-card" style="grid-column:1/-1"><div class="surface-body" style="padding:2rem;text-align:center;color:#64748b">Aucun suivi enregistre</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

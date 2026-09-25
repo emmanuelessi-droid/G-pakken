@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Ajouter un document{% endblock %}
+{% block page_title %}Ajouter un document véhicule{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="surface-card" style="max-width:720px">
+    <div class="surface-head">
+        <span><i data-lucide="file-plus" width="16" height="16"></i> Nouveau document</span>
+        <a class="btn btn-sm" href="{{ url_for('vehicles.documents') }}"><i data-lucide="arrow-left" width="16" height="16"></i> Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Type de document *</label>
+                <select name="doc_type" required>
+                    {% for k, lab in doc_type_labels.items() %}
+                    <option value="{{ k }}">{{ lab }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Titre</label>
+                <input type="text" name="title" placeholder="Ex: Assurance véhicule 2026">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Véhicule (optionnel)</label>
+                    <select name="vehicle_id">
+                        <option value="">-- Choisir un véhicule --</option>
+                        {% for v in vehicles %}
+                        <option value="{{ v.id }}">{{ v.vehicle_number }} ({{ v.plate }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Chauffeur (optionnel)</label>
+                    <select name="driver_id">
+                        <option value="">-- Choisir un chauffeur --</option>
+                        {% for d in drivers %}
+                        <option value="{{ d.id }}">{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date d'expiration</label>
+                    <input type="date" name="expires_at">
+                </div>
+                <div class="form-group">
+                    <label>Fichier (PDF, image)</label>
+                    <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2"></textarea>
+            </div>
+            <div class="form-actions" style="margin-top:1rem">
+                <button class="btn btn-primary" type="submit">Enregistrer</button>
+                <a class="btn" href="{{ url_for('vehicles.documents') }}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

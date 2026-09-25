@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_title %}{{ product.name }}{% endblock %}
+{% block content %}
+{% include 'stock/subnav.html' %}
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem">
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="package" width="16" height="16"></i> Fiche article</span>
+            <div style="display:flex;gap:6px">
+                <a class="btn btn-sm" href="{{ url_for('stock.edit_product', id=product.id) }}">Modifier</a>
+                <button class="btn btn-sm btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer {{ product.name }} ?" data-modal-type="danger" data-modal-action="{{ url_for('stock.delete_product', id=product.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+            </div>
+        </div>
+        <div class="surface-body">
+            <div style="display:flex;gap:1rem;align-items:flex-start;margin-bottom:1.2rem">
+                {% if product.photo_url %}
+                <img src="{{ product.photo_url }}" alt="" style="width:110px;height:110px;border-radius:12px;object-fit:cover">
+                {% else %}
+                <div style="width:110px;height:110px;border-radius:12px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#94a3b8"><i data-lucide="package" width="44" height="44"></i></div>
+                {% endif %}
+                <div>
+                    <h3 style="margin:0 0 0.4rem">{{ product.name }}</h3>
+                    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.5rem">
+                        {% if product.category %}<span class="badge badge-active">{{ product.category }}</span>{% endif %}
+                        {% if product.subcategory %}<span class="badge">{{ product.subcategory }}</span>{% endif %}
+                        {% if status == 'rupture' %}<span class="badge badge-unavailable">Rupture de stock</span>
+                        {% elif status == 'critique' %}<span class="badge badge-unavailable">Stock critique</span>
+                        {% elif status == 'faible' %}<span class="badge badge-warning">Stock faible</span>
+                        {% else %}<span class="badge badge-available">Stock OK</span>{% endif %}
+                    </div>
+                    <p style="color:var(--muted);margin:0">{{ product.description or 'Aucune description.' }}</p>
+                </div>
+            </div>
+
+            <div class="stats-grid-3">
+                <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="boxes" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ product.quantity|round(1) }} {{ product.unit }}</strong><span>Stock actuel</span></div></div>
+                <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="gauge" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ (product.min_stock or product.alert_threshold or 0)|round(1) }}</strong><span>Seuil min / max {{ product.max_stock or '-' }}</span></div></div>
+                <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="coins" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ '{:,}'.format((product.avg_price or product.price or 0)|round|int).replace(',', ' ') }} FCFA</strong><span>Prix moyen / unite</span></div></div>
+            </div>
+
+            <table class="table" style="margin-top:1rem">
+                <tbody>
+                    <tr><td style="width:200px;color:var(--muted)">Code article</td><td>{{ product.code or '-' }}</td></tr>
+                    <tr><td style="color:var(--muted)">Fournisseur</td><td>{% if supplier %}<a href="{{ url_for('stock.edit_supplier', id=supplier.id) }}">{{ supplier.name }}</a>{% else %}<span style="color:var(--muted)">Aucun</span>{% endif %}</td></tr>
+                    <tr><td style="color:var(--muted)">Emplacement</td><td>{{ product.location or '-' }}</td></tr>
+                    <tr><td style="color:var(--muted)">Consommation moyenne</td><td>{{ forecast.avg_daily or 0 }} {{ product.unit }}/jour {% if forecast.days_left is not none %}- rupture estimee dans <strong>{{ forecast.days_left }} jours</strong>{% else %}- pas de sortie recente{% endif %}</td></tr>
+                    {% if forecast.reorder > 0 %}<tr><td style="color:var(--muted)">Recommande</td><td>Commander ~{{ forecast.reorder }} {{ product.unit }} (couverture 14 jours)</td></tr>{% endif %}
+                    <tr><td style="color:var(--muted)">Notes</td><td>{{ product.notes or '-' }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="surface-head">
+            <span><i data-lucide="activity" width="16" height="16"></i> Actions rapides</span>
+        </div>
+        <div class="surface-body" style="display:flex;flex-direction:column;gap:0.6rem">
+            <a class="btn btn-primary" href="{{ url_for('stock.add_entry') }}">+ Entree de stock</a>
+            <a class="btn" href="{{ url_for('stock.add_exit') }}">- Sortie de stock</a>
+            <a class="btn" href="{{ url_for('stock.add_request') }}">Faire une demande</a>
+            <a class="btn" href="{{ url_for('stock.add_product') }}">+ Nouvel article</a>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="history" width="16" height="16"></i> Historique des mouvements</span></div>
+    <div class="surface-body">
+        {% if movements %}
+        <table class="table">
+            <thead><tr><th>Date</th><th>Type</th><th>Quantite</th><th>Reference</th><th>Responsable</th><th>Total</th></tr></thead>
+            <tbody>
+            {% for m in movements %}
+            <tr>
+                <td>{{ m.created_at[:16] }}</td>
+                <td>{% if m.movement_type == 'in' %}<span class="badge badge-available">Entree</span>{% elif m.movement_type == 'out' %}<span class="badge badge-unavailable">Sortie</span>{% else %}<span class="badge badge-warning">Correction</span>{% endif %}</td>
+                <td>{{ m.quantity|round(2) }} {{ product.unit }}</td>
+                <td>{{ m.reference or '-' }}</td>
+                <td>{{ m.responsible or m.supplier or '-' }}</td>
+                <td>{% if m.total_amount %}{{ '{:,}'.format(m.total_amount|round|int).replace(',', ' ') }} FCFA{% else %}-{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon"><i data-lucide="history" width="32" height="32"></i></div><h3>Aucun mouvement</h3></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

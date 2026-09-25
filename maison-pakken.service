@@ -1,5 +1,6 @@
 [Unit]
 Description=Maison Pakken - Application de gestion scolaire
+Documentation=https://maison-pakken.com
 After=network.target
 
 [Service]
@@ -8,15 +9,17 @@ User=maison-pakken
 Group=maison-pakken
 WorkingDirectory=/opt/maison-pakken
 EnvironmentFile=/opt/maison-pakken/.env
-ExecStart=/opt/maison-pakken/venv/bin/python /opt/maison-pakken/app.py
+ExecStart=/opt/maison-pakken/venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --timeout 120 --access-logfile /opt/maison-pakken/logs/access.log --error-logfile /opt/maison-pakken/logs/error.log --logger-class gunicorn.glogging.Logger 'run:app'
 Restart=always
 RestartSec=5
-StandardOutput=append:/opt/maison-pakken/logs/app.log
-StandardError=append:/opt/maison-pakken/logs/error.log
+StandardOutput=journal
+StandardError=journal
 
-# Security
+# Security hardening
 NoNewPrivileges=true
 ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
 ReadWritePaths=/opt/maison-pakken/data /opt/maison-pakken/static/uploads /opt/maison-pakken/logs
 
 [Install]

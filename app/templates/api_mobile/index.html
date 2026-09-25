@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title or "Module" }}{% endblock %}
+{% block page_title %}{{ page_title or "Module" }}{% endblock %}
+{% block content %}
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="package" width="16" height="16"></i> {{ page_title or "Module" }}</span></div>
+    <div class="surface-body"><p style="color:var(--text-secondary)">Module en cours de construction.</p></div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Carburant{% endblock %}
+{% block page_title %}Gestion du carburant{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="fuel" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_liters }} L</strong><span>Carburant total</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="wallet" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_cost }} FCFA</strong><span>Dépense totale</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="dollar-sign" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ avg_price }} FCFA</strong><span>Prix moyen / L</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="calendar" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ month_cost }} FCFA</strong><span>Carburant ce mois</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="fuel" width="16" height="16"></i> Relevés de carburant</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('vehicles.fleet') }}">+ Ajouter (fiche véhicule)</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="fuel-search" placeholder="Rechercher..." autocomplete="off">
+                </div>
+                <select style="margin-left:0.5rem;max-width:220px" onchange="location.href=this.value">
+                    <option value="{{ url_for('vehicles.fuel') }}" {% if not current_vehicle %}selected{% endif %}>Tous les véhicules</option>
+                    {% for v in vehicles %}
+                    <option value="{{ url_for('vehicles.fuel', vehicle_id=v.id) }}" {% if current_vehicle == v.id|string %}selected{% endif %}>{{ v.vehicle_number }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#fuel-table' %}{% set export_name = 'carburant' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if fuel %}
+        <div class="table-wrap">
+            <table class="table" id="fuel-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Véhicule</th>
+                        <th>Litres</th>
+                        <th>Coût</th>
+                        <th>Prix / L</th>
+                        <th>Station</th>
+                        <th>Notes</th>
+                        <th style="width:130px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in fuel %}
+                    <tr>
+                        <td>{{ f.date }}</td>
+                        <td><a href="{{ url_for('vehicles.detail', vehicle_id=f.vehicle_id) }}" style="text-decoration:none;color:inherit;font-weight:600">{{ f.vehicle_number }}</a></td>
+                        <td>{{ f.liters }} L</td>
+                        <td><strong>{{ f.cost }} FCFA</strong></td>
+                        <td>{{ (f.cost / f.liters)|round(1) if f.liters else '-' }}</td>
+                        <td>{{ f.station or '-' }}</td>
+                        <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ f.notes or '-' }}</td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="{{ url_for('vehicles.edit_fuel', id=f.id) }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer ce relevé du {{ f.date }} ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_fuel', id=f.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="fuel" width="32" height="32"></i></div>
+            <h3>Aucun relevé</h3>
+            <p>Ajoutez du carburant depuis la fiche d'un véhicule.</p>
+            <a class="btn btn-primary" href="{{ url_for('vehicles.fleet') }}">Voir le parc</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if fuel %}
+<script>
+$(document).ready(function () {
+    const table = $('#fuel-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        order: [[0, 'desc']],
+        pageLength: 15,
+        dom: 'tip',
+    });
+    $('#fuel-search').on('keyup', function () { table.search(this.value).draw(); });
+});
+</script>
+{% endif %}
+{% endblock %}

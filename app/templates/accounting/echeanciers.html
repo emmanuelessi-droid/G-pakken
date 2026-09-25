@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Échéanciers financiers{% endblock %}
+{% block page_title %}Échéanciers financiers — référentiel{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+{% set acts = schedules | selectattr('status','equalto','actif') | list %}
+{% set arch = schedules | selectattr('is_archived','equalto',1) | list %}
+
+<div class="kpi-row">
+    <div class="kpi-card">
+        <div class="kpi-value">{{ schedules|length }}</div>
+        <div class="kpi-label">Échéanciers total</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-value">{{ acts|length }}</div>
+        <div class="kpi-label">Actifs</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-value">{{ arch|length }}</div>
+        <div class="kpi-label">Archives</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-value">{{ (acts|sum(attribute='total'))|round|int }} FCFA</div>
+        <div class="kpi-label">Total échéances annuel (actifs)</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-value">{{ schedules|map(attribute='niveau')|list|unique|list|length }}</div>
+        <div class="kpi-label">Niveaux couverts</div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="calendar-clock" width="16" height="16"></i> Échéanciers référentiels</span>
+        <div class="surface-actions">
+            <a class="btn btn-primary btn-sm" href="{{ url_for('accounting.echeancier_form') }}">+ Nouvel échéancier</a>
+        </div>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#echeanciers-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#echeanciers-table' %}{% set export_name = 'echeanciers' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table datatable" id="echeanciers-table">
+                <thead>
+                    <tr>
+                        <th>Année scolaire</th>
+                        <th>Niveau</th>
+                        <th>Prestation</th>
+                        <th>Libellé</th>
+                        <th style="text-align:right">Total</th>
+                        <th>Échéances</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in schedules %}
+                    <tr>
+                        <td>{{ s.annee_scolaire }}</td>
+                        <td><span class="badge">{{ s.niveau }}</span></td>
+                        <td>{{ s.category }}</td>
+                        <td><strong>{{ s.label }}</strong></td>
+                        <td style="text-align:right">{{ "{:,.0f}".format(s.total) }} FCFA</td>
+                        <td>
+                            <a class="btn btn-xs btn-outline" href="{{ url_for('accounting.echeancier_items', id=s.id) }}">{{ s.nb_items }} échéance(s)</a>
+                        </td>
+                        <td>{% if s.is_archived %}<span class="badge">archivé</span>{% else %}<span class="badge">actif</span>{% endif %}</td>
+                        <td style="white-space:nowrap">
+                            <a class="btn btn-xs btn-outline" href="{{ url_for('accounting.echeancier_form', id=s.id) }}"><i data-lucide="pencil" width="12" height="12"></i></a>
+                            <a class="btn btn-xs btn-outline" href="{{ url_for('accounting.echeancier_items', id=s.id) }}"><i data-lucide="list-ordered" width="12" height="12"></i></a>
+                            {% if s.is_archived %}
+                            <form method="POST" action="{{ url_for('accounting.restore_echeancier', id=s.id) }}" style="display:inline">
+                                <button class="btn btn-xs btn-outline"><i data-lucide="rotate-ccw" width="12" height="12"></i></button>
+                            </form>
+                            {% else %}
+                            <form method="POST" action="{{ url_for('accounting.archive_echeancier', id=s.id) }}" style="display:inline" onsubmit="return confirm('Archiver cet échéancier (conservation historique) ?')">
+                                <button class="btn btn-xs btn-outline"><i data-lucide="archive" width="12" height="12"></i></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:16px">
+    <div class="surface-head">
+        <span><i data-lucide="history" width="16" height="16"></i> Historique des actions</span>
+        <a class="btn btn-sm btn-outline" href="{{ url_for('accounting.tarifs_history') }}">Historique complet</a>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if recent %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Action</th><th>Type</th><th>Utilisateur</th><th>Détail</th></tr></thead>
+                <tbody>
+                    {% for r in recent %}
+                    <tr>
+                        <td>{{ r.created_at }}</td>
+                        <td>{{ r.action }}</td>
+                        <td>{{ r.entity_type }}</td>
+                        <td>{{ r.user_name or '-' }}</td>
+                        <td>{{ (r.new_value or r.old_value or '')[:60] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>Aucun historique pour le moment.</p></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

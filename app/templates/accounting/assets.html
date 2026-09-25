@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Immobilisations{% endblock %}
+{% block page_title %}Immobilisations{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<div class="stats-grid-2">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;">
+            <i data-lucide="shopping-cart" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(total_purchase) }} FCFA</strong>
+            <span>Valeur d'achat totale</span>
+        </div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;">
+            <i data-lucide="building-2" width="22" height="22"></i>
+        </div>
+        <div class="stat-copy">
+            <strong>{{ "{:,.0f}".format(total_value) }} FCFA</strong>
+            <span>Valeur actuelle totale</span>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1.25rem">
+    <div class="surface-head">
+        <span><i data-lucide="building-2" width="16" height="16"></i> Liste des immobilisations</span>
+        <div style="display:flex;gap:8px">
+            <a class="btn btn-primary btn-sm" href="/accounting/assets/add">Nouvelle immobilisation</a>
+            <button class="btn-export btn-export-excel" onclick="App.Export.csv('#assets-table', 'immobilisations.csv')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export CSV
+            </button>
+        </div>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if assets %}
+        <div class="table-wrap">
+            <table class="table datatable" id="assets-table">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Catégorie</th>
+                        <th>Date d'achat</th>
+                        <th style="text-align:right">Prix d'achat</th>
+                        <th style="text-align:right">Valeur actuelle</th>
+                        <th>Emplacement</th>
+                        <th>Statut</th>
+                        <th>N serie</th>
+                        <th>Fournisseur</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in assets %}
+                    <tr>
+                        <td><strong>{{ a.asset_name }}</strong></td>
+                        <td><span class="badge badge-active">{{ a.category }}</span></td>
+                        <td>{{ a.purchase_date[:10] if a.purchase_date else '-' }}</td>
+                        <td style="text-align:right">{{ "{:,.0f}".format(a.purchase_price) }}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(a.current_value) }}</strong></td>
+                        <td>{{ a.location or '-' }}</td>
+                        <td>
+                            {% if a.status == 'en_service' %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32">En service</span>
+                            {% elif a.status == 'maintenance' %}
+                            <span class="badge" style="background:#fff3e0;color:#e65100">Maintenance</span>
+                            {% elif a.status == 'hors_service' %}
+                            <span class="badge" style="background:#ffebee;color:#c62828">Hors service</span>
+                            {% elif a.status == 'revendu' %}
+                            <span class="badge" style="background:#f3e5f5;color:#7b1fa2">Revendu</span>
+                            {% else %}
+                            <span class="badge">{{ a.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ a.serial_number or '-' }}</td>
+                        <td>{{ a.supplier or '-' }}</td>
+                        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ a.notes or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="building-2" width="32" height="32"></i></div>
+            <h3>Aucune immobilisation</h3>
+            <p>Ajoutez la première immobilisation de l'établissement.</p>
+            <a class="btn btn-primary" href="/accounting/assets/add">Nouvelle immobilisation</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var t = document.getElementById('assets-table');
+    if (t && typeof $.fn.DataTable !== 'undefined') {
+        $(t).DataTable({ pageLength: 25, order: [], language: { url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json' }, dom: 'Bfrtip', buttons: ['copy', 'csv', 'excel', 'pdf', 'print'] });
+    }
+});
+</script>
+{% endblock %}

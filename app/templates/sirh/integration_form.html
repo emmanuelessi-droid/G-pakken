@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:700px">
+    <div class="surface-head">
+        <span><i data-lucide="user-check" width="16" height="16"></i> {{ page_title }}</span>
+        <a href="{{ url_for('sirh.integration') }}" class="btn btn-sm">Retour</a>
+    </div>
+    <div class="surface-body">
+        <form method="POST">
+            {% if not item %}
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <div class="form-group">
+                <label>Employe</label>
+                <input type="text" class="form-control" value="{{ item.full_name if item.full_name else '' }}" disabled>
+            </div>
+            {% endif %}
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Date de debut *</label>
+                    <input type="date" name="date_debut" class="form-control" value="{{ item.date_debut if item else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Tuteur / Mentor</label>
+                    <select name="tuteur" class="form-control">
+                        <option value="">-- Aucun --</option>
+                        {% for s in staff_list %}
+                        <option value="{{ s.id }}" {% if item and item.tuteur|string == s.id|string %}selected{% endif %}>{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            {% if item %}
+            <div class="form-group">
+                <label>Statut</label>
+                <select name="statut" class="form-control">
+                    <option value="en_cours" {% if item.statut == 'en_cours' %}selected{% endif %}>En cours</option>
+                    <option value="termine" {% if item.statut == 'termine' %}selected{% endif %}>Terminee</option>
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label>Checklist d integration <span class="text-muted" style="font-weight:400">(une etape par ligne)</span></label>
+                <textarea name="checklist" class="form-control" rows="8" placeholder="{{ checklist_default|join('&#10;') }}">{% if item and item.checklist_items %}{% for i in item.checklist_items %}{{ i.t }}
+{% endfor %}{% endif %}</textarea>
+                <small style="color:var(--text-secondary,#64748b)">Suggestion : contrat, CNI, casier judiciaire, compte utilisateur, visite des locaux, presentation a l equipe, pointage, point a 1 mois...</small>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a href="{{ url_for('sirh.integration') }}" class="btn">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

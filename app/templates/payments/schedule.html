@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Échéancier — {{ student['full_name'] }}{% endblock %}
+{% block content %}
+{% include "payments/subnav.html" %}
+
+<div class="page-header-wrapper">
+  <div>
+    <h1 class="page-title"><i data-lucide="calendar-range" width="22" height="22"></i> Échéancier</h1>
+    <p class="text-muted" style="margin-top:2px">{{ student['full_name'] }} — {{ student['class_name'] or '—' }} — {{ annee }}</p>
+  </div>
+  <div class="btn-group">
+    <a href="{{ url_for('payments.billing_payment_new', student_id=student['id']) }}" class="btn btn-primary"><i data-lucide="plus" width="16" height="16"></i> Nouveau paiement</a>
+    <form method="POST" action="{{ url_for('payments.billing_rebuild', student_id=student['id']) }}" style="display:inline" onsubmit="return confirm('Générer / recalculer les échéances à partir des tarifs ?\nLes paiements existants sont conservés.');">
+      <button type="submit" class="btn btn-outline"><i data-lucide="refresh-cw" width="16" height="16"></i> Générer l'échéancier</button>
+    </form>
+    <a href="{{ url_for('payments.billing_schedule', student_id=student['id']) }}" class="btn btn-ghost" title="Actualiser (recharger les données)"><i data-lucide="rotate-cw" width="16" height="16"></i> Actualiser</a>
+    <a href="{{ url_for('payments.billing_children') }}" class="btn btn-ghost"><i data-lucide="arrow-left" width="16" height="16"></i> Retour</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-pro-card">
+    <div class="stat-pro-icon" style="--sc: var(--primary)"><i data-lucide="calendar-range"></i></div>
+    <div class="stat-pro-info">
+      <div class="stat-pro-value">{{ followup['installments']|length if followup else 0 }}</div>
+      <div class="stat-pro-label">Échéances</div>
+    </div>
+  </div>
+  <div class="stat-pro-card">
+    <div class="stat-pro-icon" style="--sc: var(--orange)"><i data-lucide="circle-dollar-sign"></i></div>
+    <div class="stat-pro-info">
+      <div class="stat-pro-value">{{ "{:,.0f}".format(followup['total'] if followup else 0) }} F</div>
+      <div class="stat-pro-label">Total dû</div>
+    </div>
+  </div>
+  <div class="stat-pro-card">
+    <div class="stat-pro-icon" style="--sc: var(--green)"><i data-lucide="landmark"></i></div>
+    <div class="stat-pro-info">
+      <div class="stat-pro-value">{{ "{:,.0f}".format(followup['paid_total'] if followup else 0) }} F</div>
+      <div class="stat-pro-label">Payé</div>
+    </div>
+  </div>
+  <div class="stat-pro-card">
+    <div class="stat-pro-icon" style="--sc: var(--red)"><i data-lucide="hourglass"></i></div>
+    <div class="stat-pro-info">
+      <div class="stat-pro-value">{{ "{:,.0f}".format(followup['reste'] if followup else 0) }} F</div>
+      <div class="stat-pro-label">Reste dû</div>
+    </div>
+  </div>
+</div>
+
+{% if followup and followup['next_installment'] %}
+<div class="alert alert-info" style="margin-bottom:14px">
+  <i data-lucide="bell" width="16" height="16"></i>
+  Prochaine échéance : <strong>{{ followup['next_installment']['numero'] }}</strong> — {{ followup['next_installment']['libelle'] }}
+  (due le {{ followup['next_installment']['due_date'] }}, montant {{ "{:,.0f}".format(followup['next_installment']['amount']) }} F)
+  {% if followup['days_to_next'] is not none %}
+  — {{ followup['days_to_next'] }} jour{{ 's' if followup['days_to_next'] != 1 else '' }}
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="surface-card">
+  <div class="surface-header">
+    <h3 style="margin:0"><i data-lucide="list-ordered"></i> Échéancier des paiements</h3>
+  </div>
+  <div class="surface-body" style="padding-top:0">
+    <table class="table table-hover table-striped">
+      <thead>
+        <tr>
+          <th>N°</th><th>Libellé</th><th>Date prévue</th><th>Montant</th><th>Payé</th><th>Reste</th><th>Statut</th><th class="no-export">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inst in (followup['installments'] if followup else []) %}
+        <tr>
+          <td>{{ inst['numero'] }}</td>
+          <td>{{ inst['libelle'] }}</td>
+          <td>{{ inst['due_date'] }}</td>
+          <td>{{ "{:,.0f}".format(inst['amount']) }} F</td>
+          <td class="text-success">{{ "{:,.0f}".format(inst['paid']) }} F</td>
+          <td class="text-error">{{ "{:,.0f}".format(inst['reste']) }} F</td>
+          <td>
+            {% if inst['statut'] == 'paye' %}
+            <span class="badge badge-success">Payé</span>
+            {% elif inst['statut'] == 'retard' %}
+            <span class="badge badge-error">En retard</span>
+            {% else %}
+            <span class="badge badge-info">À payer</span>
+            {% endif %}
+          </td>
+          <td class="no-export">
+            {% if inst['reste'] and inst['reste'] > 0 %}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('payments.billing_payment_new', student_id=student['id']) }}" title="Enregistrer un paiement"><i data-lucide="plus" width="14" height="14"></i> Payer</a>
+            {% else %}
+            <span class="text-muted" style="font-size:0.75rem"><i data-lucide="check-circle-2" width="14" height="14"></i> Réglé</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not (followup and followup['installments']) %}
+        <tr><td colspan="8" class="empty-state">Aucune échéance définie. Utilisez « Générer l'échéancier » pour créer les échéances à partir des tarifs.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pays %}
+<div class="surface-card" style="margin-top:16px">
+  <div class="surface-header">
+    <h3 style="margin:0"><i data-lucide="receipt"></i> Paiements enregistrés</h3>
+  </div>
+  <div class="surface-body" style="padding-top:0">
+    <table class="table table-hover table-striped">
+      <thead>
+        <tr>
+          <th>Date</th><th>Référence</th><th>Montant</th><th>Statut</th><th>Reçu</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pays %}
+        <tr>
+          <td>{{ p['payment_date'] }}</td>
+          <td>{{ p['reference'] or p['ref'] or '—' }}</td>
+          <td>{{ "{:,.0f}".format(p['amount']) }} F</td>
+          <td><span class="badge {% if p['status'] == 'validated' %}badge-success{% else %}badge-warning{% endif %}">{{ status_labels.get(p['status'], p['status']) }}</span></td>
+          <td>
+            {% if p['id'] is defined and p['id'] and (p['receipt_id'] or (p.receipt_number if 'receipt_number' in p else '')) %}
+              <a href="{{ url_for('payments.billing_receipt', id=p['receipt_id'] or p['id']) }}"><i data-lucide="file-text" width="15" height="15"></i> Voir</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

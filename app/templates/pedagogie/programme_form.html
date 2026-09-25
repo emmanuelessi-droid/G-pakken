@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div class="surface-card" style="max-width:700px">
+    <div class="surface-head"><span><i data-lucide="book-open" width="16" height="16"></i> {{ page_title }}</span></div>
+    <div class="surface-body">
+        <form method="POST">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Niveau *</label>
+                    <select name="level" class="form-control" required>
+                        <option value="">Choisir...</option>
+                        {% for l in levels %}
+                        <option value="{{ l }}" {% if item and item.level == l %}selected{% endif %}>{{ l }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Matiere *</label>
+                    <select name="subject" class="form-control" required>
+                        <option value="">Choisir...</option>
+                        {% for s in subjects %}
+                        <option value="{{ s }}" {% if item and item.subject == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Periode</label>
+                <select name="periode" class="form-control">
+                    <option value="">Toute l'annee</option>
+                    {% for p in periodes %}
+                    <option value="{{ p }}" {% if item and item.periode == p %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Objectifs de la periode</label>
+                <textarea name="objectifs" class="form-control" rows="3" placeholder="Ce que les eleves doivent savoir faire...">{{ item.objectifs if item and item.objectifs else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Notions a enseigner</label>
+                <textarea name="notions" class="form-control" rows="3" placeholder="Contenus, lecons, notions...">{{ item.notions if item and item.notions else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Activites prevues</label>
+                <textarea name="activites" class="form-control" rows="3" placeholder="Activites, jeux, ateliers...">{{ item.activites if item and item.activites else '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Competences a developper</label>
+                <textarea name="competences" class="form-control" rows="3" placeholder="Competences visees...">{{ item.competences if item and item.competences else '' }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('pedagogie.programmes') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

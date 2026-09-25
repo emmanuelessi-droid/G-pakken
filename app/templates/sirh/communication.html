@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Communication interne{% endblock %}
+{% block page_title %}Communication interne{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="comm-layout">
+  <!-- Employee sidebar -->
+  <div class="comm-sidebar">
+    <div class="comm-sidebar-header">
+      <h3 style="margin:0;font-size:0.9rem">Employes</h3>
+      <span class="badge badge-info">{{ conversations|length }}</span>
+    </div>
+    <div class="comm-employee-list">
+      {% for emp in conversations %}
+      <a href="{{ url_for('sirh.communication', staff_id=emp.id) }}"
+         class="comm-employee {% if selected_staff_id == emp.id %}active{% endif %}">
+        <div class="comm-avatar">
+          {% if emp.photo_url %}
+          <img src="{{ emp.photo_url }}" alt="">
+          {% else %}
+          <span>{{ emp.full_name[:2]|upper }}</span>
+          {% endif %}
+        </div>
+        <div class="comm-emp-info">
+          <div class="comm-emp-name">{{ emp.full_name }}</div>
+          <div class="comm-emp-pos">{{ emp.position or 'Employe' }}</div>
+          {% if emp.last_message %}
+          <div class="comm-last-msg">{{ emp.last_message[:50] }}{% if emp.last_message|length > 50 %}...{% endif %}</div>
+          {% endif %}
+        </div>
+        <div class="comm-emp-meta">
+          {% if emp.last_date %}<span class="comm-date">{{ emp.last_date[5:16] }}</span>{% endif %}
+          {% if emp.unread > 0 %}<span class="comm-unread-badge">{{ emp.unread }}</span>{% endif %}
+        </div>
+      </a>
+      {% else %}
+      <div class="comm-empty">Aucun employe</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Main conversation area -->
+  <div class="comm-main">
+    {% if staff_info %}
+    <div class="comm-conversation-header">
+      <div class="comm-avatar comm-avatar-lg">
+        {% if staff_info.photo_url %}
+        <img src="{{ staff_info.photo_url }}" alt="">
+        {% else %}
+        <span>{{ staff_info.full_name[:2]|upper }}</span>
+        {% endif %}
+      </div>
+      <div>
+        <strong>{{ staff_info.full_name }}</strong>
+        <div class="comm-emp-pos">{{ staff_info.position or 'Employe' }}</div>
+      </div>
+    </div>
+
+    <div class="comm-messages">
+      {% for m in messages %}
+      <div class="comm-msg {% if m.sender_role == 'admin' %}comm-msg-admin{% else %}comm-msg-staff{% endif %}">
+        <div class="comm-msg-bubble">
+          {% if m.subject %}<div class="comm-msg-subject">{{ m.subject }}</div>{% endif %}
+          <div class="comm-msg-body">{{ m.body }}</div>
+          <div class="comm-msg-time">{{ m.created_at[5:16] }}</div>
+        </div>
+      </div>
+      {% else %}
+      <div class="comm-empty-chat">Aucun message. Envoyez un message a cet employe.</div>
+      {% endfor %}
+    </div>
+
+    <div class="comm-reply">
+      <form method="POST" action="{{ url_for('sirh.communication') }}">
+        <input type="hidden" name="staff_id" value="{{ staff_info.id }}">
+        <input type="text" name="subject" class="form-control" placeholder="Sujet (optionnel)" style="margin-bottom:0.5rem;font-size:0.85rem">
+        <div style="display:flex;gap:0.5rem">
+          <textarea name="body" class="form-control" placeholder="Votre message..." rows="2" required style="resize:none"></textarea>
+          <button type="submit" class="btn btn-primary" style="white-space:nowrap;align-self:flex-end">Envoyer</button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="comm-welcome">
+      <div style="text-align:center;padding:3rem 1rem">
+        <i data-lucide="message-circle" width="48" height="48" style="color:#cbd5e1;margin-bottom:1rem"></i>
+        <h3 style="margin:0 0 0.5rem;color:#475569">Communication interne</h3>
+        <p style="color:#94a3b8;font-size:0.9rem;margin:0 0 1.5rem">Selectionnez un employe ou envoyez un message a tout le personnel</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Send panel -->
+  <div class="comm-send-panel">
+    <div class="comm-sidebar-header">
+      <h3 style="margin:0;font-size:0.9rem">Envoyer un message</h3>
+    </div>
+    <form method="POST" action="{{ url_for('sirh.communication') }}" style="padding:1rem">
+      <div class="form-group">
+        <label style="font-size:0.8rem">Destinataire</label>
+        <select name="staff_id" class="form-control" style="font-size:0.85rem">
+          <option value="">Choisir un employe...</option>
+          {% for s in staff_list %}
+          <option value="{{ s.id }}" {% if selected_staff_id == s.id %}selected{% endif %}>{{ s.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label style="font-size:0.8rem">
+          <input type="checkbox" name="target_all" value="on"> Tout le personnel
+        </label>
+      </div>
+      <div class="form-group">
+        <label style="font-size:0.8rem">Sujet</label>
+        <input type="text" name="subject" class="form-control" placeholder="Communication officielle" style="font-size:0.85rem">
+      </div>
+      <div class="form-group">
+        <label style="font-size:0.8rem">Message</label>
+        <textarea name="body" class="form-control" rows="4" required style="font-size:0.85rem;resize:vertical"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Envoyer</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.comm-layout {display:grid;grid-template-columns:280px 1fr 280px;gap:1rem;min-height:70vh;}
+
+.comm-sidebar {background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;display:flex;flex-direction:column;}
+.comm-sidebar-header {display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1rem;border-bottom:1px solid #e2e8f0;background:#f8fafc;}
+.comm-employee-list {flex:1;overflow-y:auto;max-height:65vh;}
+.comm-employee {display:flex;align-items:center;gap:0.6rem;padding:0.65rem 1rem;text-decoration:none;color:inherit;border-bottom:1px solid #f1f5f9;transition:background 0.1s;}
+.comm-employee:hover {background:#f1f5f9;}
+.comm-employee.active {background:#eef2ff;border-left:3px solid #6366f1;}
+
+.comm-avatar {width:36px;height:36px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;flex-shrink:0;overflow:hidden;}
+.comm-avatar img {width:100%;height:100%;object-fit:cover;}
+.comm-avatar-lg {width:40px;height:40px;font-size:0.85rem;}
+
+.comm-emp-info {flex:1;min-width:0;}
+.comm-emp-name {font-size:0.85rem;font-weight:600;color:#1e293b;}
+.comm-emp-pos {font-size:0.72rem;color:#94a3b8;}
+.comm-last-msg {font-size:0.72rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;}
+
+.comm-emp-meta {display:flex;flex-direction:column;align-items:flex-end;gap:0.2rem;flex-shrink:0;}
+.comm-date {font-size:0.65rem;color:#94a3b8;white-space:nowrap;}
+.comm-unread-badge {background:#6366f1;color:#fff;font-size:0.65rem;font-weight:600;padding:0.1rem 0.4rem;border-radius:10px;min-width:18px;text-align:center;}
+
+.comm-main {background:#fff;border-radius:12px;border:1px solid #e2e8f0;display:flex;flex-direction:column;overflow:hidden;}
+.comm-conversation-header {display:flex;align-items:center;gap:0.75rem;padding:1rem;border-bottom:1px solid #e2e8f0;background:#f8fafc;}
+.comm-messages {flex:1;padding:1rem;overflow-y:auto;max-height:50vh;display:flex;flex-direction:column;gap:0.75rem;}
+.comm-msg {display:flex;}
+.comm-msg-admin {justify-content:flex-end;}
+.comm-msg-staff {justify-content:flex-start;}
+.comm-msg-bubble {max-width:75%;padding:0.6rem 0.9rem;border-radius:12px;font-size:0.85rem;line-height:1.4;}
+.comm-msg-admin .comm-msg-bubble {background:#6366f1;color:#fff;border-bottom-right-radius:2px;}
+.comm-msg-staff .comm-msg-bubble {background:#f1f5f9;color:#1e293b;border-bottom-left-radius:2px;}
+.comm-msg-subject {font-size:0.72rem;opacity:0.7;margin-bottom:0.2rem;font-weight:600;}
+.comm-msg-time {font-size:0.65rem;margin-top:0.3rem;opacity:0.6;text-align:right;}
+.comm-reply {padding:1rem;border-top:1px solid #e2e8f0;background:#f8fafc;}
+
+.comm-empty-chat {text-align:center;padding:2rem;color:#94a3b8;font-size:0.9rem;}
+
+.comm-send-panel {background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;}
+.comm-welcome {display:flex;align-items:center;justify-content:center;flex:1;}
+.comm-empty {padding:2rem;text-align:center;color:#94a3b8;font-size:0.85rem;}
+
+@media (max-width:1024px) {
+  .comm-layout {grid-template-columns:1fr;}
+  .comm-send-panel {display:none;}
+}
+</style>
+{% endblock %}

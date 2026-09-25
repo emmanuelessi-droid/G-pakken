@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block title %}Rapports financiers{% endblock %}
+{% block page_title %}Rapports financiers{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+<!-- Tabs -->
+<div class="subnav-horizontal" style="margin-bottom:1.25rem">
+    {% set types = [('journal','Journal'),('grand_livre','Grand livre'),('balance','Balance'),('resultat','Compte de résultat'),('annuel','Rapport annuel')] %}
+    {% for key, label in types %}
+    <a class="subnav-item {% if report_type == key %}active{% endif %}" href="?type={{ key }}{% if from_date %}&from={{ from_date }}{% endif %}{% if to_date %}&to={{ to_date }}{% endif %}{% if period %}&period={{ period }}{% endif %}">
+        <i data-lucide="{% if key == 'journal' %}book-open{% elif key == 'grand_livre' %}book{% elif key == 'balance' %}scale{% elif key == 'resultat' %}trending-up{% else %}file-bar-chart{% endif %}" width="16" height="16"></i> {{ label }}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Period filter -->
+<div class="surface-card" style="margin-bottom:1.25rem">
+    <div class="surface-body">
+        <form method="GET" class="form" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+            <input type="hidden" name="type" value="{{ report_type }}">
+            <div class="form-group" style="margin-bottom:0">
+                <label style="font-size:0.8rem">Période</label>
+                <select name="period" onchange="this.form.submit()">
+                    <option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Mensuel</option>
+                    <option value="yearly" {% if period == 'yearly' %}selected{% endif %}>Annuel</option>
+                    <option value="custom" {% if period == 'custom' %}selected{% endif %}>Personnalisé</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label style="font-size:0.8rem">Du</label>
+                <input type="date" name="from" value="{{ from_date or '' }}">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label style="font-size:0.8rem">Au</label>
+                <input type="date" name="to" value="{{ to_date or '' }}">
+            </div>
+            <button class="btn btn-sm btn-primary" type="submit">Filtrer</button>
+        </form>
+    </div>
+</div>
+
+<!-- Journal view -->
+{% if report_type == 'journal' %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="book-open" width="16" height="16"></i> Journal des écritures</span>
+        <button class="btn-export btn-export-excel" onclick="App.Export.csv('#journal-table', 'journal.csv')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+        </button>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if journal_entries %}
+        <div class="table-wrap">
+            <table class="table datatable" id="journal-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Catégorie</th>
+                        <th>Description</th>
+                        <th style="text-align:right">Montant</th>
+                        <th>Service</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in journal_entries %}
+                    <tr>
+                        <td>{{ e.entry_date[:10] if e.entry_date else '-' }}</td>
+                        <td>
+                            {% if e.entry_type == 'revenue' %}
+                            <span class="badge" style="background:#e8f5e9;color:#2e7d32">Revenu</span>
+                            {% elif e.entry_type == 'expense' %}
+                            <span class="badge" style="background:#ffebee;color:#c62828">Dépense</span>
+                            {% elif e.entry_type == 'transfer' %}
+                            <span class="badge" style="background:#e3f2fd;color:#1565c0">Transfert</span>
+                            {% else %}
+                            <span class="badge">{{ e.entry_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ e.category or '-' }}</td>
+                        <td>{{ e.description or '-' }}</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(e.amount) }} FCFA</strong></td>
+                        <td>{{ e.service or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="book-open" width="32" height="32"></i></div>
+            <h3>Aucune écriture</h3>
+            <p>Aucune écriture comptable trouvée pour cette période.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Grand livre view -->
+{% if report_type == 'grand_livre' %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="book" width="16" height="16"></i> Grand livre</span>
+        <div style="display:flex;gap:8px">
+            <form method="GET" class="form" style="display:flex;gap:8px;align-items:center;flex-direction:row">
+                <input type="hidden" name="type" value="grand_livre">
+                <select name="category" onchange="this.form.submit()" style="width:auto">
+                    <option value="">Toutes catégories</option>
+                    {% for s in services %}
+                    <option value="{{ s }}" {% if request.args.get('category') == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <button class="btn-export btn-export-excel" onclick="App.Export.csv('#ledger-table', 'grand-livre.csv')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export CSV
+            </button>
+        </div>
+    </div>
+    <div class="surface-body" style="padding:0">
+        {% if ledger_accounts %}
+        {% for cat in ledger_accounts %}
+        <div style="{% if not loop.first %}border-top:1px solid var(--border);{% endif %}">
+            <div style="padding:12px 16px;background:var(--bg);font-weight:600;font-size:0.9rem">{{ cat.category }}</div>
+            <table class="table" style="margin-bottom:0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th style="text-align:right">Débit</th>
+                        <th style="text-align:right">Crédit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set cat_entries = journal_entries|selectattr('category', 'equalto', cat.category)|list %}
+                    {% set subtotal = 0 %}
+                    {% for e in cat_entries %}
+                    {% set subtotal = subtotal + e.amount %}
+                    <tr>
+                        <td>{{ e.entry_date[:10] if e.entry_date else '-' }}</td>
+                        <td>{{ e.description or '-' }}</td>
+                        <td style="text-align:right">{% if e.entry_type == 'expense' %}{{ "{:,.0f}".format(e.amount) }}{% else %}-{% endif %}</td>
+                        <td style="text-align:right">{% if e.entry_type == 'revenue' %}{{ "{:,.0f}".format(e.amount) }}{% else %}-{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-total">
+                        <td colspan="2"><strong>Sous-total</strong></td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(cat_entries|selectattr('entry_type', 'equalto', 'expense')|sum(attribute='amount')) }}</strong></td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(cat_entries|selectattr('entry_type', 'equalto', 'revenue')|sum(attribute='amount')) }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="book" width="32" height="32"></i></div>
+            <h3>Aucune donnée</h3>
+            <p>Aucune écriture comptable trouvée pour cette période.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Balance view -->
+{% if report_type == 'balance' %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="scale" width="16" height="16"></i> Balance comptable</span>
+        <button class="btn-export btn-export-excel" onclick="App.Export.csv('#balance-table', 'balance.csv')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+        </button>
+    </div>
+    <div class="surface-body">
+        <div class="grid-2">
+            <div class="surface-card" style="box-shadow:none;border:1px solid var(--border)">
+                <div class="surface-head"><span><i data-lucide="folder" width="16" height="16"></i> Actifs</span></div>
+                <div class="surface-body" style="padding:0">
+                    <table class="table" id="balance-table">
+                        <tbody>
+                            <tr>
+                                <td>Trésorerie (Caisse)</td>
+                                <td style="text-align:right"><strong>{{ "{:,.0f}".format(total_assets) }} FCFA</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Banque</td>
+                                <td style="text-align:right"><strong>{{ "{:,.0f}".format(total_liabilities) }} FCFA</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Immobilisations</td>
+                                <td style="text-align:right"><strong>{{ "{:,.0f}".format(equity) }} FCFA</strong></td>
+                            </tr>
+                            <tr class="table-total">
+                                <td><strong>Total Actifs</strong></td>
+                                <td style="text-align:right"><strong>{{ "{:,.0f}".format(total_assets + total_liabilities + equity) }} FCFA</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="surface-card" style="box-shadow:none;border:1px solid var(--border)">
+                <div class="surface-head"><span><i data-lucide="book" width="16" height="16"></i> Passifs & Capitaux</span></div>
+                <div class="surface-body" style="padding:0">
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <td>Factures fournisseurs impayées</td>
+                                <td style="text-align:right"><strong>{{ "{:,.0f}".format(total_liabilities) }} FCFA</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Autres dettes</td>
+                                <td style="text-align:right"><strong>0 FCFA</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Capitaux propres</td>
+                                <td style="text-align:right"><strong>{{ "{:,.0f}".format(equity) }} FCFA</strong></td>
+                            </tr>
+                            <tr class="table-total">
+                                <td><strong>Total Passifs</strong></td>
+                                <td style="text-align:right"><strong>{{ "{:,.0f}".format(total_liabilities + equity) }} FCFA</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top:1.25rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="pie-chart" width="16" height="16"></i> Revenus par catégorie</span></div>
+        <div class="surface-body">
+            <canvas id="revByCatChart" height="200"></canvas>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="pie-chart" width="16" height="16"></i> Dépenses par catégorie</span></div>
+        <div class="surface-body">
+            <canvas id="expByCatChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Income statement view -->
+{% if report_type == 'resultat' %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="trending-up" width="16" height="16"></i> Compte de résultat</span>
+        <button class="btn-export btn-export-excel" onclick="App.Export.csv('#resultat-table', 'compte-resultat.csv')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+        </button>
+    </div>
+    <div class="surface-body">
+        <div class="stats-grid-3" style="margin-bottom:1.25rem">
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;">
+                    <i data-lucide="trending-up" width="22" height="22"></i>
+                </div>
+                <div class="stat-copy">
+                    <strong>{{ "{:,.0f}".format(total_revenue) }} FCFA</strong>
+                    <span>Total revenus</span>
+                </div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#ffebee;color:#c62828;">
+                    <i data-lucide="trending-down" width="22" height="22"></i>
+                </div>
+                <div class="stat-copy">
+                    <strong>{{ "{:,.0f}".format(total_expenses) }} FCFA</strong>
+                    <span>Total dépenses</span>
+                </div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:{% if solde >= 0 %}#e8f5e9;color:#2e7d32{% else %}#ffebee;color:#c62828{% endif %};">
+                    <i data-lucide="{% if solde >= 0 %}check-circle{% else %}alert-circle{% endif %}" width="22" height="22"></i>
+                </div>
+                <div class="stat-copy">
+                    <strong>{{ "{:,.0f}".format(solde) }} FCFA</strong>
+                    <span>Solde net</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="surface-card" style="box-shadow:none;border:1px solid var(--border)">
+            <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Revenus vs Dépenses par mois</span></div>
+            <div class="surface-body">
+                <canvas id="incomeChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Annual report view -->
+{% if report_type == 'annuel' %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="file-bar-chart" width="16" height="16"></i> Rapport annuel</span>
+        <button class="btn-export btn-export-excel" onclick="App.Export.csv('#annuel-table', 'rapport-annuel.csv')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+        </button>
+    </div>
+    <div class="surface-body">
+        <div class="stats-grid-4" style="margin-bottom:1.25rem">
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;">
+                    <i data-lucide="trending-up" width="22" height="22"></i>
+                </div>
+                <div class="stat-copy">
+                    <strong>{{ "{:,.0f}".format(total_revenue) }} FCFA</strong>
+                    <span>Revenus annuels</span>
+                </div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#ffebee;color:#c62828;">
+                    <i data-lucide="trending-down" width="22" height="22"></i>
+                </div>
+                <div class="stat-copy">
+                    <strong>{{ "{:,.0f}".format(total_expenses) }} FCFA</strong>
+                    <span>Dépenses annuelles</span>
+                </div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;">
+                    <i data-lucide="wallet" width="22" height="22"></i>
+                </div>
+                <div class="stat-copy">
+                    <strong>{{ "{:,.0f}".format(solde) }} FCFA</strong>
+                    <span>Résultat net</span>
+                </div>
+            </div>
+            <div class="stat-pro-card">
+                <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;">
+                    <i data-lucide="percent" width="22" height="22"></i>
+                </div>
+                <div class="stat-copy">
+                    <strong>{{ "%.1f"|format((total_revenue / total_expenses * 100 - 100) if total_expenses else 0) }}%</strong>
+                    <span>Marge nette</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="surface-card" style="box-shadow:none;border:1px solid var(--border)">
+            <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Performance mensuelle</span></div>
+            <div class="surface-body">
+                <canvas id="annualChart" height="220"></canvas>
+            </div>
+        </div>
+
+        {% if monthly %}
+        <div class="table-wrap" style="margin-top:1rem">
+            <table class="table datatable" id="annuel-table">
+                <thead>
+                    <tr>
+                        <th>Mois</th>
+                        <th style="text-align:right">Revenus</th>
+                        <th style="text-align:right">Dépenses</th>
+                        <th style="text-align:right">Solde</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in monthly %}
+                    <tr>
+                        <td><strong>{{ m.month }}</strong></td>
+                        <td style="text-align:right;color:#2e7d32">{{ "{:,.0f}".format(m.revenue) }} FCFA</td>
+                        <td style="text-align:right;color:#c62828">{{ "{:,.0f}".format(m.expense) }} FCFA</td>
+                        <td style="text-align:right"><strong>{{ "{:,.0f}".format(m.revenue - m.expense) }} FCFA</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if rev_by_cat %}
+var revCtx = document.getElementById('revByCatChart');
+if (revCtx) {
+    new Chart(revCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for r in rev_by_cat %}'{{ r.category }}',{% endfor %}],
+            datasets: [{ data: [{% for r in rev_by_cat %}{{ r.total }},{% endfor %}], backgroundColor: ['#2e7d32','#1565c0','#e65100','#7b1fa2','#c62828','#827717','#f59e0b','#06b6d4'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+    });
+}
+{% endif %}
+{% if exp_by_cat %}
+var expCtx = document.getElementById('expByCatChart');
+if (expCtx) {
+    new Chart(expCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for e in exp_by_cat %}'{{ e.category }}',{% endfor %}],
+            datasets: [{ data: [{% for e in exp_by_cat %}{{ e.total }},{% endfor %}], backgroundColor: ['#c62828','#e65100','#f59e0b','#827717','#1565c0','#7b1fa2','#06b6d4','#2e7d32'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+    });
+}
+{% endif %}
+{% if monthly %}
+var incomeCtx = document.getElementById('incomeChart');
+if (incomeCtx) {
+    new Chart(incomeCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for m in monthly %}'{{ m.month }}',{% endfor %}],
+            datasets: [
+                { label: 'Revenus', data: [{% for m in monthly %}{{ m.revenue }},{% endfor %}], backgroundColor: '#2e7d32', borderRadius: 4 },
+                { label: 'Dépenses', data: [{% for m in monthly %}{{ m.expense }},{% endfor %}], backgroundColor: '#c62828', borderRadius: 4 },
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, ticks: { callback: function(v) { return v.toLocaleString() + ' F'; } } } } }
+    });
+}
+var annualCtx = document.getElementById('annualChart');
+if (annualCtx) {
+    new Chart(annualCtx, {
+        type: 'line',
+        data: {
+            labels: [{% for m in monthly %}'{{ m.month }}',{% endfor %}],
+            datasets: [
+                { label: 'Revenus', data: [{% for m in monthly %}{{ m.revenue }},{% endfor %}], borderColor: '#2e7d32', backgroundColor: 'rgba(46,125,50,0.1)', fill: true, tension: 0.4 },
+                { label: 'Dépenses', data: [{% for m in monthly %}{{ m.expense }},{% endfor %}], borderColor: '#c62828', backgroundColor: 'rgba(198,40,40,0.1)', fill: true, tension: 0.4 },
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, ticks: { callback: function(v) { return v.toLocaleString() + ' F'; } } } } }
+    });
+}
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+
+{% set categories = ['Creche','Garderie','Education specialisee','Prescolaire','Primaire','Cantine','Transport','Autre'] %}
+{% set niveaux = ['Creche','Garderie','Petite Section','Prescolaire','CP1','CP2','CE1','CE2','CM1','CM2','6eme'] %}
+
+<div class="surface-card" style="max-width:900px">
+    <div class="surface-head">
+        <span><i data-lucide="calendar-clock" width="16" height="16"></i> {{ page_title }}</span>
+    </div>
+    <div class="surface-body">
+        <form method="POST" class="form-grid">
+            {% if initial %}
+            <div class="form-group full" style="color:#64748b;font-size:13px">
+                Échéancier pré-rempli depuis le tarif « {{ initial.label or '-' }} » : ajoutez les dates de paiement puis enregistrez.
+            </div>
+            {% endif %}
+            <div class="form-group">
+                <label>Année scolaire <span class="req">*</span></label>
+                <input type="text" name="annee_scolaire" value="{{ schedule.annee_scolaire if schedule else (initial.annee_scolaire if initial else '') }}" placeholder="ex : 2026-2027" required>
+            </div>
+            <div class="form-group">
+                <label>Niveau <span class="req">*</span></label>
+                <select name="niveau" required>
+                    <option value="">Sélectionner un niveau</option>
+                    {% for n in niveaux %}<option value="{{ n }}" {{ 'selected' if schedule and schedule.niveau==n }}>{{ n }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Prestation <span class="req">*</span></label>
+                <select name="category" required>
+                    <option value="">Sélectionner</option>
+                    {% for c in categories %}
+                    {% set sel = (schedule and schedule.category==c) or (initial and initial.category==c) %}
+                    <option value="{{ c }}" {{ 'selected' if sel }}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Libellé <span class="req">*</span></label>
+                <input type="text" name="label" value="{{ schedule.label if schedule else (initial.label if initial else '') }}" placeholder="ex : Scolarité CP1 - 2026/2027" required>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="3">{{ schedule.description or '' }}</textarea>
+            </div>
+
+            <div class="form-group full">
+                <div class="table-toolbar" style="margin-bottom:8px">
+                    <span style="font-weight:600">Échéances (somme contrôlée = total) — ajoutez les dates de paiement</span>
+                    <button type="button" class="btn btn-xs btn-outline" onclick="addItem()"><i data-lucide="plus" width="12" height="12"></i> Ajouter</button>
+                </div>
+                <table class="table" id="items-table">
+                    <thead><tr><th>N.</th><th>Libellé</th><th>Échéance</th><th style="text-align:right">Montant</th><th></th></tr></thead>
+                    <tbody id="items-tbody">
+                        {% for it in schedule_items or [{}] %}
+                        <tr>
+                            <td><input type="number" name="item_numero" value="{{ it.numero or '' }}" class="input-sm" style="width:50px"></td>
+                            <td><input type="text" name="item_libelle" value="{{ it.libelle or '' }}" class="input-sm"></td>
+                            <td><input type="date" name="item_due_date" value="{{ it.due_date or '' }}" class="input-sm"></td>
+                            <td><input type="number" step="0.01" name="item_amount" value="{{ it.amount or '' }}" class="input-sm" style="text-align:right" oninput="computeTotal()"></td>
+                            <td><button type="button" class="btn btn-xs btn-outline" onclick="this.closest('tr').remove();computeTotal()"><i data-lucide="trash-2" width="12" height="12"></i></button></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="form-group">
+                    <label>Total <span class="req">*</span></label>
+                    <input type="number" step="0.01" name="total" id="f_total" value="{{ schedule.total if schedule else (initial.total if initial else '') }}" required>
+                </div>
+                <div id="sum-info" style="margin-top:4px;font-size:13px"></div>
+            </div>
+
+            <div class="form-actions full">
+                <a class="btn btn-outline" href="{{ url_for('accounting.echeanciers') }}">Annuler</a>
+                <button class="btn btn-primary" type="submit">{{ 'Enregistrer' if schedule else 'Créer' }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function itemRow(){
+    const n=document.querySelectorAll('#items-tbody tr').length+1;
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td><input type="number" name="item_numero" value="'+n+'" class="input-sm" style="width:50px"></td>'+
+      '<td><input type="text" name="item_libelle" class="input-sm"></td>'+
+      '<td><input type="date" name="item_due_date" class="input-sm"></td>'+
+      '<td><input type="number" step="0.01" name="item_amount" value="0" class="input-sm" style="text-align:right" oninput="computeTotal()"></td>'+
+      '<td><button type="button" class="btn btn-xs btn-outline" onclick="this.closest(\'tr\').remove();computeTotal()"><i data-lucide="trash-2" width="12" height="12"></i></button></td>';
+    document.getElementById('items-tbody').appendChild(tr);
+    if(window.lucide) lucide.createIcons();
+}
+function computeTotal(){
+    const amts=document.querySelectorAll('#items-tbody input[name="item_amount"]');
+    let s=0; amts.forEach(a=>{const v=parseFloat(a.value)||0; s+=v;});
+    const total=parseFloat(document.getElementById('f_total').value)||0;
+    const info=document.getElementById('sum-info');
+    if(amts.length===0 && total===0){info.textContent='';return;}
+    const diff=Math.abs(s-total);
+    if(diff<=0.01){
+        info.textContent='Somme des échéances = total ✓';
+        info.style.color='#16a34a';
+    } else {
+        info.textContent='Attention : somme des échéances ('+s.toFixed(2)+') != total ('+total.toFixed(2)+')';
+        info.style.color='#dc2626';
+    }
+    if(document.getElementById('f_total').value==='' ) document.getElementById('f_total').value=total||'';
+}
+function addItem(){itemRow();computeTotal();}
+document.addEventListener('DOMContentLoaded',function(){
+    computeTotal();
+    const t=document.getElementById('f_total');
+    t.oninput=computeTotal;
+    if(window.lucide) lucide.createIcons();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:760px">
+    <div class="surface-head"><span><i data-lucide="file-text" width="16" height="16"></i> {{ page_title }}</span></div>
+    <div class="surface-body">
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            {% if not contrat %}
+            <div class="form-group">
+                <label>Employe *</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir un employe...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}{% if s.position %} - {{ s.position }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Type de contrat *</label>
+                    <select name="type" class="form-control" required>
+                        <option value="CDI" {% if contrat and contrat.type == 'CDI' %}selected{% endif %}>CDI</option>
+                        <option value="CDD" {% if contrat and contrat.type == 'CDD' %}selected{% endif %}>CDD</option>
+                        <option value="Stage" {% if contrat and contrat.type == 'Stage' %}selected{% endif %}>Stage</option>
+                        <option value="Prestation" {% if contrat and contrat.type == 'Prestation' %}selected{% endif %}>Prestation</option>
+                        <option value="Essai" {% if contrat and contrat.type == 'Essai' %}selected{% endif %}>Essai</option>
+                    </select>
+                </div>
+                {% if contrat %}
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="status" class="form-control">
+                        <option value="actif" {% if contrat.status == 'actif' %}selected{% endif %}>Actif</option>
+                        <option value="termine" {% if contrat.status == 'termine' %}selected{% endif %}>Termine</option>
+                        <option value="resilie" {% if contrat.status == 'resilie' %}selected{% endif %}>Resilie</option>
+                        <option value="renouvele" {% if contrat.status == 'renouvele' %}selected{% endif %}>Renouvele</option>
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Date de debut *</label>
+                    <input type="date" name="start_date" class="form-control" value="{{ contrat.start_date if contrat else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Date de fin</label>
+                    <input type="date" name="end_date" class="form-control" value="{{ contrat.end_date if contrat and contrat.end_date else '' }}">
+                    <small style="color:#94a3b8">Laissez vide si indeterminee (CDI)</small>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Salaire mensuel (FCFA)</label>
+                <input type="number" name="monthly_salary" class="form-control" step="0.01" min="0" value="{{ contrat.monthly_salary|int if contrat and contrat.monthly_salary else '' }}" placeholder="Ex: 150000">
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Poste</label>
+                    <input type="text" name="position" class="form-control" value="{{ contrat.position if contrat and contrat.position else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Departement</label>
+                    <input type="text" name="department" class="form-control" value="{{ contrat.department if contrat and contrat.department else '' }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Clauses du contrat</label>
+                <textarea name="clause" class="form-control" rows="3" style="resize:vertical">{{ contrat.clause if contrat and contrat.clause else '' }}</textarea>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Signataire (ecole)</label>
+                    <input type="text" name="signed_by_employer" class="form-control" value="{{ contrat.signed_by_employer if contrat and contrat.signed_by_employer else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Signataire (employe)</label>
+                    <input type="text" name="signed_by_employee" class="form-control" value="{{ contrat.signed_by_employee if contrat and contrat.signed_by_employee else '' }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Date de signature</label>
+                <input type="date" name="signed_date" class="form-control" value="{{ contrat.signed_date if contrat and contrat.signed_date else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Contrat papier (scan, PDF, photo)</label>
+                {% if contrat and contrat.document_path %}
+                <div style="margin-bottom:0.5rem;padding:0.5rem 0.75rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
+                    <span style="display:flex;align-items:center;gap:0.4rem;font-size:0.85rem">
+                        <i data-lucide="paperclip" width="15" height="15"></i> {{ contrat.original_name or contrat.document_path }}
+                    </span>
+                    <a href="{{ url_for('sirh.download_contrat', id=contrat.id) }}" class="btn btn-xs" target="_blank">
+                        <i data-lucide="download" width="14" height="14"></i> Telecharger
+                    </a>
+                </div>
+                <small style="color:#94a3b8">Televerser un nouveau fichier remplacera l'existant.</small>
+                {% else %}
+                <small style="color:#94a3b8">PDF ou image (JPG/PNG) du contrat signe.</small>
+                {% endif %}
+                <input type="file" name="document" class="form-control-file" accept=".pdf,.jpg,.jpeg,.png,.webp">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('sirh.contrats') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

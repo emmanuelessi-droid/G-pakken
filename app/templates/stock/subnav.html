@@ -1,0 +1,40 @@
+<div class="sirh-subnav-wrapper">
+  <nav class="sirh-subnav">
+    <a href="{{ url_for('stock.index') }}" class="subnav-item {% if request.path == '/stock' %}active{% endif %}">
+      <span class="subnav-icon">📊</span>
+      <span class="subnav-label">Tableau de bord</span>
+    </a>
+    <a href="{{ url_for('stock.products') }}" class="subnav-item {% if '/stock/products' in request.path and '/add' not in request.path and '/edit' not in request.path %}active{% endif %}">
+      <span class="subnav-icon">📦</span>
+      <span class="subnav-label">Articles</span>
+    </a>
+    <a href="{{ url_for('stock.entries') }}" class="subnav-item {% if '/stock/entries' in request.path %}active{% endif %}">
+      <span class="subnav-icon">⬇️</span>
+      <span class="subnav-label">Entrées</span>
+    </a>
+    <a href="{{ url_for('stock.exits') }}" class="subnav-item {% if '/stock/exits' in request.path %}active{% endif %}">
+      <span class="subnav-icon">⬆️</span>
+      <span class="subnav-label">Sorties</span>
+    </a>
+    <a href="{{ url_for('stock.requests') }}" class="subnav-item {% if '/stock/requests' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📝</span>
+      <span class="subnav-label">Demandes</span>
+    </a>
+    <a href="{{ url_for('stock.inventory') }}" class="subnav-item {% if '/stock/inventory' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🔍</span>
+      <span class="subnav-label">Inventaire</span>
+    </a>
+    <a href="{{ url_for('stock.suppliers') }}" class="subnav-item {% if '/stock/suppliers' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🏪</span>
+      <span class="subnav-label">Fournisseurs</span>
+    </a>
+    <a href="{{ url_for('stock.alerts') }}" class="subnav-item {% if '/stock/alerts' in request.path %}active{% endif %}">
+      <span class="subnav-icon">🔔</span>
+      <span class="subnav-label">Alertes</span>
+    </a>
+    <a href="{{ url_for('stock.reports') }}" class="subnav-item {% if '/stock/reports' in request.path %}active{% endif %}">
+      <span class="subnav-icon">📈</span>
+      <span class="subnav-label">Rapports</span>
+    </a>
+  </nav>
+</div>

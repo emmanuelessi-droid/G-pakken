@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Discipline{% endblock %}
+{% block page_title %}Gestion de la Discipline{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<!-- KPI Cards -->
+<div class="stats-grid-4" style="margin-bottom:1.5rem">
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="shield-alert" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.total }}</strong><span>Sanctions total</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fff3e0;color:#e65100;"><i data-lucide="clock" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.actif }}</strong><span>Sanctions actives</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="message-square" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.avertissement }}</strong><span>Avertissements</span></div>
+    </div>
+    <div class="stat-pro-card">
+        <div class="stat-icon" style="background:#fbe9e7;color:#c62828;"><i data-lucide="user-x" width="22" height="22"></i></div>
+        <div class="stat-copy"><strong>{{ stats.licenciement + stats.suspension }}</strong><span>Licenciements + suspensions</span></div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="filter" width="16" height="16"></i> Filtres</span>
+        <form method="GET" class="form-inline" style="display:flex;gap:0.5rem;align-items:center">
+            <select name="type" class="form-control" style="width:auto">
+                <option value="">Tous les types</option>
+                {% for code, label in type_labels.items() %}
+                <option value="{{ code }}" {% if type_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <select name="statut" class="form-control" style="width:auto">
+                <option value="">Tous les statuts</option>
+                <option value="actif" {% if statut_filter == 'actif' %}selected{% endif %}>Actif</option>
+                <option value="cloture" {% if statut_filter == 'cloture' %}selected{% endif %}>Cloture</option>
+                <option value="annule" {% if statut_filter == 'annule' %}selected{% endif %}>Annule</option>
+            </select>
+            <button type="submit" class="btn btn-sm">Filtrer</button>
+            {% if type_filter or statut_filter %}
+            <a href="{{ url_for('sirh.discipline') }}" class="btn btn-sm btn-ghost">Reinitialiser</a>
+            {% endif %}
+        </form>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div style="padding:0.75rem 1rem;border-bottom:1px solid #e2e8f0;text-align:right">
+            <a href="{{ url_for('sirh.add_discipline') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" width="16" height="16"></i> Nouvelle sanction</a>
+        </div>
+        <table class="table" id="discTable">
+            <thead>
+                <tr><th>Employe</th><th>Type</th><th>Motif</th><th>Date faits</th><th>Notification</th><th>Sanction</th><th>Statut</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for d in items %}
+                <tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:0.5rem">
+                            {% if d.photo_url %}
+                            <img src="{{ d.photo_url }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">
+                            {% else %}
+                            <div style="width:32px;height:32px;border-radius:50%;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600">{{ d.full_name[:2]|upper }}</div>
+                            {% endif %}
+                            <div>
+                                <strong>{{ d.full_name }}</strong>
+                                <div style="font-size:0.72rem;color:#94a3b8">{{ d.position or 'Employe' }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if d.type == 'licenciement' %}<span class="badge badge-danger">Licenciement</span>
+                        {% elif d.type == 'suspension' or d.type == 'mise_a_pied' %}<span class="badge badge-warning">{{ type_labels.get(d.type, d.type) }}</span>
+                        {% elif d.type == 'retenue_salariale' %}<span class="badge badge-danger">Retenue salariale</span>
+                        {% elif 'blame' in d.type %}<span class="badge badge-secondary">Blame</span>
+                        {% else %}<span class="badge badge-info">{{ type_labels.get(d.type, d.type) }}</span>{% endif %}
+                    </td>
+                    <td style="max-width:200px">{{ d.motif }}</td>
+                    <td>{{ d.date_faits or '-' }}</td>
+                    <td>{{ d.date_notification or '-' }}</td>
+                    <td style="font-size:0.82rem">{{ d.sanction or '-' }}{% if d.duree %} ({{ d.duree }}){% endif %}</td>
+                    <td>
+                        {% if d.statut == 'actif' %}<span class="badge badge-warning">Actif</span>
+                        {% elif d.statut == 'cloture' %}<span class="badge badge-success">Cloture</span>
+                        {% elif d.statut == 'annule' %}<span class="badge badge-secondary">Annule</span>
+                        {% else %}<span class="badge badge-secondary">{{ d.statut }}</span>{% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:0.25rem;flex-wrap:wrap">
+                            <a href="{{ url_for('sirh.edit_discipline', id=d.id) }}" class="btn btn-xs">Modifier</a>
+                            {% if d.statut == 'actif' %}
+                            <form method="POST" action="{{ url_for('sirh.discipline_status', id=d.id) }}" style="display:inline">
+                                <input type="hidden" name="statut" value="cloture">
+                                <button type="submit" class="btn btn-xs btn-success" title="Cloturer">Cloturer</button>
+                            </form>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('sirh.delete_discipline', id=d.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette sanction ?')">
+                                <button type="submit" class="btn btn-xs btn-danger">Suppr.</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted">Aucune sanction enregistree</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#discTable').DataTable({language:datatable_lang,pageLength:25,order:[[4,'desc']]});});</script>
+{% endblock %}

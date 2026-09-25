@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Rapports pedagogiques{% endblock %}
+{% block page_title %}Rapports pedagogiques{% endblock %}
+{% block content %}
+{% include 'pedagogie/subnav.html' %}
+
+<div class="grid-3" style="margin-bottom:1.5rem">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="users" width="16" height="16"></i> Effectifs</span></div>
+        <div class="surface-body" style="text-align:center">
+            <div style="font-size:1.7rem;font-weight:800;color:#e8600a">{{ stats.total_eleves }}</div>
+            <div style="font-size:.8rem;color:#64748b">eleves inscrits</div>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="star" width="16" height="16"></i> IDE moyen</span></div>
+        <div class="surface-body" style="text-align:center">
+            <div style="font-size:1.7rem;font-weight:800;color:#e8600a">{{ stats.ide_moyen }}%</div>
+            <div style="font-size:.8rem;color:#64748b">{{ stats.evalues }} eleves evalues</div>
+        </div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="palette" width="16" height="16"></i> Activites</span></div>
+        <div class="surface-body" style="text-align:center">
+            <div style="font-size:1.7rem;font-weight:800;color:#e8600a">{{ stats.activites }}</div>
+            <div style="font-size:.8rem;color:#64748b">activites ce mois</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="bar-chart-3" width="16" height="16"></i> Effectifs par classe</span></div>
+        <div class="surface-body"><canvas id="effectifsChart" height="180"></canvas></div>
+    </div>
+    <div class="surface-card">
+        <div class="surface-head"><span><i data-lucide="trending-up" width="16" height="16"></i> IDE moyen par classe</span></div>
+        <div class="surface-body"><canvas id="ideChart" height="180"></canvas></div>
+    </div>
+</div>
+
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="users" width="16" height="16"></i> Taux de participation</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table">
+            <thead><tr><th>Classe</th><th>Eleves</th><th>Evalues IDE</th><th>Taux</th></tr></thead>
+            <tbody>
+                {% for c in stats.par_classe %}
+                <tr>
+                    <td><strong>{{ c.class_name }}</strong></td>
+                    <td>{{ c.total }}</td>
+                    <td>{{ c.evalues }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:.5rem">
+                            <div style="background:#e2e8f0;border-radius:4px;height:8px;width:100px;overflow:hidden">
+                                <div style="height:100%;width:{{ c.taux }}%;background:#e8600a"></div>
+                            </div>
+                            <span style="font-size:.8rem;font-weight:700">{{ c.taux }}%</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+    var classes = {{ stats.par_classe|map(attribute='class_name')|list|tojson }};
+    var totals = {{ stats.par_classe|map(attribute='total')|list|tojson }};
+    var ideVals = {{ stats.par_classe|map(attribute='ide_moyen')|list|tojson }};
+    var bg = 'rgba(232,96,10,0.7)';
+    new Chart(document.getElementById('effectifsChart'),{type:'bar',data:{labels:classes,datasets:[{label:'Effectif',data:totals,backgroundColor:bg,borderRadius:6}]},options:{plugins:{legend:{display:false}}}});
+    new Chart(document.getElementById('ideChart'),{type:'line',data:{labels:classes,datasets:[{label:'IDE moyen (%)',data:ideVals,borderColor:'#e8600a',backgroundColor:'rgba(232,96,10,0.15)',fill:true,tension:.3,pointBackgroundColor:'#e8600a'}]},options:{scales:{y:{min:0,max:100}}}});
+});
+</script>
+{% endblock %}

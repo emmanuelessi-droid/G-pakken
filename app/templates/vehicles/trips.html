@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Carnet de bord{% endblock %}
+{% block page_title %}Carnet de bord numerique{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="stats-grid-4" style="margin-bottom:1rem">
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8e7ff;color:#6366f1;"><i data-lucide="book-open" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_count }}</strong><span>Trajets enregistrés</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i data-lucide="check-circle" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ completed_count }}</strong><span>Trajets termines</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#f3e5f5;color:#7b1fa2;"><i data-lucide="users" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ children_transported }}</strong><span>Enfants transportes</span></div></div>
+    <div class="stat-pro-card" style="flex-direction:row;align-items:center"><div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i data-lucide="gauge" width="22" height="22"></i></div><div class="stat-copy"><strong>{{ total_km|round|int }} km</strong><span>Kilomètres parcourus</span></div></div>
+</div>
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="book-open" width="16" height="16"></i> Journal des trajets</span>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('vehicles.add_trip') }}">+ Nouveau trajet</a>
+    </div>
+    <div class="surface-body">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="trips-search" placeholder="Rechercher..." autocomplete="off">
+                </div>
+                <select style="margin-left:0.5rem;max-width:170px" onchange="location.href=this.value">
+                    <option value="{{ url_for('vehicles.trips') }}" {% if not current_status %}selected{% endif %}>Tous les statuts</option>
+                    <option value="{{ url_for('vehicles.trips', status='scheduled') }}" {% if current_status == 'scheduled' %}selected{% endif %}>Planifié</option>
+                    <option value="{{ url_for('vehicles.trips', status='ongoing') }}" {% if current_status == 'ongoing' %}selected{% endif %}>En cours</option>
+                    <option value="{{ url_for('vehicles.trips', status='completed') }}" {% if current_status == 'completed' %}selected{% endif %}>Terminé</option>
+                    <option value="{{ url_for('vehicles.trips', status='cancelled') }}" {% if current_status == 'cancelled' %}selected{% endif %}>Annulé</option>
+                </select>
+                <input type="date" style="margin-left:0.5rem" value="{{ current_date }}" onchange="location.href='{{ url_for('vehicles.trips') }}?date_from=' + this.value">
+            </div>
+            <div class="table-toolbar-right">
+                {% set table_selector = '#trips-table' %}{% set export_name = 'carnet_de_bord' %}{% include 'components/export_buttons.html' %}
+            </div>
+        </div>
+
+        {% if trips %}
+        <div class="table-wrap">
+            <table class="table" id="trips-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Véhicule</th>
+                        <th>Chauffeur</th>
+                        <th>Départ</th>
+                        <th>Arrivée</th>
+                        <th>Km debut</th>
+                        <th>Km fin</th>
+                        <th>Km</th>
+                        <th>Enfants</th>
+                        <th>Carburant est.</th>
+                        <th>Statut</th>
+                        <th style="width:130px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in trips %}
+                    <tr>
+                        <td>{{ t.trip_date }}</td>
+                        <td>{{ t.vehicle_number }}</td>
+                        <td>{{ t.driver_name or '-' }}</td>
+                        <td>{{ t.departure_time or '-' }}</td>
+                        <td>{{ t.arrival_time or '-' }}</td>
+                        <td>{{ t.km_start|round|int }}</td>
+                        <td>{{ t.km_end|round|int }}</td>
+                        <td><strong>{{ t.km_driven|round|int }} km</strong></td>
+                        <td>{{ t.children_count or '-' }}</td>
+                        <td>{% if t.estimated_fuel %}{{ t.estimated_fuel }} L{% else %}-{% endif %}</td>
+                        <td><span class="badge {% if t.status == 'completed' %}badge-available{% elif t.status == 'ongoing' %}badge-warning{% elif t.status == 'cancelled' %}badge-unavailable{% else %}badge-active{% endif %}">{{ trip_status_labels.get(t.status, t.status) }}</span></td>
+                        <td>
+                            <div class="action-cell">
+                                <a class="btn btn-xs" href="{{ url_for('vehicles.trip_detail', id=t.id) }}">Voir</a>
+                                <a class="btn btn-xs" href="{{ url_for('vehicles.edit_trip', id=t.id) }}">Modifier</a>
+                                <button class="btn btn-xs btn-danger" data-modal-title="Supprimer" data-modal-message="Supprimer le trajet du {{ t.trip_date }} ?" data-modal-type="danger" data-modal-action="{{ url_for('vehicles.delete_trip', id=t.id) }}" onclick="App.Safe.modalConfirm(this)">Suppr.</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i data-lucide="book-open" width="32" height="32"></i></div>
+            <h3>Aucun trajet</h3>
+            <p>Enregistrez votre premier trajet dans le carnet de bord.</p>
+            <a class="btn btn-primary" href="{{ url_for('vehicles.add_trip') }}">Nouveau trajet</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if trips %}
+<script>
+$(document).ready(function () {
+    const table = $('#trips-table').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/2.2.2/i18n/fr-FR.json' },
+        order: [[0, 'desc']],
+        pageLength: 15,
+        dom: 'tip',
+    });
+    $('#trips-search').on('keyup', function () { table.search(this.value).draw(); });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Historique tarifs{% endblock %}
+{% block page_title %}Historique / journal des actions tarifs{% endblock %}
+{% block content %}
+{% include 'accounting/subnav.html' %}
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="history" width="16" height="16"></i> Journal d'audit</span>
+    </div>
+    <div class="surface-body" style="padding:0">
+        <div class="table-toolbar">
+            <div class="table-toolbar-left">
+                <div class="search-bar search-bar-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" data-search-target="#audit-table" placeholder="Rechercher..." autocomplete="off">
+                </div>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table datatable" id="audit-table">
+                <thead><tr><th>Date</th><th>Action</th><th>Type</th><th>Entité</th><th>Utilisateur</th><th>Ancienne valeur</th><th>Nouvelle valeur</th></tr></thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r.created_at }}</td>
+                        <td>{{ r.action }}</td>
+                        <td>{{ r.entity_type }}</td>
+                        <td>{{ r.entity_id or '-' }}</td>
+                        <td>{{ r.user_name or '-' }}</td>
+                        <td>{{ (r.old_value or '')[:80] }}</td>
+                        <td>{{ (r.new_value or '')[:80] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if records %}<script>App.Pagination.init({container:document.getElementById('tarifs-pagination')});</script>{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Horaires{% endblock %}
+{% block page_title %}Horaires de Travail{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<a href="{{ url_for('sirh.add_horaire') }}" class="btn btn-primary" style="margin-bottom:1rem"><i data-lucide="plus" width="16" height="16"></i> Ajouter un horaire</a>
+
+<div class="surface-card">
+    <div class="surface-head"><span><i data-lucide="clock" width="16" height="16"></i> Horaires</span></div>
+    <div class="surface-body" style="padding:0">
+        <table class="table" id="horairesTable">
+            <thead><tr><th>Employe</th><th>Poste</th><th>Jour</th><th>Debut</th><th>Fin</th><th>Type</th></tr></thead>
+            <tbody>
+                {% for s in schedules %}
+                <tr>
+                    <td><strong>{{ s.full_name }}</strong></td>
+                    <td>{{ s.position or '-' }}</td>
+                    <td>{{ jours[s.jour_semaine-1] if s.jour_semaine <= 7 else s.jour_semaine }}</td>
+                    <td>{{ s.heure_debut }}</td>
+                    <td>{{ s.heure_fin }}</td>
+                    <td><span class="badge badge-info">{{ s.type }}</span></td>
+                </tr>
+                {% else %}<tr><td colspan="6" class="text-center text-muted">Aucun horaire defini</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>document.addEventListener('DOMContentLoaded',function(){$('#horairesTable').DataTable({language:datatable_lang,pageLength:25});});</script>
+{% endblock %}

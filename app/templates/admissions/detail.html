@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+{% set sd = admission.specialise_data|from_json if admission.specialise_data else {} %}
+<div class="surface-card" style="max-width:900px;margin:0 auto">
+    <div class="surface-head no-print">
+        <span><i data-lucide="user-plus" width="16" height="16"></i> {{ page_title }}</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <a class="btn btn-sm" href="/admissions">Retour</a>
+            <a class="btn btn-sm" href="/admissions/{{ admission.id }}/documents"><i data-lucide="folder-open" width="14" height="14"></i> Documents</a>
+            <a class="btn btn-sm" href="/admissions/edit/{{ admission.id }}">Modifier</a>
+            <button class="btn btn-sm btn-primary" onclick="window.print()">Imprimer</button>
+            {% if admission.status == 'pending' %}
+            <button class="btn btn-sm btn-success" onclick="App.Modal.confirm({title:'Approuver', message:'Approuver cette demande ?', type:'info', confirmText:'Approuver', onConfirm:function(){App.Safe.postForm('/admissions/approve/{{ admission.id }}');}})">Approuver</button>
+            <button class="btn btn-sm btn-danger" onclick="App.Modal.confirm({title:'Rejeter', message:'Rejeter cette demande ?', type:'danger', confirmText:'Rejeter', onConfirm:function(){App.Safe.postForm('/admissions/reject/{{ admission.id }}');}})">Rejeter</button>
+            {% endif %}
+            <button class="btn btn-sm btn-ghost-danger" onclick="App.Modal.confirm({title:'Supprimer', message:'Supprimer définitivement cette demande d\'inscription ?', type:'danger', confirmText:'Supprimer', onConfirm:function(){App.Safe.postForm('/admissions/delete/{{ admission.id }}');}})">Supprimer</button>
+        </div>
+    </div>
+    <div class="surface-body" style="padding-top:1.4rem">
+
+        <div class="receipt" style="padding:1.5rem">
+            <div class="receipt-accent"></div>
+            <div class="receipt-header">
+                <div class="receipt-header-top">
+                    <img src="{{ url_for('static', filename='maison.png') }}" alt="Logo" class="receipt-logo">
+                    <div class="receipt-identity">
+                        <h1 class="receipt-school">{{ settings.school_name }}</h1>
+                        <p class="receipt-slogan">{{ settings.school_slogan or "Établissement d'excellence" }}</p>
+                    </div>
+                </div>
+                <div class="receipt-ref">
+                    <div class="receipt-ref-item">
+                        <span class="receipt-ref-label">N° d'inscription</span>
+                        <span class="receipt-ref-value">INS-{{ "%04d" % admission.id }}</span>
+                    </div>
+                    <div class="receipt-ref-item">
+                        <span class="receipt-ref-label">Date</span>
+                        <span class="receipt-ref-value">{{ admission.created_at[:10] }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="receipt-divider"><span>ETAT DE LA DEMANDE</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem">
+                {% if admission.type == 'specialise' %}
+                <span class="badge" style="background:#EDE9FE;color:#6D28D9">Inscription spécialisée</span>
+                {% else %}
+                <span class="badge badge-active">Inscription générale</span>
+                {% endif %}
+                {% if admission.status == 'pending' %}
+                <span class="badge" style="background:#FEF3C7;color:#92400E"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#EAB308;margin-right:5px"></span>En attente</span>
+                {% elif admission.status == 'approved' %}
+                <span class="badge" style="background:#DCFCE7;color:#166534"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22C55E;margin-right:5px"></span>Acceptée</span>
+                {% elif admission.status == 'rejected' %}
+                <span class="badge" style="background:#FEE2E2;color:#991B1B"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#EF4444;margin-right:5px"></span>Refusée</span>
+                {% elif admission.status == 'draft' %}
+                <span class="badge" style="background:#DBEAFE;color:#1D4ED8"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3B82F6;margin-right:5px"></span>Brouillon</span>
+                {% else %}
+                <span class="badge badge-{{ admission.status }}">{{ admission.status }}</span>
+                {% endif %}
+            </div>
+
+            <div class="receipt-divider"><span>ELEVE</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    <tr>
+                        <td class="receipt-label-cell">Photo</td>
+                        <td>
+                            {% if admission.documents %}
+                            <img src="/static/uploads/admissions/{{ admission.documents }}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:50%">
+                            {% else %}
+                            <span style="color:var(--muted)">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr><td class="receipt-label-cell">Nom et prénom</td><td><strong>{{ admission.student_name }}</strong></td></tr>
+                    <tr><td class="receipt-label-cell">Date de naissance</td><td>{{ admission.birth_date or '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Âge</td><td>{{ sd.age if sd and sd.age else '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Sexe</td><td>{% if admission.gender == 'M' %}Garçon{% elif admission.gender == 'F' %}Fille{% elif admission.gender == 'A' %}Autre{% else %}-{% endif %}</td></tr>
+                    <tr><td class="receipt-label-cell">Classe / Niveau</td><td>{{ admission.class_name or '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Date d'admission</td><td>{{ admission.admission_date or '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Jours / horaires</td><td>{{ admission.attendance_days or '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Langues</td><td>{{ admission.languages or '-' }}</td></tr>
+                    {% if sd and sd.lives_with %}
+                    <tr><td class="receipt-label-cell">Vit avec</td><td>{{ sd.lives_with|map('replace','pere','Père')|map('replace','mere','Mère')|map('replace','fratrie','Fratrie')|map('replace','famille','Famille élargie')|join(', ') }}</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            {% if admission.type == 'specialise' and sd %}
+            <div class="receipt-divider"><span>SCOLARITE ET NIVEAU ACADEMIQUE</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    <tr><td class="receipt-label-cell">Scolarisé(e)</td><td>{{ 'Oui' if sd.scolarise == 'oui' else 'Non' if sd.scolarise == 'non' else '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Établissement fréquenté</td><td>{{ sd.etablissement_type|replace('ordinaire','Ordinaire')|replace('inclusif','Inclusif')|replace('specialise','Spécialisé')|replace('autre','Autre') if sd.etablissement_type else '-' }}{% if sd.etablissement_autre %} — {{ sd.etablissement_autre }}{% endif %}</td></tr>
+                    {% if sd.difficultes_scolaires %}
+                    <tr><td class="receipt-label-cell">Difficultés scolaires</td><td>{{ sd.difficultes_scolaires|map('replace','lecture','Lecture')|map('replace','ecriture','Écriture')|map('replace','comprehension','Compréhension')|map('replace','calcul','Calcul')|map('replace','attention','Attention')|map('replace','organisation','Organisation')|map('replace','memoire','Mémoire')|map('replace','motricite_fine','Motricité fine')|map('replace','comportement_classe','Comportement en classe')|map('replace','autre','Autre')|join(', ') }}{% if sd.difficultes_scolaires_autre %} — {{ sd.difficultes_scolaires_autre }}{% endif %}</td></tr>
+                    {% endif %}
+                    {% if sd.points_forts %}<tr><td class="receipt-label-cell">Points forts</td><td>{{ sd.points_forts }}</td></tr>{% endif %}
+                </tbody>
+            </table>
+
+            <div class="receipt-divider"><span>DEVELOPPEMENT ET BESOINS</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    {% if sd.langage %}
+                    <tr><td class="receipt-label-cell">Langage et communication</td><td>{{ sd.langage|map('replace','comprend_parle','Comprend et parle facilement')|map('replace','phrases_courtes','Utilise des phrases courtes')|map('replace','difficulte_expression','Difficultés à s\'exprimer')|map('replace','consignes_simples','Comprend les consignes simples')|map('replace','consignes_complexes','Comprend les consignes complexes')|map('replace','repete_mots','Répète des phrases/mots')|map('replace','gestes','Utilise des gestes')|map('replace','prononciation','Difficultés de prononciation')|map('replace','non_verbal','Non verbal')|map('replace','outils_comm','Outils de communication')|join(', ') }}</td></tr>
+                    {% endif %}
+                    {% if sd.relations_sociales %}
+                    <tr><td class="receipt-label-cell">Relations sociales</td><td>{{ sd.relations_sociales|map('replace','recherche_contact','Recherche le contact')|map('replace','joue_seul','Préfère jouer seul')|map('replace','difficulte_partage','Difficultés à partager')|map('replace','attend_tour','Difficultés à attendre son tour')|map('replace','emotions','Comprend difficilement les émotions')|map('replace','a_des_amis','A des amis')|map('replace','interaction_facile','Interaction facile')|map('replace','interaction_difficile','Difficultés d\'interaction')|map('replace','imite_autres','Imite les autres')|map('replace','conflits_frequents','Conflits fréquents')|join(', ') }}</td></tr>
+                    {% endif %}
+                    {% if sd.attention_comportement %}
+                    <tr><td class="receipt-label-cell">Attention et comportement</td><td>{{ sd.attention_comportement|map('replace','concentration','Difficultés à se concentrer')|map('replace','tres_actif','Très actif / agité')|map('replace','rester_assis','Difficultés à rester assis')|map('replace','comportements_repetitifs','Comportements répétitifs')|map('replace','crises','Crises / colères importantes')|map('replace','changements','Support difficilement les changements')|map('replace','routines','A besoin de routines')|map('replace','impulsif','Impulsif')|map('replace','danger','Peut se mettre en danger')|map('replace','gestion_emotion','Difficultés de gestion émotionnelle')|map('replace','autorite','Difficultés avec l\'autorité')|join(', ') }}</td></tr>
+                    {% endif %}
+                    {% if sd.crise_declencheurs %}<tr><td class="receipt-label-cell">Déclencheurs de crise</td><td>{{ sd.crise_declencheurs }}</td></tr>{% endif %}
+                    {% if sd.crise_aide %}<tr><td class="receipt-label-cell">Ce qui aide à se calmer</td><td>{{ sd.crise_aide }}</td></tr>{% endif %}
+                    {% if sd.autonomie %}
+                    {% set auto_labels = ['S\'habiller seul', 'Aller aux toilettes seul', 'Manger seul', 'Ranger ses affaires', 'Suivre une routine simple', 'Demander de l\'aide', 'Se laver les mains seul', 'Travailler en autonomie'] %}
+                    {% set auto_keys = ['auto_1','auto_2','auto_3','auto_4','auto_5','auto_6','auto_7','auto_8'] %}
+                    {% set av = sd.autonomie %}
+                    {% for i in range(8) %}
+                    {% if av.get(auto_keys[i]) %}
+                    <tr><td class="receipt-label-cell">{{ auto_labels[i] }}</td><td>{{ av.get(auto_keys[i])|replace('oui','Oui')|replace('en_cours','En cours')|replace('non','Non') }}</td></tr>
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    {% if sd.motricite %}
+                    <tr><td class="receipt-label-cell">Motricité</td><td>{{ sd.motricite|map('replace','maladresse','Maladresse fréquente')|map('replace','difficultes_ecrire','Difficultés pour écrire')|map('replace','coordination_yeux','Difficultés de coordination œil/geste')|map('replace','ciseaux','Difficultés ciseaux/coloriage')|map('replace','coordination_globale','Difficultés de coordination globale')|join(', ') }}</td></tr>
+                    {% endif %}
+                    {% if sd.sensorialite %}
+                    <tr><td class="receipt-label-cell">Sensibilité sensorielle</td><td>{{ sd.sensorialite|map('replace','bruit','Bruit')|map('replace','odeurs','Odeurs')|map('replace','lumiere','Lumière')|map('replace','toucher','Toucher')|map('replace','textures','Textures')|map('replace','foules','Foules')|join(', ') }}</td></tr>
+                    {% endif %}
+                    {% if sd.recherche_sensoriel %}
+                    <tr><td class="receipt-label-cell">Recherche sensorielle</td><td>{{ sd.recherche_sensoriel|map('replace','mouvement','Mouvement')|map('replace','pressions','Pressions/câlins forts')|map('replace','objets','Objets sensoriels')|map('replace','mouvements_repetitifs','Mouvements répétitifs')|map('replace','autre','Autres')|join(', ') }}{% if sd.recherche_sensoriel_autre %} — {{ sd.recherche_sensoriel_autre }}{% endif %}</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            <div class="receipt-divider"><span>SANTE ET SUIVI MEDICAL</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    {% if sd.diagnostic %}
+                    <tr><td class="receipt-label-cell">Diagnostic / suspicion</td><td>{{ sd.diagnostic|map('replace','TSA','TSA (autisme)')|map('replace','trouble_langage','Trouble du langage')|map('replace','dys','Trouble DYS')|map('replace','deficience','Déficience intellectuelle')|map('replace','TDAH','TDAH')|map('replace','trouble_comportement','Trouble du comportement')|map('replace','epilepsie','Épilepsie')|map('replace','autre','Autre')|join(', ') }}{% if sd.diagnostic_autre %} — {{ sd.diagnostic_autre }}{% endif %}{% if sd.diagnostic_precise %}<br><span style="color:var(--muted)">Précision : {{ sd.diagnostic_precise }}</span>{% endif %}</td></tr>
+                    {% endif %}
+                    {% if sd.bilans %}
+                    <tr><td class="receipt-label-cell">Bilans réalisés</td><td>{{ sd.bilans|map('replace','orthophonie','Orthophonie')|map('replace','psychomotricite','Psychomotricité')|map('replace','orthoptie','Orthoptie')|map('replace','pedopsychiatrie','Pédopsychiatrie')|map('replace','psychologie','Psychologie')|map('replace','ergotherapie','Ergothérapie')|map('replace','neuropediatrie','Neuropédiatrie')|map('replace','autre','Autre')|join(', ') }}{% if sd.bilans_autre %} — {{ sd.bilans_autre }}{% endif %}</td></tr>
+                    {% endif %}
+                    {% if sd.professionnels_suivi %}<tr><td class="receipt-label-cell">Professionnels de suivi</td><td>{{ sd.professionnels_suivi }}</td></tr>{% endif %}
+                    {% if sd.traitements %}<tr><td class="receipt-label-cell">Traitements / précautions</td><td>{{ sd.traitements }}</td></tr>{% endif %}
+                </tbody>
+            </table>
+
+            {% if sd.centres_interet or sd.qualites or sd.motivation %}
+            <div class="receipt-divider"><span>CENTRES D'INTERET ET FORCES</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    {% if sd.centres_interet %}<tr><td class="receipt-label-cell">Ce qu'il aime</td><td>{{ sd.centres_interet }}</td></tr>{% endif %}
+                    {% if sd.qualites %}<tr><td class="receipt-label-cell">Qualités / points forts</td><td>{{ sd.qualites }}</td></tr>{% endif %}
+                    {% if sd.motivation %}<tr><td class="receipt-label-cell">Ce qui le motive</td><td>{{ sd.motivation }}</td></tr>{% endif %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if sd.preoccupations or sd.objectifs %}
+            <div class="receipt-divider"><span>ATTENTES DES PARENTS</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    {% if sd.preoccupations %}<tr><td class="receipt-label-cell">Préoccupations</td><td>{{ sd.preoccupations }}</td></tr>{% endif %}
+                    {% if sd.objectifs %}
+                    <tr><td class="receipt-label-cell">Objectifs visés</td><td>{{ sd.objectifs|map('replace','communication','Communication')|map('replace','autonomie','Autonomie')|map('replace','socialisation','Socialisation')|map('replace','gestion_emotions','Gestion des émotions')|map('replace','attention','Attention/concentration')|map('replace','langage','Langage')|map('replace','lecture_ecriture','Lecture/écriture')|map('replace','comportement','Comportement')|map('replace','confiance','Confiance en soi')|map('replace','aide_devoirs','Aide aux devoirs')|map('replace','autre','Autre')|join(', ') }}{% if sd.objectifs_autre %} — {{ sd.objectifs_autre }}{% endif %}</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if sd.infos_complementaires %}
+            <div class="receipt-divider"><span>INFORMATIONS COMPLEMENTAIRES</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    <tr><td class="receipt-label-cell">Compléments</td><td>{{ sd.infos_complementaires }}</td></tr>
+                </tbody>
+            </table>
+            {% endif %}
+            {% endif %}
+
+            <div class="receipt-divider"><span>PARENT / RESPONSABLE</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    <tr><td class="receipt-label-cell">Nom</td><td>{{ admission.father_name or admission.mother_married_name or admission.guardian_name or '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Téléphone</td><td>{{ admission.father_mobile or admission.mother_mobile or admission.guardian_mobile or '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Email</td><td>{{ admission.father_email or admission.mother_email or '-' }}</td></tr>
+                    <tr><td class="receipt-label-cell">Adresse</td><td>{{ admission.father_address or admission.mother_address or admission.guardian_address or '-' }}</td></tr>
+                </tbody>
+            </table>
+
+            {% if admission_docs %}
+            <div class="receipt-divider"><span>DOCUMENTS JOINTS</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    {% for d in admission_docs %}
+                    <tr>
+                        <td class="receipt-label-cell">{{ d.category or 'Document' }}</td>
+                        <td>
+                            <a href="{{ url_for('admissions.download_document', id=d.id) }}" style="color:var(--accent)">{{ d.original_name or d.filename }}</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if admission.signature or admission.signature_date %}
+            <div class="receipt-divider"><span>CERTIFICATION</span></div>
+            <table class="receipt-table">
+                <tbody>
+                    {% if admission.signature_date %}<tr><td class="receipt-label-cell">Fait à / le</td><td>{{ admission.signature_date }}</td></tr>{% endif %}
+                    {% if admission.signature %}<tr><td class="receipt-label-cell">Signature</td><td>{{ admission.signature }}</td></tr>{% endif %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            <div style="margin-top:1.2rem;text-align:right;color:var(--muted);font-size:0.75rem">
+                Imprimé le {{ printed_at }} — Document {{ 'INS-%04d' % admission.id }}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+@media print {
+    .sidebar, .topbar, .bottom-nav, .sidebar-toggle, .sidebar-backdrop,
+    .notification-bell, .notif-panel { display: none !important; }
+    .no-print { display: none !important; }
+    .main-shell { margin-left: 0 !important; }
+    .content { padding: 0 !important; max-width: 100% !important; }
+    .surface-card { box-shadow: none !important; border: none !important; }
+    .surface-body { padding: 0 !important; }
+    body { background: #fff !important; font-size: 11pt !important; }
+    .receipt { border-color: #000 !important; }
+    .receipt-school { color: #000 !important; }
+    .receipt-slogan { color: #555 !important; }
+    .receipt-ref-value { color: #000 !important; }
+    .receipt-label-cell { color: #000 !important; }
+    .receipt-divider span { color: #E8600A !important; }
+    .receipt-divider::before,
+    .receipt-divider::after { background: #ccc !important; }
+    @page { size: A4; margin: 1.5cm; }
+}
+
+.receipt {
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--white);
+    font-family: var(--font);
+}
+
+.receipt-accent {
+    height: 4px;
+    background: linear-gradient(90deg, var(--orange), var(--orange-light), var(--orange));
+}
+
+.receipt-header {
+    padding: 0 0 1.5rem;
+}
+
+.receipt-header-top {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.receipt-logo {
+    width: 75px;
+    height: auto;
+    flex-shrink: 0;
+}
+
+.receipt-identity { flex: 1; }
+
+.receipt-school {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0 0 0.15rem;
+    letter-spacing: -0.02em;
+}
+
+.receipt-slogan {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin: 0;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+}
+
+.receipt-ref {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line-subtle);
+}
+
+.receipt-ref-item {
+    text-align: right;
+}
+
+.receipt-ref-label {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.15rem;
+}
+
+.receipt-ref-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ink);
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.03em;
+}
+
+.receipt-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0;
+    margin: 1.4rem 0 1rem;
+}
+
+.receipt-divider::before,
+.receipt-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+}
+
+.receipt-divider span {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--orange);
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+}
+
+.receipt-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.receipt-table tr:not(:last-child) td {
+    padding-bottom: 0.6rem;
+}
+
+.receipt-label-cell {
+    width: 220px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 500;
+    vertical-align: top;
+    padding: 0.1rem 0;
+}
+
+.receipt-table td:not(.receipt-label-cell) {
+    font-size: 0.9rem;
+    color: var(--ink);
+    font-weight: 600;
+    padding: 0.1rem 0;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+{% if auto_print %}
+<script>
+window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 300); });
+</script>
+{% endif %}
+{% endblock %}

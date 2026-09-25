@@ -1,15 +1,28 @@
-version: "3.8"
-
 services:
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "8000:8000"
     volumes:
-      - ./data:/app/data
-      - ./static/uploads:/app/static/uploads
+      - app_data:/app/data
+      - app_uploads:/app/static/uploads
+    env_file:
+      - .env
     environment:
       - APP_HOST=0.0.0.0
       - APP_PORT=8000
-      - APP_SECRET=change-this-in-production
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/login')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  app_data:
+  app_uploads:

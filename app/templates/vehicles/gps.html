@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Géolocalisation{% endblock %}
+{% block page_title %}Géolocalisation des véhicules{% endblock %}
+{% block content %}
+{% include 'vehicles/subnav.html' %}
+
+<div class="surface-card">
+    <div class="surface-head">
+        <span><i data-lucide="map-pin" width="16" height="16"></i> Positions des véhicules</span>
+    </div>
+    <div class="surface-body">
+        <div style="background:var(--bg);border-radius:10px;padding:0.7rem 1rem;margin-bottom:1rem;font-size:0.85rem;color:var(--muted)">
+            Les positions sont enregistrées manuellement ou via le terminal GPS. Saisissez les coordonnées (latitude, longitude) pour mettre à jour la position.
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Véhicule</th>
+                        <th>Chauffeur</th>
+                        <th>Derniere position</th>
+                        <th>Heure</th>
+                        <th>Vitesse</th>
+                        <th style="width:280px">Enregistrer une position</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in positions %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('vehicles.detail', vehicle_id=p.vehicle.id) }}" style="text-decoration:none;color:inherit;font-weight:600">{{ p.vehicle.vehicle_number }}</a>
+                            <br><small style="color:var(--muted)">{{ p.vehicle.plate }}</small>
+                        </td>
+                        <td>{{ p.vehicle.driver_name or '-' }}</td>
+                        <td>
+                            {% if p.log %}
+                            <code>{{ p.log.lat }}, {{ p.log.lng }}</code>
+                            {% else %}<span style="color:var(--muted)">Aucune position</span>{% endif %}
+                        </td>
+                        <td>{{ p.log.recorded_at if p.log else '-' }}</td>
+                        <td>{{ p.log.speed if p.log else '-' }} km/h</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('vehicles.gps_log', vehicle_id=p.vehicle.id) }}" style="display:flex;gap:6px">
+                                <input type="text" name="lat" placeholder="Latitude" style="width:90px" required>
+                                <input type="text" name="lng" placeholder="Longitude" style="width:90px" required>
+                                <input type="number" name="speed" placeholder="Km/h" style="width:70px" step="0.1">
+                                <button class="btn btn-xs btn-primary">OK</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if today_trips %}
+<div class="surface-card" style="margin-top:1rem">
+    <div class="surface-head"><span><i data-lucide="route" width="16" height="16"></i> Trajets du jour</span></div>
+    <div class="surface-body">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Heure</th><th>Véhicule</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for t in today_trips %}
+                <tr>
+                    <td>{{ t.departure_time or '-' }} -> {{ t.arrival_time or '-' }}</td>
+                    <td>{{ t.vehicle_number }}</td>
+                    <td><span class="badge {% if t.status == 'completed' %}badge-available{% elif t.status == 'ongoing' %}badge-warning{% else %}badge-active{% endif %}">{{ trip_status_labels.get(t.status, t.status) }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

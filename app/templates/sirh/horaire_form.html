@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Ajouter un horaire{% endblock %}
+{% block page_title %}Ajouter un horaire{% endblock %}
+{% block content %}
+{% include 'sirh/subnav.html' %}
+
+<div class="surface-card" style="max-width:600px">
+    <div class="surface-head"><span><i data-lucide="clock" width="16" height="16"></i> Nouvel horaire</span></div>
+    <div class="surface-body">
+        <form method="POST">
+            <div class="form-group">
+                <label>Employe</label>
+                <select name="staff_id" class="form-control" required>
+                    <option value="">Choisir...</option>
+                    {% for s in staff_list %}
+                    <option value="{{ s.id }}">{{ s.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Jour</label>
+                <select name="jour_semaine" class="form-control" required>
+                    <option value="1">Lundi</option>
+                    <option value="2">Mardi</option>
+                    <option value="3">Mercredi</option>
+                    <option value="4">Jeudi</option>
+                    <option value="5">Vendredi</option>
+                    <option value="6">Samedi</option>
+                    <option value="7">Dimanche</option>
+                </select>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Heure debut</label>
+                    <input type="time" name="heure_debut" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Heure fin</label>
+                    <input type="time" name="heure_fin" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Type</label>
+                <select name="type" class="form-control">
+                    <option value="normal">Normal</option>
+                    <option value="nuit">Nuit</option>
+                    <option value="weekend">Week-end</option>
+                    <option value="garde">Garde</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{{ url_for('sirh.horaires') }}" class="btn btn-ghost">Annuler</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
