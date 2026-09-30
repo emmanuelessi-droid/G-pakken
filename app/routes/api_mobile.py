@@ -80,6 +80,44 @@ def mobile_required(view):
     return wrapped
 
 
+# Roles autorises a consulter l'ensemble des conversations de l'etablissement.
+ADMIN_ROLES = ('admin', 'superadmin')
+
+
+def _is_admin(user):
+    return (user or {}).get('role') in ADMIN_ROLES
+
+
+def _can_access_parent_thread(user, parent_id):
+    """Droit d'acceder a un fil de discussion parent <-> ecole.
+
+    Un parent n'accede qu'a son propre fil. Un employe n'accede a aucun fil
+    de parent : sa propre messagerie est celle des employes
+    (staff_messages). Seule l'administration voit l'ensemble des fils.
+    """
+    if _is_admin(user):
+        return True
+    if (user or {}).get('role') == 'parent':
+        linked = user.get('linked_parent_id')
+        return parent_id is not None and linked is not None and parent_id == linked
+    return False
+
+
+def _can_access_staff_thread(user, staff_id):
+    """Droit d'acceder a un fil de discussion employe <-> ecole.
+
+    Un employe n'accede qu'a son propre fil, identifie par
+    users.linked_staff_id. L'administration voit tous les fils. Un parent
+    n'accede a aucun fil employe.
+    """
+    if _is_admin(user):
+        return True
+    if (user or {}).get('role') == 'staff':
+        linked = user.get('linked_staff_id')
+        return staff_id is not None and linked is not None and staff_id == linked
+    return False
+
+
 def _user_payload(user):
     return {
         'id': user.get('id'),
@@ -472,12 +510,17 @@ def messages_list():
         WHERE m.school_id = ?
     """
     args = [school_id]
-    if user.get('role') == 'parent':
+    role = user.get('role')
+    if role == 'parent':
         pid = user.get('linked_parent_id')
         if not pid:
             return jsonify({'messages': []})
         base += " AND m.parent_id = ?"
         args.append(pid)
+    elif not _is_admin(user):
+        # Un employe n'a pas accès aux fils des parents : sa messagerie est
+        # celle des employes (staff_messages).
+        return jsonify({'messages': []})
     base += " ORDER BY m.created_at DESC"
     rows = conn.execute(base, args).fetchall()
     return jsonify({'messages': [_message_payload(r) for r in rows]})
@@ -497,16 +540,20 @@ def messages_create():
         if not pid:
             return jsonify({'error': 'Compte parent invalide.'}), 400
         sender_role = 'parent'
-    else:
+    elif _is_admin(user):
         pid = data.get('parent_id') or data.get('thread_id')
         if not pid:
             return jsonify({'error': 'Destinataire (parent) manquant.'}), 400
         sender_role = 'admin'
+    else:
+        # Ni parent ni administration : interdiction d'ecrire dans le fil
+        # d'un autre parent.
+        return jsonify({'error': 'Accès refusé.'}), 403
     if not body and not subject:
         return jsonify({'error': 'Le message est vide.'}), 400
     cur = conn.execute(
-        "INSERT INTO messages (school_id, parent_id, student_name, subject, body, sender_role, is_read, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, 0, strftime('%Y-%m-%d %H:%M:%S', 'now'))",
+        "INSERT INTO messages (school_id, parent_id, student_name, subject, body, sender_role, is_read, is_draft, archived, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, strftime('%Y-%m-%d %H:%M:%S', 'now'))",
         (g.school_id, pid, student_name, subject, body, sender_role),
     )
     conn.commit()
@@ -528,7 +575,7 @@ def messages_detail(message_id):
     ).fetchone()
     if not row:
         return jsonify({'error': 'Message introuvable.'}), 404
-    if user.get('role') == 'parent' and row['parent_id'] != user.get('linked_parent_id'):
+    if not _can_access_parent_thread(user, row['parent_id']):
         return jsonify({'error': 'Accès refusé.'}), 403
     attachments = conn.execute(
         "SELECT * FROM message_attachments WHERE message_id = ? ORDER BY id",
@@ -550,7 +597,7 @@ def messages_mark_read(message_id):
     ).fetchone()
     if not row:
         return jsonify({'error': 'Message introuvable.'}), 404
-    if user.get('role') == 'parent' and row['parent_id'] != user.get('linked_parent_id'):
+    if not _can_access_parent_thread(user, row['parent_id']):
         return jsonify({'error': 'Accès refusé.'}), 403
     conn.execute("UPDATE messages SET is_read = 1 WHERE id = ?", (message_id,))
     conn.commit()
@@ -568,7 +615,7 @@ def messages_delete(message_id):
     ).fetchone()
     if not row:
         return jsonify({'error': 'Message introuvable.'}), 404
-    if user.get('role') == 'parent' and row['parent_id'] != user.get('linked_parent_id'):
+    if not _can_access_parent_thread(user, row['parent_id']):
         return jsonify({'error': 'Accès refusé.'}), 403
     for att in conn.execute(
         "SELECT filename FROM message_attachments WHERE message_id = ?", (message_id,)
@@ -596,7 +643,7 @@ def message_attachments(message_id):
     ).fetchone()
     if not row:
         return jsonify({'error': 'Message introuvable.'}), 404
-    if user.get('role') == 'parent' and row['parent_id'] != user.get('linked_parent_id'):
+    if not _can_access_parent_thread(user, row['parent_id']):
         return jsonify({'error': 'Accès refusé.'}), 403
     fichier = request.files.get('fichier')
     ok, err = validate_upload_file(fichier)
@@ -617,11 +664,35 @@ def message_attachments(message_id):
 
 
 @api_mobile_bp.route('/api/mobile/attachments/<int:att_id>/download')
+@mobile_required
 def attachment_download(att_id):
     conn = get_db()
-    row = conn.execute("SELECT * FROM message_attachments WHERE id = ?", (att_id,)).fetchone()
+    user = g.current_user
+    row = conn.execute(
+        "SELECT * FROM message_attachments WHERE id = ? AND school_id = ?",
+        (att_id, g.school_id),
+    ).fetchone()
     if not row:
         return jsonify({'error': 'Fichier introuvable.'}), 404
+
+    # La piece jointe herite du confidentialite du fil auquel elle est
+    # rattachee : un parent ne telecharge que ses propres pieces, un employe
+    # n'en telecharge aucune du cote parents.
+    if row['message_id']:
+        thread = conn.execute(
+            "SELECT parent_id FROM messages WHERE id = ?", (row['message_id'],)
+        ).fetchone()
+        if not thread or not _can_access_parent_thread(user, thread['parent_id']):
+            return jsonify({'error': 'Accès refusé.'}), 403
+    elif row['staff_message_id']:
+        thread = conn.execute(
+            "SELECT staff_id FROM staff_messages WHERE id = ?", (row['staff_message_id'],)
+        ).fetchone()
+        if not thread or not _can_access_staff_thread(user, thread['staff_id']):
+            return jsonify({'error': 'Accès refusé.'}), 403
+    else:
+        return jsonify({'error': 'Accès refusé.'}), 403
+
     path = os.path.join(MESSAGES_FOLDER, row['filename'])
     if not os.path.isfile(path):
         return jsonify({'error': 'Fichier introuvable.'}), 404
@@ -746,7 +817,9 @@ def paiement_recu(pay_id):
     if not row:
         return jsonify({'error': 'Paiement introuvable.'}), 404
     row = dict(row)
-    if user.get('role') == 'parent':
+    if not _is_admin(user):
+        if user.get('role') != 'parent':
+            return jsonify({'error': 'Accès refusé.'}), 403
         parent_ok = False
         if kind == 'request' and row['parent_id'] == user.get('linked_parent_id'):
             parent_ok = True
@@ -1373,6 +1446,10 @@ def communications_list():
             target = r['target'] or 'all'
             if target not in ('all', 'parents') and (not r['parent_id'] or r['parent_id'] != pid):
                 continue
+        elif not _is_admin(user):
+            # Une annonce ciblee sur un parent precis reste privee, meme pour un employe.
+            if r['parent_id'] is not None or (r['target'] or 'all') not in ('all', 'parents'):
+                continue
         communications.append({
             'id': r['id'],
             'title': r['title'],
@@ -1499,10 +1576,21 @@ def appointments_list():
             "SELECT * FROM appointments WHERE parent_id = ? AND school_id = ? ORDER BY appointment_date DESC, time_slot",
             (pid, g.school_id),
         ).fetchall()
-    else:
+    elif _is_admin(user):
         rows = conn.execute(
             "SELECT * FROM appointments WHERE school_id = ? ORDER BY appointment_date DESC, time_slot",
             (g.school_id,),
+        ).fetchall()
+    else:
+        # Un employe ne voit que les rendez-vous qui lui sont attribues. Ceux d'un
+        # parent (motif medical, notes internes) restent prives.
+        sid = user.get('linked_staff_id')
+        if not sid:
+            return jsonify({'appointments': []})
+        rows = conn.execute(
+            "SELECT * FROM appointments WHERE school_id = ? AND staff_id = ? "
+            "ORDER BY appointment_date DESC, time_slot",
+            (g.school_id, sid),
         ).fetchall()
     appointments = []
     for r in rows:
@@ -1579,3 +1667,67 @@ def unread_counts():
             (school_id,),
         ).fetchone()[0]
     return jsonify({'unread_messages': unread_messages, 'unread_appointments': unread_appointments})
+
+
+def _vapid_application_server_key():
+    """Cle VAPID publique au format base64url attendu par PushManager.subscribe.
+
+    La cle est stockee en PEM (SubjectPublicKeyInfo) ; le navigateur attend le
+    point non compresse de la courbe P-256, en base64url sans padding.
+    """
+    import base64
+    from cryptography.hazmat.primitives.serialization import load_pem_public_key
+    from app.push import get_vapid_public_key
+
+    public_key = load_pem_public_key(get_vapid_public_key().encode())
+    numbers = public_key.public_numbers()
+    raw = b'\x04' + numbers.x.to_bytes(32, 'big') + numbers.y.to_bytes(32, 'big')
+    return base64.urlsafe_b64encode(raw).rstrip(b'=').decode()
+
+
+@api_mobile_bp.route('/api/mobile/push/key')
+def push_key():
+    try:
+        return jsonify({'publicKey': _vapid_application_server_key()})
+    except Exception:
+        return jsonify({'error': 'Cle de notification indisponible.'}), 500
+
+
+@api_mobile_bp.route('/api/mobile/push/subscribe', methods=['POST'])
+@mobile_required
+def push_subscribe():
+    data = request.get_json(silent=True) or {}
+    endpoint = (data.get('endpoint') or '').strip()
+    if not endpoint:
+        return jsonify({'error': 'endpoint requis'}), 400
+    keys = data.get('keys') or {}
+    p256dh = (keys.get('p256dh') or '').strip()
+    auth = (keys.get('auth') or '').strip()
+    if not p256dh or not auth:
+        return jsonify({'error': 'cles de subscription manquantes'}), 400
+
+    conn = get_db()
+    conn.execute(
+        "INSERT OR REPLACE INTO push_subscriptions (school_id, user_id, endpoint, p256dh_key, auth_key) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (g.school_id or 1, g.current_user['id'], endpoint, p256dh, auth),
+    )
+    conn.commit()
+    return jsonify({'ok': True})
+
+
+@api_mobile_bp.route('/api/mobile/push/unsubscribe', methods=['POST'])
+@mobile_required
+def push_unsubscribe():
+    data = request.get_json(silent=True) or {}
+    endpoint = (data.get('endpoint') or '').strip()
+    if not endpoint:
+        return jsonify({'error': 'endpoint requis'}), 400
+
+    conn = get_db()
+    conn.execute(
+        "DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?",
+        (endpoint, g.current_user['id']),
+    )
+    conn.commit()
+    return jsonify({'ok': True})
